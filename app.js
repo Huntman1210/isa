@@ -1,6 +1,6 @@
 // app.js  what you see and what a tap does
 {
-const $ = id => document.getElementById(id), NAME = { r: 'Red', y: 'Yellow', g: 'Green', b: 'Blue' }, HEX = { r: '#c4161f', y: '#d58a04', g: '#0c8a4b', b: '#1268c4' }, HEARTS = ['❤️', '😘', '😂', '👏', '😭', '😡', '😱', '😏'];
+const $ = id => document.getElementById(id), NAME = { r: 'Red', y: 'Yellow', g: 'Green', b: 'Blue' }, HEX = { r: '#c4161f', y: '#d58a04', g: '#0c8a4b', b: '#1268c4' }, HEARTS = ['❤️', '😘', '🥰', '😍', '💋', '💕', '😂', '🤣', '😜', '🙄', '😴', '👀', '👏', '🎉', '😎', '💪', '🙏', '🤗', '😭', '😡', '🤬', '😱', '💀', '🥺', '😏', '😉', '😈', '🔥', '🥵', '🤤', '🍑', '🍆', '👅', '💦', '🍒', '💃'];
 const mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const SKIP = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M6 18 18 6"/></svg>', TURN = '<svg viewBox="0 0 24 24"><path d="M4 9h13l-4-4M20 15H7l4 4"/></svg>', EVERY = '<svg viewBox="0 0 33 24"><circle cx="12" cy="12" r="8.500"/><path d="M6 18 18 6M20.800 4.200a8.500 8.500 0 1 1-2.600 14.900M20.500 18 28 6.700"/></svg>', ALL = '<svg viewBox="0 0 24 24"><rect x="2.800" y="8.800" width="9.800" height="12.600" rx="1.900"/><path d="M7.600 5.600h7a2 2 0 0 1 2 2v9.800M12.300 2.400h7a2 2 0 0 1 2 2v9.800"/></svg>', WHEEL = '<u></u>', SIGN = { skip: SKIP, rev: TURN, every: EVERY, all: ALL, wild: WHEEL, roul: WHEEL, r4: TURN + '<span>+4</span>' };
 let T, me = 0, names = ['', ''], secret = '', first = true, pre = false, asking = -1, catchAt = 0, iSaid = '', peerHere = false, lineUp = false, lineAt = Date.now(), hint = '', hintT, els = new Map(), G = {}, sure = 0, sureDraw = 0, wish = null, reveal = null, revealT, peerOld = false, stale = false;
@@ -52,6 +52,7 @@ function words(S) {
   else if (!S) t = '';
   else if (S.win >= 0) t = '';
   else if (S.ask >= 0) t = S.ask === me ? 'Pick a color' : `${you} picks a color`;
+  else if (S.risk[me] && !onCall(S) && iSaid !== S.g + '.' + S.v) t = 'One card left: tap Isa!';
   else if (S.turn !== me) t = `${you}'s turn` + (S.pend ? `, ${S.pend} to take` : S.drew >= 0 ? ', drew a card' : '');
   else if (canDare(S, me)) t = 'Take 4, or challenge';
   else if (S.pend) t = `Take ${S.pend}` + (some(S, me) ? (S.awa ? `, or stack ${CARDS[topCard(S)].d < 10 ? `a +${CARDS[topCard(S)].d} or higher` : 'another +10'}` : ', or answer it') : '');
@@ -139,7 +140,7 @@ $('swapB').onclick = () => { mem.set('isa.seat.' + secret, String(other(me))); l
 
 // ---- what comes from the table
 function onState(S, B) {
-  const you = other(me), ev = S.ev || {}, who = p => p === me ? 'You' : names[you], tellT = (t, ms) => tell(t, ms); if (S.risk[you] && (!B || !B.risk[you] || B.n !== S.n)) { catchAt = Date.now() + 1800; setTimeout(() => isa(T.S), 1850); }
+  const you = other(me), ev = S.ev || {}, who = p => p === me ? 'You' : names[you], tellT = (t, ms) => tell(t, ms); if (S.risk[you] && (!B || !B.risk[you] || B.n !== S.n)) { /* the one with one card gets three seconds before the other one can catch */ catchAt = Date.now() + 3000; setTimeout(() => isa(T.S), 3050); }
   if (B && B.n !== S.n) { hint = ''; pre = pre && S.turn === me && S.hands[me].length === 2; } if (!B || B.n !== S.n || B.g !== S.g || S.win >= 0) { $('pick').hidden = true; asking = -1; } if (wish && S[wish.what] === wish.on) wish = null;
   clearTimeout(revealT); reveal = null; let wait = first ? 0 : 1100;
   if (!first && ev.k === 'roul' && B && B.n !== S.n) { reveal = { g: S.g, cards: ev.cards }; const ms = ev.cards.length * 330 + 1300; wait = ms + 500; revealT = setTimeout(() => { reveal = null; draw_(T.S, T.S); }, ms); }
