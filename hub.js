@@ -21,6 +21,7 @@ function room() {
   }, L = lobby(secret, me, seen, { cards: '', buo: 'buo', akin: 'akin', tahanan: 'tahanan' }, bell.note);
   T.forEach(t => { const e = t.querySelector('em'); e.hidden = READY[t.dataset.g]; e.textContent = 'Coming soon'; }); ring(you, L);
   const fresh = (document.querySelector('meta[name="isa-new"]') || {}).content; if (fresh && +mem.get('isa.saw') < BUILD) { mem.set('isa.saw', BUILD); const p = document.createElement('p'); p.id = 'news'; p.textContent = 'New: ' + fresh; $('room').append(p); setTimeout(() => p.remove(), 6500); }
+  air(T, () => reel.scrollLeft / (reel.clientWidth || 1));
   window.hubTest = { me, names, READY, seen, glide: i => { touched = true; glide(i, true); move(); } };
 }
 // the bell: a pop-up when the other one comes to the games
@@ -36,6 +37,18 @@ function ring(you, L) {
     if (k === 'on') { if (!b.dataset.sure) { b.dataset.sure = 1; say(`You get a pop-up when ${you} is online. Tap the bell again to turn it off.`); setTimeout(() => { if (!b.dataset.sure) return; delete b.dataset.sure; say(''); }, 4500); return; } delete b.dataset.sure; await bell.turnOff(); say('Pop-ups are off', 2500); return bell.changed(); }
     b.disabled = true; b.classList.add('busy'); say('One moment. The first time can take half a minute.'); try { const n = await bell.turnOn(); n !== 'on' ? say('') : say(bell.theirs() ? `Done. You both get a pop-up when the other comes online.` : `Done. Now ${you} taps the same bell, so you both get one.`, 8000); } catch (e) { say('That did not work. Please try again in a minute.', 6000); } b.disabled = false; b.classList.remove('busy'); bell.changed();
   };
+}
+// the air in the pictures: gold dust over the cards, bubbles in the water, fireflies in the garden, sparks over the island. Only the picture on the screen moves; nothing when the phone asks for less movement
+function air(T, now) {
+  if (LOOK.calm.matches) return; const TW = 6.2832, R = Math.random, dot = (c, ring) => { const e = document.createElement('canvas'), x = e.getContext('2d'); e.width = e.height = 64; let g = x.createRadialGradient(32, 32, 0, 32, 32, 32); if (ring) { g.addColorStop(0, c + '10'); g.addColorStop(.72, c + '26'); g.addColorStop(.9, c + 'cc'); g.addColorStop(1, c + '00'); } else { g.addColorStop(0, '#ffffff'); g.addColorStop(.12, c + 'ff'); g.addColorStop(.36, c + '55'); g.addColorStop(1, c + '00'); } x.fillStyle = g; x.fillRect(0, 0, 64, 64); if (ring) { g = x.createRadialGradient(23, 21, 0, 23, 21, 9); g.addColorStop(0, '#ffffffe6'); g.addColorStop(1, '#ffffff00'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); } return e; };
+  const KIND = {   // how many, looks, size from/to, speed upwards, sway, how strongly it blinks
+    cards: [52, [dot('#ffc45c'), dot('#ffe3a6'), dot('#ff9d3c')], 5, 17, 9, 16, .55], buo: [34, [dot('#bfefff', 1), dot('#e6faff', 1), dot('#8fe3ff')], 7, 24, 26, 12, .12], tahanan: [30, [dot('#ffd873'), dot('#ffbf5a')], 8, 20, 3, 34, .95], akin: [44, [dot('#8dffe9'), dot('#ffe08a'), dot('#c9fff5')], 5, 15, 13, 14, .7]
+  }, bits = T.map(t => { const k = KIND[t.dataset.g]; return Array.from({ length: k[0] }, (_, i) => ({ x: R(), y: R(), s: k[2] + (k[3] - k[2]) * R() ** 2.2, v: .4 + R() * 1.1, h: R() * TW, w: .5 + R() * .9, a: .35 + R() * .65, p: k[1][i % k[1].length] })); }), C = T.map(t => { const c = t.querySelector('canvas'); return [c, c.getContext('2d')]; });
+  let last = 0; const draw = ms => {
+    requestAnimationFrame(draw); if (document.hidden || ms - last < 24) return; last = ms; const s = ms / 1000, z = Math.min(2, devicePixelRatio || 1), n = now();
+    T.forEach((t, i) => { const [c, x] = C[i]; if (Math.abs(i - n) > .98) { if (c.width > 1) c.width = 1; return; } const W = t.clientWidth, H = t.clientHeight; if (c.width !== Math.round(W * z)) { c.width = Math.round(W * z); c.height = Math.round(H * z); } const k = KIND[t.dataset.g]; x.setTransform(z, 0, 0, z, 0, 0); x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
+      for (const b of bits[i]) { const y = H * .80 - (b.y * H * .84 + s * k[4] * b.v) % (H * .84), u = b.x * (W + 40) - 20 + Math.sin(s * b.w + b.h) * k[5] + (i - n) * b.s * 9, edge = Math.min(1, y / (H * .1) + .15, (H * .80 - y) / (H * .16)); x.globalAlpha = Math.max(0, b.a * edge * (1 - k[6] * (.5 + .5 * Math.sin(s * (1.1 + b.w) + b.h * 3)))); x.drawImage(b.p, u - b.s / 2, y - b.s / 2, b.s, b.s); } });
+  }; requestAnimationFrame(draw);
 }
 function sit(seat) { me = seat; mem.set('isa.seat.' + secret, String(seat)); room(); }
 function start() {
