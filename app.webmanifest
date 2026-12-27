@@ -1,14 +1,14 @@
 {
  "id": "./",
- "name": "Isa!",
- "short_name": "Isa!",
- "description": "A card game for two, on two phones.",
+ "name": "Laro Natin",
+ "short_name": "Laro Natin",
+ "description": "Our game room: games for two, on two phones.",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#04131a",
- "theme_color": "#04131a",
+ "background_color": "#050f24",
+ "theme_color": "#050f24",
  "icons": [
   {
    "src": "icon192.png",

@@ -136,6 +136,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
 $('homeB').hidden = !!INSTALLED;
 $('homeB').onclick = async () => { if (ask) { ask.prompt(); ask = null; return; } const t = $('homeS'); t.hidden = !t.hidden; t.textContent = APPLE ? 'In Safari, tap Share (the square with the arrow), then "Add to Home Screen", then Add.' : /SamsungBrowser/.test(navigator.userAgent) ? 'Tap the three lines at the bottom, then "Add to" or "Add page to", then "Home screen".' : 'In Chrome, tap the three dots at the top, then "Add to Home screen".'; };
 $('newB').onclick = () => { if (!T.S) return; if (!sure) { sure = 1; $('newS').textContent = 'Tap again to start over'; return; } $('menu').hidden = true; start_(T.S.awa); };
+$('roomB').onclick = () => { location.href = './' + location.hash; };
 $('swapB').onclick = () => { mem.set('isa.seat.' + secret, String(other(me))); location.reload(); };
 
 // ---- what comes from the table
