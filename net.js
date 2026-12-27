@@ -61,8 +61,8 @@ async function table(secret, seat, on) {
       return;
     }
     if (ids.includes(m.i)) return; ids.push(m.i); if (ids.length > 300) ids.splice(0, 150);
-    if (m.s === seat) return; peerAt = Date.now(); peerOn = m.t !== 'hi' || m.on; peer();
-    on.old(!(m.x >= VERSION)); if (m.t === 'hi') { if (S && m.v < S.v) push(); else if (m.v > (S ? S.v : 0) || Date.now() - lastHi > 1200) hi(); } else on.event(m);
+    if (m.s === seat) return; const back = m.on && !(peerOn && Date.now() - peerAt < 20000); peerAt = Date.now(); peerOn = m.t !== 'hi' || m.on; peer();
+    on.old(!(m.x >= VERSION)); if (m.t === 'hi') { if (S && m.v < S.v) push(); if (back || m.v > (S ? S.v : 0) || Date.now() - lastHi > 1200) hi(); } else on.event(m);
   }
   let lastPush = 0; const lines = RELAYS.map(u => relay(u, [tS, tE], msg, up => { on.line(lines.some(l => l.isUp())); if (up) { hi(); if (S && echo < S.v) push(); } }));
   setInterval(() => { peer(); if (!document.hidden && Date.now() - lastHi > 7000) hi(); }, 1500);
