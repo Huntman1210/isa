@@ -1,7 +1,7 @@
 // net.js  connects the two phones. Every message is locked with a key made from the secret in the link, then passed on by free public relays (MQTT). Three at once, so one can fail.
 const RELAYS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://public.cloud.shiftr.io:443/mqtt'];
 const VERSION = 7;   // raise it when old pages cannot understand the table any more: they reload by themselves
-const utf = new TextEncoder(), unutf = new TextDecoder();
+const utf = new TextEncoder(), unutf = new TextDecoder(), PEER = { here: false, line: 0 };   // is the other phone here, and since when do we have a line
 const hash = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', utf.encode(s)));
 
 function relay(url, topics, onMsg, onUp) {   // a very small MQTT 3.1.1 client
@@ -13,7 +13,7 @@ function relay(url, topics, onMsg, onUp) {   // a very small MQTT 3.1.1 client
     if (k === 2) {
       if (b[1]) return ws.close();
       up = true; wait = 500; ws.send(pack(0x82, [0, 1, ...topics.flatMap(t => [...str(t), 0])]));
-      beat = setInterval(probe, 9000); onUp(true, url);
+      beat = setInterval(probe, 9000); PEER.line = PEER.line || Date.now(); onUp(true, url);
     } else if (k === 3) { const n = b[0] << 8 | b[1], q = (h >> 1) & 3; onMsg(unutf.decode(b.subarray(2, 2 + n)), b.slice(2 + n + (q ? 2 : 0)), url); }
   }
   // a line can be dead without anybody telling us (the phone was in another app, or changed from Wi-Fi to mobile): ask, and if no answer comes, take a new one at once
@@ -61,7 +61,7 @@ async function table(secret, seat, on, opt = {}) {
   }
   async function say(m) { m.x = VERSION; m.i = Math.random().toString(36).slice(2, 10); m.s = seat; ids.push(m.i); const b = await seal(m); lines.forEach(l => l.send(tE, b, false)); }
   const hi = () => { lastHi = Date.now(); say({ t: 'hi', v: S ? S.v : 0, on: !document.hidden }); };
-  const peer = () => { const h = peerOn && Date.now() - peerAt < 14000; if (h !== was) { was = h; on.peer(h); } };
+  const peer = () => { const h = peerOn && Date.now() - peerAt < 14000; PEER.here = h; if (h !== was) { was = h; on.peer(h); } };
   async function msg(topic, bytes) {
     const m = await open(bytes); if (!m || outdated(m)) return;
     if (topic === tS) {
@@ -80,18 +80,21 @@ async function table(secret, seat, on, opt = {}) {
   return { get S() { return S; }, put(N) { if (!N) return; N.w = seat; N.x = VERSION; const b = S; S = N; save(); push(); on.state(S, b); }, say, lines };
 }
 
+// note: what this phone leaves for the other one (get) and what that one left here (got); the relays keep it, also when a phone is off
 // lobby(secret, seat, on): for the game room. Says "this phone is in the game room" and reports where the other phone is right now: on({ hub, cards, akin }), true = there
-async function lobby(secret, seat, on, games = { cards: '', akin: 'akin' }) {
+async function lobby(secret, seat, on, games = { cards: '', akin: 'akin' }, note) {
   const { seal, open } = lock(await keyOf(secret)), tL = await baseOf(secret, 'lobby') + '/e', names = { [tL]: 'hub' }; for (const g in games) names[await baseOf(secret, games[g]) + '/e'] = g;
-  const at = {}; let was = '', lastSay = 0;
-  const tell = () => { const now = {}; for (const g of Object.values(names)) now[g] = !!at[g] && at[g].on && Date.now() - at[g].t < 14000; const s = JSON.stringify(now); if (s !== was) { was = s; on(now); } };
+  const at = {}, tN = tL.slice(0, -1) + 'n'; let was = '', lastSay = 0;
+  const leave = async () => { const d = note && note.get(); if (!d) return; const b = await seal({ t: 'note', d }); lines.forEach(l => l.send(tN + seat, b, true)); };
+  const tell = () => { const now = {}; for (const g of Object.values(names)) now[g] = !!at[g] && at[g].on && Date.now() - at[g].t < 14000; PEER.here = Object.values(now).some(Boolean); const s = JSON.stringify(now); if (s !== was) { was = s; on(now); } };
   const say = async here => { lastSay = Date.now(); const b = await seal({ t: 'at', s: seat, on: here, x: VERSION }); lines.forEach(l => l.send(tL, b, false)); };
   async function msg(topic, bytes) {
-    const m = await open(bytes); if (!m || (m.s !== 0 && m.s !== 1) || m.s === seat || !names[topic]) return;
+    const m = await open(bytes); if (topic === tN + (1 - seat)) { if (m && m.t === 'note' && note) note.got(m.d); return; }
+    if (!m || (m.s !== 0 && m.s !== 1) || m.s === seat || !names[topic]) return;
     at[names[topic]] = { on: (m.t !== 'hi' && m.t !== 'at') || !!m.on, t: Date.now() }; tell(); if (m.t === 'at' && m.on && Date.now() - lastSay > 1500) say(!document.hidden);
   }
-  const lines = RELAYS.map(u => relay(u, Object.keys(names), msg, up => { if (up) say(!document.hidden); }));
+  const lines = RELAYS.map(u => relay(u, [...Object.keys(names), tN + (1 - seat)], msg, up => { if (up) { say(!document.hidden); leave(); } }));
   setInterval(() => { tell(); if (!document.hidden && Date.now() - lastSay > 4000) say(true); }, 1000);
   document.addEventListener('visibilitychange', () => { say(!document.hidden); if (!document.hidden) lines.forEach(l => l.wake()); }); addEventListener('online', () => lines.forEach(l => l.wake())); addEventListener('pagehide', () => say(false));
-  return { lines };
+  return { lines, leave };
 }

@@ -8,11 +8,23 @@ function room() {
   const you = names[1 - me]; $('make').hidden = $('who').hidden = true; $('room').hidden = false; $('us').textContent = names[0] + ' & ' + names[1]; $('swapB').textContent = `This is ${you}'s phone`; $('whereT').textContent = `Looking for ${you}`;
   for (const a of document.querySelectorAll('.tile')) { const g = a.dataset.g; if (READY[g]) a.href = g + '.html' + location.hash; else { a.removeAttribute('href'); a.classList.add('soon'); a.setAttribute('aria-disabled', 'true'); } }
   for (const a of document.querySelectorAll('.tile.soon')) $('tiles').append(a);   /* the games we can play come first */
-  lobby(secret, me, at => {   // where the other phone is right now
+  const L = lobby(secret, me, at => {   // where the other phone is right now
     const g = ['buo', 'tahanan', 'akin', 'cards'].find(k => at[k]); $('where').classList.toggle('on', !!g || !!at.hub); $('whereT').textContent = g ? `${you} is playing ${LABEL[g]}` : at.hub ? `${you} is here in the game room` : `${you} is away`;
     for (const a of document.querySelectorAll('.tile')) { const e = a.querySelector('em'); e.hidden = !at[a.dataset.g]; e.textContent = `${you} is here`; }
-  }, { cards: '', buo: 'buo', akin: 'akin', tahanan: 'tahanan' });
+  }, { cards: '', buo: 'buo', akin: 'akin', tahanan: 'tahanan' }, bell.note);
+  ring(you, L);
   window.hubTest = { me, names, READY };
+}
+// the bell: a pop-up when the other one comes to the games
+function ring(you, L) {
+  bell.start(); const b = $('bellB'), t = $('bellT'), say = s => { t.textContent = s; t.hidden = !s; };
+  const show = () => { const s = bell.state(); b.hidden = s === 'none' || s === 'blocked' || (s === 'cannot' && (!APPLE || INSTALLED)); $('bellS').textContent = s === 'on' ? 'Pop-ups are on' : `Tell me when ${you} is online`; b.classList.toggle('on', s === 'on'); if (s === 'blocked') say(APPLE ? 'Pop-ups are off for this app. To get them: Settings, Notifications, Laro Natin, Allow.' : 'Pop-ups are off for this app. To get them: hold its icon, tap the (i), Notifications, Allow.'); };
+  bell.changed = () => { show(); L.then(l => l.leave()); }; show();
+  b.onclick = async () => {
+    const s = bell.state(); if (s === 'cannot') return say('Open Laro Natin from your Home Screen, then tap this again. The iPhone allows pop-ups only there.');
+    if (s === 'on') { if (!b.dataset.sure) { b.dataset.sure = 1; $('bellS').textContent = 'Turn pop-ups off?'; setTimeout(() => { delete b.dataset.sure; show(); }, 3500); return; } delete b.dataset.sure; await bell.turnOff(); say(''); return bell.changed(); }
+    b.disabled = true; try { const n = await bell.turnOn(); if (n === 'on') say(bell.theirs() ? `Done. You both get one when the other comes online.` : `Done. Now ${you} taps the same button, so you both get one.`); } catch (e) { say('That did not work. Please try again in a minute.'); } b.disabled = false; bell.changed();
+  };
 }
 function sit(seat) { me = seat; mem.set('isa.seat.' + secret, String(seat)); room(); }
 function start() {
