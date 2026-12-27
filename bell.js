@@ -29,7 +29,7 @@ const bell = (() => {
     return join(salt, [0, 0, 16, 0, 65], as, new Uint8Array(await C.encrypt({ name: 'AES-GCM', iv }, cek, join(enc.encode(text), [2]))));
   }
   async function ring() {
-    const t = get(K('theirs')); if (!HELPER || !t || !t.e) return 0;
+    const t = get(K('theirs')), m = get(K('mine')); if (!HELPER || !t || !t.e || (m && m.e === t.e)) return 0;   // the same address on both sides: somebody tried both names on one phone, so do not ring ourselves
     const head = b64(enc.encode('{"typ":"JWT","alg":"ES256"}')) + '.' + b64(enc.encode(JSON.stringify({ aud: new URL(t.e).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: WHO }))), sig = await C.sign({ name: 'ECDSA', hash: 'SHA-256' }, await C.importKey('jwk', { kty: 'EC', crv: 'P-256', ...t.k }, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']), enc.encode(head));
     const r = await fetch(HELPER, { method: 'POST', body: JSON.stringify({ to: t.e, key: `vapid t=${head}.${b64(sig)}, k=${b64(point(t.k))}`, body: b64(await seal(t, JSON.stringify({ g: GAME }))) }) }).then(r => r.json()).catch(() => ({ status: 0 }));
     if (r.status === 404 || r.status === 410) set(K('theirs'), null); return r.status;   // that address is gone: the other phone leaves a new one

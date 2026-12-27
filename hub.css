@@ -1,47 +1,25 @@
-/* hub.css  the game room: the first page of the link, with one tile per game */
-@font-face { font-family: Shrikhand; src: url(shrikhand.woff2) format("woff2"); font-display: swap; }
-:root { color-scheme: dark; --night: #04131a; --cream: #fdf6e6; --gold: #f2b63c; --wine: #6d1023; --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); }
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-[hidden] { display: none !important; }
-html, body { margin: 0; min-height: 100%; overscroll-behavior: none; }
-html { background: #050f24; }
-body { color: var(--cream); font: 17px/1.4 ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: linear-gradient(#050f2400 40%, #050f24cc 78%, #050f24), url(art/hub/bg.webp) 50% 0 / cover no-repeat #050f24; }
-h1 { font-family: Shrikhand, Georgia, serif; font-weight: 400; line-height: 1.05; margin: 0; }
-button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
-button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+/* hub.css  the start page: every game fills the screen with its picture; swipe or tap a small picture to get to the next one */
+#room { position: relative; height: 100%; overflow: hidden; }
+#reel { position: absolute; inset: 0; display: flex; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; } #reel::-webkit-scrollbar { display: none; }
+.tile { position: relative; flex: 0 0 100%; height: 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; contain: strict; } .tile > img, .first > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 16%; will-change: transform; }
+.tile::after, .first::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgba(5, 7, 13, .66), rgba(5, 7, 13, .30) 9%, rgba(5, 7, 13, 0) 19%, rgba(5, 7, 13, 0) 40%, rgba(5, 7, 13, .30) 51%, rgba(5, 7, 13, .74) 65%, rgba(5, 7, 13, .95) 79%, #05070d 92%); }
+.txt { position: absolute; z-index: 1; left: var(--side); right: var(--side); bottom: calc(var(--low) + 26px); will-change: transform, opacity; } #room { --low: calc(178px + var(--sb)); } h2, .first h1 { font-weight: 700; line-height: 1; letter-spacing: -2px; } .txt h2 { font-size: 68px; } .txt p { margin-top: 10px; max-width: 25ch; font-size: 18px; color: var(--ink2); text-wrap: balance; } .txt .tag { margin-bottom: 14px; }
 
-/* first visit: names, and who holds this phone */
-.full { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; justify-content: flex-end; gap: 14px; padding: calc(24px + var(--st)) 24px calc(40px + var(--sb)); }
-.full > * { width: 100%; max-width: 420px; margin-inline: auto; }
-.full h1 { font-size: 64px; text-shadow: 0 4px 0 var(--wine), 0 10px 30px #000a; text-align: center; }
-.lead { text-align: center; margin: 0 auto 8px; font-size: 19px; }
-form { display: grid; gap: 8px; } form label { font-size: 15px; } form .big { margin-top: 10px; }
-input { width: 100%; height: 52px; border-radius: 14px; border: 2px solid #ffffff40; background: #0a0a3acc; color: var(--cream); font: inherit; font-size: 19px; padding: 0 16px; -webkit-user-select: text; user-select: text; }
-.big { display: block; width: 100%; min-height: 60px; border-radius: 18px; background: var(--gold); color: #3a1605; font-weight: 700; font-size: 21px; box-shadow: 0 5px 0 #a86c12, 0 12px 26px #0007; }
-.big:active { transform: translateY(4px); box-shadow: 0 1px 0 #a86c12; }
-.big.alt { background: #e8475c; color: #fff; box-shadow: 0 5px 0 #8e1a30, 0 12px 26px #0007; }
-.quiet { min-height: 48px; font-size: 16px; text-decoration: underline; text-underline-offset: 4px; opacity: .9; }
+/* the upper line: the name goes when the news about the other player needs the room */
+#top { position: absolute; z-index: 5; left: var(--side); right: 20px; top: calc(var(--st) + 14px); height: 46px; display: flex; flex-flow: row-reverse wrap; justify-content: space-between; row-gap: 90px; clip-path: inset(-24px -20px -34px -26px); } #top > div { display: flex; gap: 8px; max-width: 100%; } #top h1 { font-size: 17px; font-weight: 600; line-height: 46px; letter-spacing: -.2px; }
+#bellTip { right: 20px; top: calc(var(--st) + 72px); } #bellTip span:empty { display: none; } #bellB[aria-checked=true]::before { content: ""; position: absolute; right: 10px; top: 10px; width: 9px; height: 9px; border-radius: 50%; background: var(--go); box-shadow: 0 0 0 2px #0e1626, 0 0 10px var(--go); }
 
-/* the room */
-#room { max-width: 460px; margin: 0 auto; padding: calc(74px + var(--st)) 18px calc(26px + var(--sb)); display: grid; gap: 16px; }
-#room header { text-align: center; display: grid; gap: 6px; justify-items: center; }
-.over { margin: 0; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); padding: 5px 14px; border-radius: 99px; background: #04131ad0; }
-#us { font-size: clamp(30px, 9.400vw, 42px); text-shadow: 0 3px 0 var(--wine), 0 8px 26px #000c; overflow-wrap: anywhere; }
-#where { margin: 0; display: inline-flex; align-items: center; gap: 8px; font-size: 16px; padding: 6px 14px; border-radius: 99px; background: #04131ab8; box-shadow: inset 0 0 0 1.5px #fdf6e630; }
-#where i { width: 10px; height: 10px; border-radius: 50%; background: #8b97a0; flex: none; } #where.on i { background: #4fdc7c; box-shadow: 0 0 10px #4fdc7c; }
-#bellB { display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 18px; border-radius: 99px; font-size: 16px; font-weight: 700; background: var(--gold); color: #3a1605; box-shadow: 0 3px 0 #a86c12, 0 8px 20px #0007; } #bellB:active { transform: translateY(2px); box-shadow: 0 1px 0 #a86c12; } #bellB.on { background: #04131ab8; color: var(--cream); font-weight: 500; box-shadow: inset 0 0 0 1.5px #fdf6e630; } #bellB:disabled { opacity: .6; }
-#bellT { margin: 0; font-size: 15px; max-width: 34ch; text-shadow: 0 1px 6px #000; }
-#tiles { display: grid; gap: 14px; }
-.tile { position: relative; display: block; border-radius: 22px; overflow: hidden; color: #fff; text-decoration: none; background: #0d3547; box-shadow: inset 0 0 0 2px var(--gold), 0 10px 26px #000a; aspect-ratio: 16 / 8.2; isolation: isolate; }
-.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
-.tile::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(#0000 34%, #04131ae0 86%); box-shadow: inset 0 0 0 2px var(--gold); }
-.tile:active { transform: scale(.985); }
-.tile div { position: absolute; left: 16px; right: 16px; bottom: 12px; display: grid; gap: 2px; text-shadow: 0 1px 6px #000, 0 0 14px #000; }
-.tile b { font: 400 30px/1 Shrikhand, Georgia, serif; } .tile span { font-size: 15px; line-height: 1.25; }
-.tile em { position: absolute; left: 12px; top: 12px; font-style: normal; font-size: 14px; font-weight: 700; padding: 5px 11px 5px 9px; border-radius: 99px; background: #0b2733f0; display: inline-flex; align-items: center; gap: 7px; box-shadow: 0 0 0 1.5px #4fdc7c; }
-.tile em::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: #4fdc7c; }
-.tile.soon { filter: saturate(.55) brightness(.8); } .tile.soon::before { content: "Being built"; position: absolute; right: 12px; top: 12px; font-size: 14px; font-weight: 700; padding: 5px 11px; border-radius: 99px; background: var(--gold); color: #3a1605; }
-#room footer { display: grid; gap: 4px; justify-items: center; margin-top: 4px; }
-#room footer button { min-height: 46px; padding: 0 14px; font-size: 16px; text-decoration: underline; text-underline-offset: 4px; text-shadow: 0 1px 6px #000; }
-#tip { margin: 0; text-align: center; font-size: 15px; max-width: 34ch; }
+/* the lower part, for the thumb: one glowing button, the small pictures, and the rest behind one round button */
+#bar { position: absolute; z-index: 5; left: var(--side); right: var(--side); bottom: calc(var(--sb) + 26px); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 20px 12px; } #play { grid-column: 1 / -1; } #play span { display: inline-block; }
+#strip { display: flex; align-items: center; gap: 12px; height: 62px; } #strip button { position: relative; flex: none; width: 50px; height: 50px; border-radius: 15px; background: #151d2e; opacity: .58; transition: width .45s var(--spring), height .45s var(--spring), border-radius .45s, opacity var(--soft), box-shadow var(--soft); } #strip button::before { content: ""; position: absolute; inset: -6px; } #strip img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; object-position: 50% 30%; } #strip .on { width: 62px; height: 62px; border-radius: 19px; opacity: 1; box-shadow: 0 0 0 2.5px #05070d, 0 0 0 4.500px #fff; } #strip .dot { position: absolute; right: -3px; top: -3px; width: 13px; height: 13px; box-shadow: 0 0 0 3px #05070d, 0 0 14px var(--go); }
+
+/* the first time: who holds this phone, or a new room */
+.first { position: absolute; inset: 0; overflow: hidden auto; scrollbar-width: none; } .first > img, .first::after { position: fixed; } .first::after { background: linear-gradient(rgba(5, 7, 13, .5), rgba(5, 7, 13, .12) 16%, rgba(5, 7, 13, .34) 36%, rgba(5, 7, 13, .86) 56%, #05070d 78%); } .low { position: relative; z-index: 1; min-height: 100%; display: flex; flex-direction: column; justify-content: flex-end; gap: 12px; max-width: 560px; margin: 0 auto; padding: calc(var(--st) + 24px) var(--side) calc(var(--sb) + 26px); } .first h1 { font-size: 54px; } .first .lead { margin: 0 0 16px; font-size: 18px; color: var(--ink2); } .first form { display: grid; gap: 16px; } .first form .btn { margin-top: 8px; }
+.name { justify-content: flex-start; min-height: 74px; padding: 0 20px 0 14px; border-radius: 24px; font-size: 20px; gap: 16px; background: rgba(255, 255, 255, .13); } .name i { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; font: 700 20px Outfit, sans-serif; color: var(--dark); background: linear-gradient(180deg, var(--a), var(--b)); } .name i::before { content: attr(data-c); } .name svg { margin-left: auto; opacity: .6; }
+
+/* it comes in from below, once */
+#room:not([hidden]) #top, #room:not([hidden]) #bar, .low { animation: up .6s var(--out) both; } #room:not([hidden]) #top { animation-name: down; } @keyframes up { from { opacity: 0; transform: translateY(26px); } } @keyframes down { from { opacity: 0; transform: translateY(-16px); } } .tile > img { animation: near 1.4s var(--out) both; } @keyframes near { from { scale: 1.07; } }
+@media (max-height: 700px) { .txt h2 { font-size: 56px; } .first h1 { font-size: 46px; } } @media (min-width: 700px) { #room, .first > img, .first::after { max-width: max(430px, 62dvh); margin: 0 auto; } }
+#bar { view-transition-name: bar; } #top { view-transition-name: top; }
+
+#news { position: absolute; z-index: 30; left: 50%; top: calc(74px + env(safe-area-inset-top, 0px)); max-width: calc(100% - 40px); padding: 10px 18px; border-radius: 99px; background: #fff; color: #0b1220; font-weight: 600; font-size: 15px; white-space: nowrap; box-shadow: 0 10px 34px #0008; pointer-events: none; animation: news 6.4s both; } @keyframes news { 0%, 100% { opacity: 0; transform: translate(-50%, -14px); } 6%, 92% { opacity: 1; transform: translate(-50%, 0); } }

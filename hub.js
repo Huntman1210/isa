@@ -5,25 +5,36 @@ const READY = { buo: true, tahanan: false, akin: false, cards: true }, LABEL = {
 let secret = '', names = ['', ''], me = 0;
 
 function room() {
-  const you = names[1 - me]; $('make').hidden = $('who').hidden = true; $('room').hidden = false; $('us').textContent = names[0] + ' & ' + names[1]; $('swapB').textContent = `This is ${you}'s phone`; $('whereT').textContent = `Looking for ${you}`;
-  for (const a of document.querySelectorAll('.tile')) { const g = a.dataset.g; if (READY[g]) a.href = g + '.html' + location.hash; else { a.removeAttribute('href'); a.classList.add('soon'); a.setAttribute('aria-disabled', 'true'); } }
-  for (const a of document.querySelectorAll('.tile.soon')) $('tiles').append(a);   /* the games we can play come first */
-  const L = lobby(secret, me, at => {   // where the other phone is right now
-    const g = ['buo', 'tahanan', 'akin', 'cards'].find(k => at[k]); $('where').classList.toggle('on', !!g || !!at.hub); $('whereT').textContent = g ? `${you} is playing ${LABEL[g]}` : at.hub ? `${you} is here in the game room` : `${you} is away`;
-    for (const a of document.querySelectorAll('.tile')) { const e = a.querySelector('em'); e.hidden = !at[a.dataset.g]; e.textContent = `${you} is here`; }
-  }, { cards: '', buo: 'buo', akin: 'akin', tahanan: 'tahanan' }, bell.note);
-  ring(you, L);
-  window.hubTest = { me, names, READY };
+  const you = names[1 - me], T = [...document.querySelectorAll('.tile')], reel = $('reel'), at = {}; let now = -1, touched = false; const nr = g => T.findIndex(t => t.dataset.g === g);
+  $('make').hidden = $('who').hidden = true; $('room').hidden = false; $('us').textContent = names[0] + ' & ' + names[1]; $('swapT').textContent = `This is ${names[me]}'s phone`; $('swapS').textContent = `Tap here if ${you} is holding this phone`; $('whereT').textContent = `Looking for ${you}`;
+  for (const t of T) { const b = document.createElement('button'), i = new Image(); i.src = t.querySelector('img').src; i.alt = ''; b.ariaLabel = LABEL[t.dataset.g]; b.append(i); b.onclick = () => { touched = true; glide(T.indexOf(t)); }; $('strip').append(b); t.classList.toggle('soon', !READY[t.dataset.g]); }
+  const S = [...$('strip').children], glide = (i, jump) => reel.scrollTo({ left: i * reel.clientWidth, behavior: jump || LOOK.calm.matches ? 'instant' : 'smooth' });
+  // the one button belongs to the game on the screen
+  const button = () => { const g = T[now].dataset.g, p = $('play'), open = READY[g], word = !open ? 'We are building it' : at[g] ? 'Join' : 'Play'; document.body.dataset.mood = g; p.classList.toggle('off', !open); if (open) p.href = g + '.html' + location.hash; else p.removeAttribute('href'); p.ariaDisabled = String(!open); if (p.dataset.w !== word) { p.dataset.w = word; p.innerHTML = (open ? LOOK.ico('play', 20) : '') + `<span>${word}</span>`; } };
+  const move = () => { const w = reel.clientWidth || 1, x = reel.scrollLeft; T.forEach((t, i) => { const d = Math.max(-1, Math.min(1, x / w - i)); t.firstElementChild.style.transform = `translate3d(${d * w * .42}px,0,0)`; const k = t.querySelector('.txt').style; k.transform = `translate3d(${-d * 70}px,0,0)`; k.opacity = 1 - Math.min(1, Math.abs(d) * 1.7); }); const n = Math.max(0, Math.min(T.length - 1, Math.round(x / w))); if (n !== now) { now = n; S.forEach((b, i) => { b.classList.toggle('on', i === n); b.ariaCurrent = i === n ? 'true' : 'false'; }); mem.set('hub.last', T[n].dataset.g); button(); } };
+  let wait = 0; reel.addEventListener('scroll', () => { if (!wait) wait = requestAnimationFrame(() => { wait = 0; move(); }); }, { passive: true }); reel.addEventListener('pointerdown', () => { touched = true; }, { passive: true }); addEventListener('resize', () => { glide(now, true); move(); });
+  glide(Math.max(0, nr(mem.get('hub.last'))), true); move();
+  const seen = to => {   // where the other phone is right now
+    for (const k of ['hub', ...Object.keys(LABEL)]) at[k] = to[k]; const g = Object.keys(LABEL).find(k => at[k]), here = !!g || !!at.hub; $('where').classList.remove('wait'); $('where').classList.toggle('on', here); LOOK.roll($('whereT'), g ? `${you} is playing ${LABEL[g]}` : here ? `${you} is online` : `${you} is away`);
+    T.forEach((t, i) => { const e = t.querySelector('em'), k = t.dataset.g; e.hidden = !at[k] && READY[k]; e.innerHTML = at[k] ? '<i class="dot"></i>' : ''; e.append(at[k] ? `${you} is here` : 'Coming soon'); S[i].querySelector('.dot')?.remove(); if (at[k]) S[i].insertAdjacentHTML('beforeend', '<i class="dot"></i>'); }); button();
+    if (g && !touched) glide(nr(g));   /* they are in a game: that one comes to the front, as long as nobody has chosen another here */
+  }, L = lobby(secret, me, seen, { cards: '', buo: 'buo', akin: 'akin', tahanan: 'tahanan' }, bell.note);
+  T.forEach(t => { const e = t.querySelector('em'); e.hidden = READY[t.dataset.g]; e.textContent = 'Coming soon'; }); ring(you, L);
+  const fresh = (document.querySelector('meta[name="isa-new"]') || {}).content; if (fresh && +mem.get('isa.saw') < BUILD) { mem.set('isa.saw', BUILD); const p = document.createElement('p'); p.id = 'news'; p.textContent = 'New: ' + fresh; $('room').append(p); setTimeout(() => p.remove(), 6500); }
+  window.hubTest = { me, names, READY, seen, glide: i => { touched = true; glide(i, true); move(); } };
 }
 // the bell: a pop-up when the other one comes to the games
 function ring(you, L) {
-  bell.start(); const b = $('bellB'), t = $('bellT'), say = s => { t.textContent = s; t.hidden = !s; };
-  const show = () => { const s = bell.state(); b.hidden = s === 'none' || s === 'blocked' || (s === 'cannot' && (!APPLE || INSTALLED)); $('bellS').textContent = s === 'on' ? 'Pop-ups are on' : `Tell me when ${you} is online`; b.classList.toggle('on', s === 'on'); if (s === 'blocked') say(APPLE ? 'Pop-ups are off for this app. To get them: Settings, Notifications, Laro Natin, Allow.' : 'Pop-ups are off for this app. To get them: hold its icon, tap the (i), Notifications, Allow.'); };
-  bell.changed = () => { show(); L.then(l => l.leave()); }; show();
+  bell.start(); const b = $('bellB'), t = $('bellT'), s = $('bellS'), tip = $('bellTip'); let gone = 0;
+  const say = (x, ms) => { clearTimeout(gone); t.textContent = x; s.textContent = ''; tip.hidden = !x; if (ms) gone = setTimeout(() => { tip.hidden = true; }, ms); };
+  const show = () => { const k = bell.state(); b.hidden = k === 'none' || (k === 'cannot' && (!APPLE || INSTALLED)); b.ariaChecked = String(k === 'on'); b.ariaLabel = k === 'on' ? `Pop-ups are on` : `Tell me when ${you} is online`; if (!b.classList.contains('busy')) LOOK.draw(b.firstElementChild, k === 'on' ? 'bellon' : k === 'blocked' ? 'belloff' : 'bell'); };
+  let asked = false; const ask = () => { if (asked || b.hidden || !['off', 'cannot'].includes(bell.state())) return; asked = true; s.textContent = `Tell me when ${you} is online`; t.textContent = ''; tip.hidden = false; gone = setTimeout(() => { tip.hidden = true; }, 9000); };   // once at the start it says what the bell is for
+  bell.changed = () => { show(); setTimeout(ask, 900); L.then(l => l.leave()); }; show(); tip.onclick = () => { if (s.textContent) b.click(); else tip.hidden = true; };
   b.onclick = async () => {
-    const s = bell.state(); if (s === 'cannot') return say('Open Laro Natin from your Home Screen, then tap this again. The iPhone allows pop-ups only there.');
-    if (s === 'on') { if (!b.dataset.sure) { b.dataset.sure = 1; $('bellS').textContent = 'Turn pop-ups off?'; setTimeout(() => { delete b.dataset.sure; show(); }, 3500); return; } delete b.dataset.sure; await bell.turnOff(); say(''); return bell.changed(); }
-    b.disabled = true; say('One moment. The first time can take half a minute.'); try { const n = await bell.turnOn(); say(n !== 'on' ? '' : bell.theirs() ? `Done. You both get one when the other comes online.` : `Done. Now ${you} taps the same button, so you both get one.`); } catch (e) { say('That did not work. Please try again in a minute.'); } b.disabled = false; bell.changed();
+    const k = bell.state(); if (k === 'cannot') return say('Open Laro Natin from your Home Screen, then tap this again. The iPhone allows pop-ups only there.', 9000);
+    if (k === 'blocked') return say(APPLE ? 'Pop-ups are off for this app. To get them: Settings, Notifications, Laro Natin, Allow.' : 'Pop-ups are off for this app. To get them: hold its icon, tap the (i), Notifications, Allow.', 12000);
+    if (k === 'on') { if (!b.dataset.sure) { b.dataset.sure = 1; say(`You get a pop-up when ${you} is online. Tap the bell again to turn it off.`); setTimeout(() => { if (!b.dataset.sure) return; delete b.dataset.sure; say(''); }, 4500); return; } delete b.dataset.sure; await bell.turnOff(); say('Pop-ups are off', 2500); return bell.changed(); }
+    b.disabled = true; b.classList.add('busy'); say('One moment. The first time can take half a minute.'); try { const n = await bell.turnOn(); n !== 'on' ? say('') : say(bell.theirs() ? `Done. You both get a pop-up when the other comes online.` : `Done. Now ${you} taps the same bell, so you both get one.`, 8000); } catch (e) { say('That did not work. Please try again in a minute.', 6000); } b.disabled = false; b.classList.remove('busy'); bell.changed();
   };
 }
 function sit(seat) { me = seat; mem.set('isa.seat.' + secret, String(seat)); room(); }
@@ -32,23 +43,24 @@ function start() {
   const q = new URLSearchParams(location.hash.slice(1)); secret = q.get('t') || ''; names = [q.get('a') || 'Player one', q.get('b') || 'Player two'].map(s => s.slice(0, 14));
   if (secret.length < 12) { $('make').hidden = false; return; }
   mem.set('isa.link', location.hash.slice(1)); const s = mem.get('isa.seat.' + secret); if (s === '0' || s === '1') return sit(+s);
-  $('p0').textContent = names[0]; $('p1').textContent = names[1]; $('p0').onclick = () => sit(0); $('p1').onclick = () => sit(1); $('who').hidden = false;
+  for (const i of [0, 1]) { const b = $('p' + i); b.innerHTML = `<i aria-hidden="true"></i><span></span>` + LOOK.ico('next', 22); b.children[0].dataset.c = names[i][0]; b.children[1].textContent = names[i]; b.dataset.mood = i ? 'cards' : 'buo'; b.onclick = () => sit(i); } $('who').hidden = false;
 }
 $('makeform').onsubmit = e => { e.preventDefault(); const a = $('n0').value.trim(), b = $('n1').value.trim(); if (!a || !b) return; secret = [...crypto.getRandomValues(new Uint8Array(20))].map(x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); names = [a, b]; const h = new URLSearchParams({ t: secret, a, b }).toString(); history.replaceState(null, '', '#' + h); mem.set('isa.link', h); sit(0); };
 $('haveB').onclick = () => { $('haveB').hidden = true; $('makeform').hidden = true; $('haveform').hidden = false; $('have').focus(); };
 $('haveform').onsubmit = e => { e.preventDefault(); const h = $('have').value.split('#')[1]; if (h && new URLSearchParams(h).get('t')) { location.hash = h; } else $('have').value = ''; };
 addEventListener('hashchange', () => location.reload());
-$('linkB').onclick = async () => { const t = $('tip'); t.hidden = false; try { await navigator.clipboard.writeText(location.href); t.textContent = 'Copied. Send it only to each other: whoever has this link can sit at your tables.'; } catch (e) { t.textContent = 'Copy it from the address bar.'; } };
+$('setB').onclick = () => { $('set').hidden = false; }; $('setX').onclick = () => { $('set').hidden = true; }; LOOK.sheet($('set'), () => { $('set').hidden = true; });
+$('linkB').onclick = async () => { const ok = await navigator.clipboard.writeText(location.href).then(() => 1, () => 0); $('linkS').textContent = ok ? 'Copied. Keep it private: whoever has it can play in your room' : 'Copy it from the address bar'; if (ok) LOOK.draw($('linkB').firstElementChild, 'check'); };
 // on the Home Screen: Android installs it as an app (manifest), the iPhone keeps the page's own address, link included, so it gets no manifest
 const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), INSTALLED = matchMedia('(display-mode: standalone)').matches || navigator.standalone; let ask;
 if (!APPLE) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'app.webmanifest'; document.head.append(l); }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
 $('homeB').hidden = !!INSTALLED;
-$('homeB').onclick = () => { if (ask) { ask.prompt(); ask = null; return; } const t = $('tip'); t.hidden = false; t.textContent = APPLE ? 'In Safari, tap Share (the square with the arrow), then "Add to Home Screen", then Add.' : /SamsungBrowser/.test(navigator.userAgent) ? 'Tap the three lines at the bottom, then "Add to" or "Add page to", then "Home screen".' : 'In Chrome, tap the three dots at the top, then "Add to Home screen".'; };
+$('homeB').onclick = () => { if (ask) { ask.prompt(); ask = null; return; } $('homeS').textContent = APPLE ? 'In Safari, tap Share (the square with the arrow), then "Add to Home Screen", then Add.' : /SamsungBrowser/.test(navigator.userAgent) ? 'Tap the three lines at the bottom, then "Add to" or "Add page to", then "Home screen".' : 'In Chrome, tap the three dots at the top, then "Add to Home screen".'; };
 $('swapB').onclick = () => { mem.set('isa.seat.' + secret, String(1 - me)); location.reload(); };
 // the newest page: ask the site itself which build is online, and load it if this page is older (at most once per build)
-const BUILD = +(document.querySelector('meta[name="isa-build"]') || {}).content || 0; let askedAt = 0;
-function newest() { if (Date.now() - askedAt < 300000) return; askedAt = Date.now(); fetch('./?b=' + askedAt, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /name="isa-build" content="(\d+)"/.exec(t), n = m ? +m[1] : 0, have = +(/[?&]u=(\d+)/.exec(location.search) || [])[1] || 0; if (n > BUILD && n > have) location.replace(location.pathname + '?u=' + n + location.hash); }).catch(() => {}); }
-newest(); document.addEventListener('visibilitychange', () => { if (!document.hidden) newest(); });
+const BUILD = +(document.querySelector('meta[name="isa-build"]') || {}).content || 0; let askedAt = 0; const born = Date.now();
+function newest() { if (Date.now() - askedAt < (Date.now() - born < 3600000 ? 18000 : 300000)) return; askedAt = Date.now(); fetch('./?b=' + askedAt, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /name="isa-build" content="(\d+)"/.exec(t), n = m ? +m[1] : 0, have = +(/[?&]u=(\d+)/.exec(location.search) || [])[1] || 0; if (n > BUILD && n > have) location.replace(location.pathname + '?u=' + n + location.hash); }).catch(() => {}); }
+newest(); document.addEventListener('visibilitychange', () => { if (!document.hidden) newest(); }); setInterval(() => { if (!document.hidden && $('set').hidden && !document.querySelector('#bellB.busy') && !document.querySelector('input:focus')) newest(); }, 20000);   // an open start page follows our updates by itself
 start();
 }
