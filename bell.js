@@ -1,13 +1,14 @@
 // bell.js  "... is online" as a pop-up on the other phone, also when the games are closed there. Needs net.js.
 // Each phone that wants pop-ups makes its own push address (at Apple or Google) with its own key and leaves both for the other phone, locked like everything else.
 // Whoever comes to the games rings the other phone: once for each visit, and not when the other one is here anyway.
-// Apple and Google take no calls from a web page, so a tiny helper passes them on. It sees no names, and the message is locked for the other phone
+// Apple and Google take no calls from a web page, so a tiny helper passes them on. It sees no names, and the message is locked for the other phone.
+// Where the helper is stands here locked: only a phone with the right link can read it
 const bell = (() => {
-  const HELPER = window.BELL_HELPER || '', WHO = 'mailto:push@example.com', AWAY = 600000, GAME = (/(\w+)\.html/.exec(location.pathname) || [])[1] || 'hub', enc = new TextEncoder(), C = crypto.subtle;
+  const BOX = 'oKZWHcMP3muMpNi5J8TI-GSdjpJ7o2uRDDtPthqYdd5LaysoA7SEBeGQWZQwA2QFHUA9XXr_na0PyrFoBykCqV43ig2U4aq60MDAWyDoX_iEPsNP13W1j-sKpyH3j4JUxWYU7BTCekpy0W6iEi5HsNcRCeHwm-oTVoMJ6g', WHO = 'mailto:push@example.com', AWAY = 600000, GAME = (/(\w+)\.html/.exec(location.pathname) || [])[1] || 'hub', enc = new TextEncoder(), C = crypto.subtle;
   const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const b64 = a => btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), un64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   const join = (...a) => { const r = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let i = 0; for (const x of a) { r.set(x, i); i += x.length; } return r; }, point = k => join([4], un64(k.x), un64(k.y));
-  let secret = '', seat = 0, you = '', on = false; const K = k => `isa.bell.${k}.${secret}.${seat}`;
+  let HELPER = '', secret = '', seat = 0, you = '', on = false; const K = k => `isa.bell.${k}.${secret}.${seat}`;
 
   const can = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   const state = () => { const m = get(K('mine')); return !HELPER ? 'none' : !can() ? 'cannot' : Notification.permission === 'denied' ? 'blocked' : Notification.permission === 'granted' && m && m.e ? 'on' : 'off'; };
@@ -38,9 +39,10 @@ const bell = (() => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { since = Date.now(); fresh = fresh || away(); } });
     setInterval(() => { if (document.hidden) return; const t = Date.now(); if (fresh && PEER.here) fresh = false; if (fresh && PEER.line && t - Math.max(since, PEER.line) > 4000) { fresh = false; ring().then(s => api.last = s); } if (!fresh) set(K('here'), t); }, 1000);
   }
+  async function find() { if (!HELPER) try { const b = un64(BOX); HELPER = new TextDecoder().decode(await C.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, await keyOf(secret), b.slice(12))).trim(); } catch (e) {} }
   function start() {
     const q = new URLSearchParams(location.hash.slice(1)); secret = q.get('t') || ''; let s = null; try { s = localStorage.getItem('isa.seat.' + secret); } catch (e) {} if (on || secret.length < 12 || (s !== '0' && s !== '1')) return;
-    on = true; seat = +s; you = (q.get(seat ? 'a' : 'b') || 'Your other player').slice(0, 14); watch(); if (state() === 'on') address().then(() => api.changed && api.changed()).catch(() => {});
+    on = true; seat = +s; you = (q.get(seat ? 'a' : 'b') || 'Your other player').slice(0, 14); watch(); find().then(() => { if (!HELPER) return; if (api.changed) api.changed(); if (state() === 'on') address().then(() => api.changed && api.changed()).catch(() => {}); });
   }
   // what the lobby leaves for the other phone, and what the other phone left
   const note = { get: () => get(K('mine')), got(d) { const t = get(K('theirs')); if (d && d.v && (!t || d.v > t.v)) set(K('theirs'), d); if (api.changed) api.changed(); } };
