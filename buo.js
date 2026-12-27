@@ -6,11 +6,11 @@ const PICS = { balloons: ['Balloon village', 'balloon'], reef: ['Under the sea',
 const HEARTS = ['❤️', '😘', '🥰', '😍', '💋', '💕', '😂', '🤣', '😜', '🙄', '😴', '👀', '👏', '🎉', '😎', '💪', '🙏', '🤗', '😭', '😡', '🤬', '😱', '💀', '🥺', '😏', '😉', '😈', '🔥', '🥵', '🤤', '🍑', '🍆', '👅', '💦', '🍒', '💃'];
 let secret = '', names = ['', ''], me = 0, you = '', T = null, up = true, seq = Date.now();   // seq: the order of our messages, also after a reload
 const Z = {}, far = { here: false, at: null, k: null, O: null, to: null, seen: 0, c: 0 };   // Z: every puzzle as this phone knows it   far: what the other one is doing
-const copy = B.copy, say = m => { if (T) T.say(m); };
+const copy = B.copy, say = m => { if (T) T.say(m); }, room = {}, boxes = (id, n) => room[id + n] = room[id + n] || B.boxes(B.cuts(n, B.num(id + n)), n);   // boxes: the room every piece of a picture takes up
 
 // ---- the shared table
 function take(S) {   // a table came in: join it with ours, and save again if ours knew more
-  let more = false; for (const id in PICS) { const b = S.z[id], good = b && B.ok(b), m = good ? B.merge(Z[id], B.move(b)) : Z[id]; if (!m) continue; if (m !== Z[id]) Z[id] = copy(m); if (!good || !B.same(m, b)) more = true; }
+  let more = false; for (const id in PICS) { const b = S.z[id], good = b && B.ok(b), m = good ? B.merge(Z[id], B.move(b, boxes(id, b.n))) : Z[id]; if (!m) continue; if (m !== Z[id]) Z[id] = copy(m); if (!good || !B.same(m, b)) more = true; }
   if (more) soon(600); show();
 }
 let due = 0, first = 0, late = 0;
@@ -47,7 +47,7 @@ for (const id in PICS) {
 const share = d => { const s = B.score(d); return `${names[0]} ${s[0]} snaps, ${names[1]} ${s[1]} snaps`; };
 function gallery() {
   for (const id in PICS) {
-    const c = cards[id], d = Z[id], won = !!d && B.done(d), n = d ? B.parts(d) : 0, t = d ? B.total(d) : 1; c.a.classList.toggle('won', won); c.s.textContent = !d ? 'Tap to start' : won ? 'Alive! ' + share(d) : n === t ? `${t} pieces on the table` : `${n} parts left of ${t}`; c.u.hidden = !d || won; c.i.style.width = (t - n) / (t - 1 || 1) * 100 + '%'; c.em.hidden = !(far.here && far.at === id); c.em.textContent = `${you} is here`;
+    const c = cards[id], d = Z[id], won = !!d && B.done(d), n = d ? B.parts(d) : 0, t = d ? B.total(d) : 1; c.a.classList.toggle('won', won); c.s.textContent = !d ? 'Tap to start' : won ? 'Alive! ' + share(d) : n === t ? `${t} pieces, just started` : `${n} parts left of ${t}`; c.u.hidden = !d || won; c.i.style.width = (t - n) / (t - 1 || 1) * 100 + '%'; c.em.hidden = !(far.here && far.at === id); c.em.textContent = `${you} is here`;
     if (won && cur === null) { if (!c.v.src) c.v.src = ART + id + '.mp4'; if (c.v.paused) c.v.play().catch(() => {}); } else if (!c.v.paused || (!won && c.v.src)) { c.v.pause(); if (!won) { c.v.removeAttribute('src'); c.v.classList.remove('on'); } }
   }
 }
@@ -55,17 +55,17 @@ function where() {
   $('where').classList.toggle('on', far.here); $('whereT').textContent = !up ? 'No connection. The table is kept on this phone.' : far.here ? (far.at ? `${you} is at ${PICS[far.at][0]}` : `${you} is here, choosing a picture`) : `${you} is away. Start one, and the table will be waiting.`;
   if (cur) count(); else gallery();
 }
-function count() { const d = Z[cur]; if (!d) return; const n = B.parts(d), t = B.total(d); $('cnt').textContent = (n === t ? `${t} pieces` : n === 1 ? 'Done' : `${n} parts left`) + (!up ? ', no connection' : far.here ? (far.at === cur ? `, ${you} is at the table` : `, ${you} is here`) : `, ${you} is away`); $('fill').style.width = (t - n) / (t - 1) * 100 + '%'; if ((t - n) / t > .5 && !$('live').src) { $('live').src = ART + cur + '.mp4'; $('live').preload = 'auto'; $('live').load(); } }
+function count() { const d = Z[cur]; if (!d) return; const n = B.parts(d), t = B.total(d); $('cnt').textContent = (n === t ? `${t} pieces` : n === 1 ? 'Done' : `${n} parts left`) + (!up ? ', no connection' : far.here ? (far.at === cur ? `, ${you} is at the table` : `, ${you} is here`) : `, ${you} is away`); const x = B.boxed(d); $('boxB').hidden = !x; $('edgeB').hidden = !!x; $('boxN').textContent = x; if (x && edgesOnly) $('edgeB').onclick(); $('fill').style.width = (t - n) / (t - 1) * 100 + '%'; if ((t - n) / t > .5 && !$('live').src) { $('live').src = ART + cur + '.mp4'; $('live').preload = 'auto'; $('live').load(); } }
 function show() { if (cur === null) return gallery(); const d = Z[cur]; if (!d) return; if (d.g !== built) { if (living) calm(); return build(); } if (V && !living && !B.same(d, shown)) { update(null); check(me ? 1200 : 450); } }
 
 // ---- opening a puzzle
 let cur = null, living = false, wantId = null;
 function ask(id) { wantId = id; const d = Z[id]; $('sizeT').textContent = PICS[id][0]; $('sizeP').textContent = d && !B.done(d) && B.parts(d) < B.total(d) ? 'Start over? All the pieces come apart again.' : 'How many pieces?'; $('size').hidden = false; }
-for (const b of document.querySelectorAll('#size [data-n]')) b.onclick = () => { $('size').hidden = true; const id = wantId, g = Math.max(now(), Z[id] ? Z[id].g + 1 : 0); Z[id] = B.fresh(+b.dataset.n, g, turned ? 1 : 0); save(); if (cur === id) { if (built !== g) { if (living) calm(); build(); } } else open(id); };
+for (const b of document.querySelectorAll('#size [data-n]')) b.onclick = () => { $('size').hidden = true; const id = wantId, g = Math.max(now(), Z[id] ? Z[id].g + 1 : 0); Z[id] = B.fresh(+b.dataset.n, g, turned ? 1 : 0); B.feed(Z[id], boxes(id, +b.dataset.n), me, now()); save(); if (cur === id) { if (built !== g) { if (living) calm(); hello(id); build(); } } else open(id); };
 $('sizeX').onclick = () => { $('size').hidden = true; }; let turned = mem.get('buo.hard') === '1'; const turnT = () => $('turnS').setAttribute('aria-checked', turned); $('turnS').onclick = () => { turned = !turned; mem.set('buo.hard', turned ? '1' : '0'); turnT(); }; turnT();
 function open(id) {
   if (!Z[id]) return ask(id); cur = id; $('gal').hidden = true; $('play').hidden = false; $('name').textContent = PICS[id][0]; history.pushState({ q: id }, '', location.href); say({ t: 'at', q: id }); gallery(); count(); awake();
-  if (!B.done(Z[id]) && +mem.get('buo.seen4') < 2) { mem.set('buo.seen4', +mem.get('buo.seen4') + 1); tip((Z[id].r === 1 ? 'Tap a piece to turn it. ' : '') + 'There are more pieces above and below. Slide the wood, or the little map on the right.', 6500); } build();
+  hello(id); build();
 }
 function close() { if (cur === null) return; letgo(); save(); calm(); far.k = null; job++; cur = null; big = V = null; $('play').hidden = true; $('gal').hidden = false; empty(); $('size').hidden = $('love').hidden = $('peek').hidden = true; say({ t: 'at', q: null }); where(); }
 addEventListener('popstate', close); $('backB').onclick = () => history.back(); $('nextB').onclick = () => history.back(); $('againB').onclick = $('overB').onclick = () => ask(cur); $('roomB').onclick = () => { save(); location.href = './' + location.hash; };
@@ -74,15 +74,16 @@ addEventListener('popstate', close); $('backB').onclick = () => history.back(); 
   addEventListener('pointerdown', e => { b = e.pointerType === 'mouse' ? null : e.target.closest('#play button'); id = e.pointerId; t0 = now(); x0 = e.clientX; y0 = e.clientY; }, true); addEventListener('pointercancel', () => { b = null; }, true);
   addEventListener('pointerup', e => { const c = b; b = null; if (!c || e.pointerId !== id || now() - t0 > 700 || Math.hypot(e.clientX - x0, e.clientY - y0) > 14 || over(e) !== c) return; clearTimeout(t); t = setTimeout(() => { own = c; ownT = now(); c.click(); }, 90); }, true);
   addEventListener('click', e => { if (!e.isTrusted) return; clearTimeout(t); if (own && now() - ownT < 600 && own.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } own = null; }, true); }
+function hello(id) { const d = Z[id], x = B.boxed(d) > 0, n = +mem.get('buo.seen5'); if (B.done(d) || (n > 1 && !(x && !mem.get('buo.seenB')))) return; mem.set('buo.seen5', n + 1); if (x) mem.set('buo.seenB', '1'); tip((d.r === 1 ? 'Tap a piece to turn it. ' : '') + 'The picture goes into the frame.' + (x ? ' New pieces come out of the box by themselves.' : ''), 6000); }   // a short word at the first times
 let tipT; function tip(s, ms = 2600) { const t = $('tip'); t.textContent = s; t.hidden = false; clearTimeout(tipT); tipT = setTimeout(() => { t.hidden = true; }, ms); }
 
 // ---- cutting the picture into pieces
 let big = null, V = null, shown = null, built = 0, job = 0, SP = [], SH = [], HL = [], lit = [], tint = [], pSc = 1, pW = 1, sSc = 1, PT = [], homes = [], mids = [], mg = 0, bw = 0, bh = 0, M = 1, layers = [], TW = 2000, TH = 3300, BX = [];
 async function build() {
-  const id = cur, d = Z[id], my = ++job; letgo(); far.k = null; big = V = null; built = d.g; fly = []; sparks = []; roll = 0; [TW, TH] = B.table(d); measure(); $('table').classList.remove('on'); $('tag').hidden = true;
+  const id = cur, d = Z[id], my = ++job; letgo(); far.k = null; big = V = null; built = d.g; fly = []; sparks = []; [TW, TH] = B.table(d); measure(); $('table').classList.remove('on'); $('tag').hidden = true;
   const img = new Image(); img.src = ART + id + '.webp?2'; $('peekI').src = $('clean').src = img.src; try { await img.decode(); } catch (e) { if (my === job) { tip('The picture did not load. Check your connection.', 5000); setTimeout(() => { if (my === job && cur === id) build(); }, 4000); } return; } if (my !== job) return;
-  const c = document.createElement('canvas'); c.width = 1248; c.height = 1632; c.getContext('2d').drawImage(img, 0, 0, 1248, 1632); const [cw, ch] = B.cell(d), t = B.total(d), edges = B.cuts(d.n, B.num(id + d.n)), v = B.look(d), [C, R] = B.SIZES[d.n]; BX = B.boxes(edges, d.n);
-  M = Math.min(cw, ch); mg = .3 * M + 16; bw = cw + 2 * mg; bh = ch + 2 * mg; homes = []; mids = []; PT = []; lit = []; empty(); pSc = Math.max(.9, Math.min(1.6, fit * dpr * 1.3)); sSc = pSc * .45; pW = Math.max(2.6, Math.min(6.5, M * .032)); view.y = 0; limit();
+  const c = document.createElement('canvas'); c.width = 1248; c.height = 1632; c.getContext('2d').drawImage(img, 0, 0, 1248, 1632); const [cw, ch] = B.cell(d), t = B.total(d), edges = B.cuts(d.n, B.num(id + d.n)), v = B.look(d), [C, R] = B.SIZES[d.n]; BX = boxes(id, d.n);
+  M = Math.min(cw, ch); mg = .3 * M + 16; bw = cw + 2 * mg; bh = ch + 2 * mg; homes = []; mids = []; PT = []; lit = []; empty(); pSc = Math.max(.7, Math.min(1.6, fit * dpr * 1.3)); sSc = pSc * .45; pW = Math.max(2.6, Math.min(6.5, M * .032)); 
   { const [s, x] = sheet(C, R); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, C, R); const q = x.getImageData(0, 0, C, R).data; tint = [...Array(t).keys()].map(k => `rgb(${q[k * 4]}, ${q[k * 4 + 1]}, ${q[k * 4 + 2]})`); }
   for (let k = 0; k < t; k++) { homes[k] = B.home(d, k); mids[k] = B.mid(d, k); PT[k] = B.trace(new Path2D(), B.outline(edges, d.n, k)); SP[k] = sprite(c, k, lit[k] = v.of[k].r); SH[k] = shade(k); if (k % 9 === 8) { await new Promise(r => setTimeout(r)); if (my !== job) return; } }
   big = c; V = B.look(Z[id]); shown = copy(Z[id]); dirty = true; count(); if (B.done(Z[id])) return alive(false); $('table').classList.add('on'); kick(); check(300);
@@ -96,13 +97,13 @@ function sprite(c, k, r, old) {   // one piece of cardboard: the picture, light 
 function shade(k, color = '#000', soft = 10) { const sc = sSc, [s, x] = sheet(bw * sc, bh * sc), h = homes[k], off = bw * 3; x.setTransform(sc, 0, 0, sc, (mg - h[0] - off) * sc, (mg - h[1]) * sc); x.shadowColor = color; x.shadowBlur = soft * sc; x.shadowOffsetX = off * sc; x.fill(PT[k]); if (soft > 10) { x.fill(PT[k]); x.fill(PT[k]); } return s; }
 function empty() { for (const s of [...SP, ...SH, ...HL]) if (s) s.width = s.height = 0; SP = []; SH = []; HL = []; }   // give the memory back at once: phones do that late
 
-// ---- the table on the screen: as wide as the screen and longer than it. view.y = slid by so many pixels, 0 = the middle. No zoom
-const cv = $('table'), cx = cv.getContext('2d'), base = document.createElement('canvas'), bx = base.getContext('2d'), probe = document.createElement('canvas').getContext('2d'), view = { y: 0 }, box = { w: 1, h: 1, l: 0, t: 0 }, RAIL = 24;   // RAIL: the little map on the right side
-let fit = 1, dpr = 1, dirty = true, running = false, last = 0, fly = [], sparks = [], busyKey = '', roll = 0, tile = 700;   // roll: the table still slides after a push
-function measure() { const r = $('area').getBoundingClientRect(); dpr = Math.min(3, devicePixelRatio || 1); box.w = r.width; box.h = r.height; box.l = r.left; box.t = r.top; cv.width = base.width = Math.round(r.width * dpr); cv.height = base.height = Math.round(r.height * dpr); fit = Math.min((r.width - 10 - RAIL) / TW, r.height / (H * 1.25)); tile = r.width * 1728 / 1040; $('wood').style.setProperty('--tile', Math.ceil(tile) + 'px'); dirty = true; }
-function place() { const r = $('area').getBoundingClientRect(); if (Math.abs(r.width - box.w) > 1 || Math.abs(r.height - box.h) > 1) { measure(); limit(); } else { box.l = r.left; box.t = r.top; } }   // where the table is right now, also after the browser's bars moved
-const zs = () => fit, left = () => (box.w + 8 - RAIL) / 2 - TW / 2 * fit, over = () => box.h / 2 + view.y - TH / 2 * fit, spot = (px, py) => [(px - box.l - left()) / zs(), (py - box.t - over()) / zs()];
-function limit() { const my = Math.max(0, TH * fit / 2 - box.h / 2 + 12); view.y = Math.max(-my, Math.min(my, view.y)); const t = 2 * Math.ceil(tile); $('wood').style.transform = `translate3d(0, ${((view.y - 300) % t + t) % t - t}px, 0)`; dirty = true; kick(); }
+// ---- the table on the screen: all of it, always. No zoom and nothing to slide
+const cv = $('table'), cx = cv.getContext('2d'), base = document.createElement('canvas'), bx = base.getContext('2d'), probe = document.createElement('canvas').getContext('2d'), box = { w: 1, h: 1, l: 0, t: 0 };
+let fit = 1, dpr = 1, dirty = true, running = false, last = 0, fly = [], sparks = [], busyKey = '';
+function measure() { const r = $('area').getBoundingClientRect(); dpr = Math.min(3, devicePixelRatio || 1); box.w = r.width; box.h = r.height; box.l = r.left; box.t = r.top; cv.width = base.width = Math.round(r.width * dpr); cv.height = base.height = Math.round(r.height * dpr); fit = Math.min((r.width - 20) / TW, (r.height - 4) / TH); dirty = true; }
+function place() { const r = $('area').getBoundingClientRect(); if (Math.abs(r.width - box.w) > 1 || Math.abs(r.height - box.h) > 1) { measure(); kick(); } else { box.l = r.left; box.t = r.top; } }   // where the table is right now, also after the browser's bars moved
+const zs = () => fit, left = () => box.w / 2 - TW / 2 * fit, over = () => box.h / 2 - TH / 2 * fit, spot = (px, py) => [(px - box.l - left()) / zs(), (py - box.t - over()) / zs()];
+function frame_() { const n = B.nest(Z[cur]), z = zs() * dpr, x = left() * dpr + n[0] * z, y = over() * dpr + n[1] * z, w = W * z, h = H * z; bx.save(); bx.beginPath(); if (bx.roundRect) bx.roundRect(x, y, w, h, 5 * dpr); else bx.rect(x, y, w, h); bx.fillStyle = '#0000002e'; bx.fill(); bx.lineWidth = 3 * dpr; bx.strokeStyle = '#00000040'; bx.stroke(); bx.lineWidth = 1.5 * dpr; bx.strokeStyle = '#ffe7b08c'; bx.stroke(); bx.restore(); }   // where the picture goes
 const faint = P => edgesOnly && P.m.length === 1 && !B.isEdge(Z[cur], P.m[0]);
 const way = a => Number.isInteger(a) ? [[1, 0], [0, 1], [-1, 0], [0, -1]][a & 3] : [Math.cos(a * Math.PI / 2), Math.sin(a * Math.PI / 2)];   // a = quarter turns, also in between
 const center = (k, O, a) => { const [c, s] = way(a), [u, v] = mids[k]; return [O[0] + u * c - v * s, O[1] + u * s + v * c]; }, hang = (k, x, y, a) => { const [c, s] = way(a), [u, v] = mids[k]; return [x - u * c + v * s, y - u * s - v * c]; };   // where the middle of piece k is, and the other way round
@@ -121,10 +122,8 @@ const drop_ = o => { if (o.img) { for (const s of [o.img.s, o.img.p]) s.width = 
 const kick = () => { if (!running) { running = true; requestAnimationFrame(frame); } };
 function frame(ms) {
   running = false; if (!V || cur === null || living) return; const dt = Math.min(.05, Math.max(.001, (ms - last) / 1000)); last = ms; let more = false; const busy = new Set();
-  if (roll) { const y = view.y += roll * dt; limit(); roll *= Math.exp(-dt * 2.8); if (Math.abs(roll) < 14 || view.y !== y) roll = 0; more = true; }
   if (held) {
     more = true; held.l = Math.min(1, held.l + dt / .07);
-    if (held.moved) { const py = held.py - box.t, top = py - held.up, e = 34, sp = q => 160 + 640 * Math.min(1, q / e), vy = top < e ? sp(e - top) : py > box.h - e ? -sp(py - box.h + e) : 0; if (!vy || (held.py - held.sy) * Math.sign(-vy) > 30) held.free = true; if (vy && held.free) { view.y += vy * dt; limit(); } }   // at the edge of the screen the table moves along, but not for a piece that was picked up right there
     if (held.moved || !held.tapTurns || now() - held.t > 260) held.u = Math.min(1, held.u + dt / .12); held.O = carried(held); for (const k of V.of[held.k].m) busy.add(k);
     if ((held.moved || now() - held.t > 110) && now() - sent > 60) { sent = now(); held.told = true; say({ t: 'mv', q: cur, g: Z[cur].g, k: held.k, x: Math.round(held.O[0]), y: Math.round(held.O[1]), c: ++seq }); }
   }
@@ -132,42 +131,33 @@ function frame(ms) {
   for (const f of fly) { const q = Math.min(1, Math.max(0, (ms - f.t0) / f.d)), e = 1 - (1 - q) ** 3; f.r = f.ra + (f.rb - f.ra) * e; f.O = hang(f.k, f.A[0] + (f.B[0] - f.A[0]) * e, f.A[1] + (f.B[1] - f.A[1]) * e, f.r); f.q = q; if (q < 1) { more = true; for (const k of f.m) busy.add(k); } } fly = fly.filter(f => f.q < 1);
   const key = [...busy].join(); if (key !== busyKey) { busyKey = key; dirty = true; }
   { let n = 0; for (let k = 0; k < SP.length && n < 6; k++) if (lit[k] !== V.of[k].r && !busy.has(k)) { sprite(big, k, lit[k] = V.of[k].r, SP[k]); n++; } if (n) dirty = more = true; }   // a turned piece gets its light from the lamp again
-  if (dirty) { dirty = false; bx.clearRect(0, 0, base.width, base.height); layers = V.parts.slice().sort((a, b) => b.m.length - a.m.length || a.t - b.t || a.m[0] - b.m[0]); for (const P of layers) { const ks = busy.size ? P.m.filter(k => !busy.has(k)) : P.m; if (ks.length) put(bx, ks, P.O, P.r, 0, null, faint(P)); } }
+  if (dirty) { dirty = false; bx.clearRect(0, 0, base.width, base.height); frame_(); layers = V.parts.filter(P => !P.box).sort((a, b) => (b.home ? 1 : 0) - (a.home ? 1 : 0) || b.m.length - a.m.length || a.t - b.t || a.m[0] - b.m[0]); for (const P of layers) { const ks = busy.size ? P.m.filter(k => !busy.has(k)) : P.m; if (ks.length) put(bx, ks, P.O, P.r, 0, null, faint(P)); } }
   cx.clearRect(0, 0, cv.width, cv.height); cx.drawImage(base, 0, 0); for (const f of fly) put(cx, f.m, f.O, f.r, .5 * (1 - f.q));
   if (far.k !== null) { const P = V.of[far.k], t = $('tag'), c = center(far.k, far.O, P.r), hi = Math.min(...P.m.map(k => center(k, far.O, P.r)[1])) - M / 2; put(cx, P.m, far.O, P.r, .8, COLOR[1 - me]); t.hidden = false; t.style.transform = `translate(${Math.max(30, Math.min(box.w - 30, left() + c[0] * zs()))}px, ${Math.max(2, Math.min(box.h - 30, over() + hi * zs() - 28))}px) translateX(-50%)`; }
   if (held) carry(held, V.of[held.k]);
   if (ring) { const q = (ms - ring.t0) / 300; if (q < 1) { more = true; cx.globalAlpha = .55 * (1 - q); cx.strokeStyle = '#fff'; cx.lineWidth = 2 * dpr; cx.beginPath(); cx.arc(ring.x * dpr, ring.y * dpr, (12 + 16 * q) * dpr, 0, 6.3); cx.stroke(); cx.globalAlpha = 1; } else ring = null; }
   if (sparks.length) { more = true; const z = zs() * dpr; cx.save(); cx.globalCompositeOperation = 'lighter'; for (const s of sparks) { const q = (ms - s.t0) / 480; s.q = q; if (q < 0 || q > 1) continue; const P = V.of[s.k], [co, si] = way(P.r), x = left() * dpr + (P.O[0] + s.u * co - s.v * si) * z, y = over() * dpr + (P.O[1] + s.u * si + s.v * co) * z, r = Math.max(16 * dpr, M * .62 * z) * (.5 + .7 * q), g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, '#fffbe8'); g.addColorStop(.35, '#ffe29a88'); g.addColorStop(1, '#ffe29a00'); cx.globalAlpha = (1 - q) * .85; cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 6.3); cx.fill(); } cx.restore(); sparks = sparks.filter(s => s.q <= 1); }
-  map();
   if (more) kick();
 }
-// the little map on the right: all of the long table with every piece, and a frame around what you see. A finger on it takes you there
-const rail = () => { const h = Math.min(box.h - 12, 520); return { x: box.w - RAIL + 1, y: (box.h - h) / 2, w: RAIL - 5, h }; };
-function map() {
-  const R = rail(), kx = R.w / TW, ky = R.h / TH, u = v => v * dpr; cx.save(); cx.globalAlpha = .92; cx.beginPath(); if (cx.roundRect) cx.roundRect(u(R.x), u(R.y), u(R.w), u(R.h), u(5)); else cx.rect(u(R.x), u(R.y), u(R.w), u(R.h)); cx.fillStyle = '#160b06'; cx.fill(); cx.clip();
-  const s = Math.max(2, Math.min(5, M * ky * 1.1)); for (const P of V.parts) for (const k of P.m) { const c = center(k, P.O, P.r); cx.fillStyle = tint[k]; cx.fillRect(u(R.x + c[0] * kx - s / 2), u(R.y + c[1] * ky - s / 2), u(s), u(s)); }
-  const y = R.y - over() / fit * ky, h = box.h / fit * ky; cx.fillStyle = pan && pan.map ? '#ffffff4d' : '#ffffff26'; cx.fillRect(u(R.x), u(y), u(R.w), u(h)); cx.strokeStyle = '#fff'; cx.lineWidth = u(2); cx.strokeRect(u(R.x + 1), u(Math.max(R.y + 1, y)), u(R.w - 2), u(Math.min(R.y + R.h - 1, y + h) - Math.max(R.y + 1, y))); cx.restore();
-}
-const goTo = py => { const R = rail(); view.y = (TH / 2 - (py - box.t - R.y) / R.h * TH) * fit; limit(); };
 // flights: the pieces m go from one place (A = middle of piece k, ra = turned by) to another
 function glide(m, k, a, b, d, t0 = performance.now()) { let q = ((b.r - a.r) % 4 + 4) % 4; if (q > 2.01) q -= 4; fly.push({ m: [...m], k, A: center(k, a.O, a.r), B: center(k, b.O, b.r), ra: a.r, rb: a.r + q, O: a.O, r: a.r, to: b, t0, d, q: 0 }); kick(); }
 // the puzzle changed: every part glides and turns to where it lies now. from = pieces that came out of a hand and where they were, made = joints that were just closed
 function update(from, made = [], vol = 0) {
   const d = Z[cur], old = V, t0 = performance.now(), here = new Map(); V = B.look(d); shown = copy(d); for (const f of fly) for (const k of f.m) here.set(k, { O: f.O, r: f.r }); if (from) for (const k of from.m) here.set(k, { O: from.O, r: old.of[k].r, hand: true });
-  const same = (a, b) => Math.abs(a.O[0] - b.O[0]) + Math.abs(a.O[1] - b.O[1]) < 1.5 && ((a.r - b.r) % 4 + 4) % 4 < .001; for (const f of fly) f.m = f.m.filter(k => same(f.to, V.of[k]) && !(from && from.m.includes(k))); fly = fly.filter(f => f.m.length); const going = new Set(fly.flatMap(f => f.m)), grip = new Set([...(held ? V.of[held.k].m : []), ...(far.k !== null ? V.of[far.k].m : [])]), neu = new Map();
-  for (let k = 0; k < V.of.length; k++) { if (going.has(k) || grip.has(k)) continue; const a = here.get(k) || old.of[k], b = V.of[k]; if (same(a, b)) continue; const key = [a.O, a.r, b.O, b.r].join(); let f = neu.get(key); if (!f) neu.set(key, f = { m: [], a: { O: [...a.O], r: a.r }, b, d: a.hand ? Math.min(280, 110 + Math.hypot(a.O[0] - b.O[0], a.O[1] - b.O[1]) * zs() * 1.2) : (a.r - b.r) % 4 ? 190 : 320 }); f.m.push(k); }
-  for (const f of neu.values()) { let k0 = f.m[0], bd = 1e9; for (const k of f.m) { const a = center(k, f.a.O, f.a.r), b = center(k, f.b.O, f.b.r), q = Math.hypot(a[0] - b[0], a[1] - b[1]); if (q < bd - .01) { bd = q; k0 = k; } } glide(f.m, k0, f.a, f.b, f.d, t0); }   // k0: the piece that stays where it is while the part turns
+  const same = (a, b) => Math.abs(a.O[0] - b.O[0]) + Math.abs(a.O[1] - b.O[1]) < 1.5 && ((a.r - b.r) % 4 + 4) % 4 < .001; for (const f of fly) f.m = f.m.filter(k => same(f.to, V.of[k]) && !(from && from.m.includes(k))); fly = fly.filter(f => f.m.length); const going = new Set(fly.flatMap(f => f.m)), grip = new Set([...(held ? V.of[held.k].m : []), ...(far.k !== null ? V.of[far.k].m : [])]), neu = new Map(); let out = 0;
+  for (let k = 0; k < V.of.length; k++) { if (going.has(k) || grip.has(k)) continue; let a = here.get(k) || old.of[k], b = V.of[k]; if (same(a, b)) continue; if (b.box) { if (old.of[k].box) continue; b = { O: hang(k, ...chip(), b.r), r: b.r }; } else if (old.of[k].box && !here.has(k)) { a = { O: hang(k, ...chip(), b.r), r: b.r, out: true }; } const key = [a.O, a.r, b.O, b.r].join(); let f = neu.get(key); if (!f) neu.set(key, f = { m: [], a: { O: [...a.O], r: a.r }, b, w: a.out ? 90 * out++ : 0, d: a.out ? 420 : a.hand ? Math.min(280, 110 + Math.hypot(a.O[0] - b.O[0], a.O[1] - b.O[1]) * zs() * 1.2) : (a.r - b.r) % 4 ? 190 : 320 }); f.m.push(k); }
+  for (const f of neu.values()) { let k0 = f.m[0], bd = 1e9; for (const k of f.m) { const a = center(k, f.a.O, f.a.r), b = center(k, f.b.O, f.b.r), q = Math.hypot(a[0] - b[0], a[1] - b[1]); if (q < bd - .01) { bd = q; k0 = k; } } glide(f.m, k0, f.a, f.b, f.d, t0 + f.w); }   // k0: the piece that stays where it is while the part turns
   const [cw, ch] = B.cell(d); for (const e of made.slice(0, 12)) { const k = B.ends(d, e)[0], h = homes[k]; sparks.push({ k, u: h[0] + (e & 1 ? cw / 2 : cw), v: h[1] + (e & 1 ? ch : ch / 2), t0: t0 + 90 }); }
-  if (made.length) setTimeout(() => noise('click', vol), 70); dirty = true; kick(); count(); if (B.done(d) && !living) alive(true);
+  if (made.home) { const k = from ? from.m[0] : 0, h = homes[k]; if (!made.length) sparks.push({ k, u: h[0] + cw / 2, v: h[1] + ch / 2, t0: t0 + 90 }); } if (made.length || made.home) setTimeout(() => noise('click', vol), 70); dirty = true; kick(); count(); if (B.done(d) && !living) alive(true);
 }
 
 // ---- moving and turning pieces
-let held = null, pan = null, ring = null, sent = 0, edgesOnly = false; const pts = new Map(), taken = P => far.k !== null && P.m.includes(far.k), grace = () => Math.min(.46 * M, Math.max(.34 * M, 18 / zs()));   // grace: how close is close enough to snap
+let held = null, ring = null, sent = 0, edgesOnly = false; const pts = new Map(), taken = P => far.k !== null && P.m.includes(far.k), grace = () => Math.min(.46 * M, Math.max(.34 * M, 18 / zs()));   // grace: how close is close enough to snap
 // a finger is wide and never exact: a small part wins over a big one below it, and a near miss still picks up the closest piece
-function hit(x, y, wide = 15) {
+function hit(x, y, wide = 24) {
   const [cw, ch] = B.cell(Z[cur]), z = zs(); let best = null, bs = 1e9;
   for (let i = layers.length - 1; i >= 0; i--) {
-    const P = layers[i], small = P.m.length < 4; if (faint(P)) continue; const [px, py] = B.rot(x - P.O[0], y - P.O[1], 4 - P.r);
+    const P = layers[i], small = P.m.length < 4; if (faint(P) || P.home) continue; const [px, py] = B.rot(x - P.O[0], y - P.O[1], 4 - P.r);
     for (const k of P.m) { const h = homes[k], d = Math.hypot(Math.max(0, h[0] - px, px - h[0] - cw), Math.max(0, h[1] - py, py - h[1] - ch)) * z; if (d > (small ? wide : 12)) continue; const c = Math.hypot(px - h[0] - cw / 2, py - h[1] - ch / 2) / M, s = probe.isPointInPath(PT[k], px, py) ? (small ? 0 : 9) : d + 1 + 2 * c + (small ? 0 : 10); if (s < bs) { bs = s; best = k; } }
   }
   return best;
@@ -177,34 +167,31 @@ function reach(P) { const X = [], Y = []; for (const k of P.m) { const c = cente
 const rise = P => { const b = reach(P), px = (Math.max(b[2] - b[0], b[3] - b[1]) - bw * 1.4 + M) * zs(); return LIFT * Math.max(0, Math.min(1, (150 - px) / 80)); };   // a carried part rises above the finger, so that you see where it goes, and lands where you see it
 function grab(k, e, x, y) { const P = V.of[k]; if (taken(P)) return tip(`${you} has that one.`); wakeSound(); fly = fly.filter(f => !f.m.some(m => P.m.includes(m))); held = { k, id: e.pointerId, t: now(), px: e.clientX, py: e.clientY, sx: e.clientX, sy: e.clientY, gx: x - P.O[0], gy: y - P.O[1], up: e.pointerType === 'mouse' ? 0 : rise(P), u: 0, tapTurns: Z[cur].r === 1, img: null, big: P.m.length > 3 ? .015 : .05, far: e.pointerType === 'mouse' ? 3 : 7, l: 0, moved: false, O: [...P.O] }; kick(); }
 // no part may cover another one: after every move the rules say what slides aside
-const apart = () => B.settle(Z[cur], BX, me, now(), P => taken(P) || (held !== null && P.m.includes(held.k)));
-let checkT; function check(ms) { clearTimeout(checkT); checkT = setTimeout(() => { if (!V || living || cur === null) return; if (held) return check(500); const p = apart(); if (!Object.keys(p).length) return; say({ t: 'dr', q: cur, g: Z[cur].g, p, l: {}, c: ++seq }); soon(400); update(null); }, ms); }
-function tell(k, made, p) { const l = {}; for (const e of made) l[e] = me; say({ t: 'dr', q: cur, g: Z[cur].g, p: { [k]: Z[cur].p[k], ...p }, l, c: ++seq }); soon(); if (made.length && navigator.vibrate) navigator.vibrate(14); }
-function drop() { const o = held, d = Z[cur]; o.O = carried(o); held = null; drop_(o); const from = { m: V.of[o.k].m, O: o.O }, made = B.drop(d, o.k, o.O[0], o.O[1], me, now(), grace(), taken); tell(o.k, made, apart()); update(from, made, .8); }
-function turn(k) { const d = Z[cur]; if (d.r !== 1) return; const made = B.turn(d, k, me, now(), grace() * 1.8, taken); tell(k, made, apart()); update(null, made, .8); }   // a tap: a quarter turn to the right. A piece that waited beside its place, turned wrong, now jumps in
+const apart = made => B.settle(Z[cur], BX, me, now(), P => taken(P) || (held !== null && P.m.includes(held.k)), made), refill = (p, n) => Object.assign(p, B.feed(Z[cur], BX, me, now(), n)), chip = () => { const r = $('boxB').hidden ? { left: innerWidth / 2, top: innerHeight, width: 0, height: 0 } : $('boxB').getBoundingClientRect(); return spot(r.left + r.width / 2, r.top + r.height / 2); };   // refill: new pieces out of the box. chip: where the box is
+let checkT; function check(ms) { clearTimeout(checkT); checkT = setTimeout(() => { if (!V || living || cur === null) return; if (held) return check(500); const made = []; send(refill(apart(made)), made); }, ms); }
+function send(p, made = []) { if (!Object.keys(p).length) return false; const l = {}; for (const e of made) l[e] = me; say({ t: 'dr', q: cur, g: Z[cur].g, p, l, c: ++seq }); soon(400); update(null, made, .6); return true; }
+function tell(k, made, p) { const l = {}; for (const e of made) l[e] = me; say({ t: 'dr', q: cur, g: Z[cur].g, p: { [k]: Z[cur].p[k], ...p }, l, c: ++seq }); soon(); if ((made.length || made.home) && navigator.vibrate) navigator.vibrate(14); }
+function drop() { const o = held, d = Z[cur]; o.O = carried(o); held = null; drop_(o); const from = { m: V.of[o.k].m, O: o.O }, made = B.drop(d, o.k, o.O[0], o.O[1], me, now(), grace(), taken), p = apart(made); if (made.length || made.home) refill(p); tell(o.k, made, p); update(from, made, .8); }
+function turn(k) { const d = Z[cur]; if (d.r !== 1) return; const made = B.turn(d, k, me, now(), grace() * 1.8, taken), p = apart(made); if (made.length || made.home) refill(p); tell(k, made, p); update(null, made, .8); }   // a tap: a quarter turn to the right. A piece that waited beside its place, turned wrong, now jumps in
 function letgo() { if (!held) return; const o = held; held = null; drop_(o); if (!V || !Z[cur]) return; const P = V.of[o.k]; if (o.moved || o.told) { say({ t: 'dr', q: cur, g: Z[cur].g, c: ++seq }); check(200); } if (Math.hypot(o.O[0] - P.O[0], o.O[1] - P.O[1]) > 1.5) glide(P.m, o.k, { O: o.O, r: P.r }, P, 160); dirty = true; kick(); }
 $('area').addEventListener('touchstart', e => { if (!living && e.cancelable) e.preventDefault(); }, { passive: false });   // no swipe back and no magnifier while playing
 new ResizeObserver(() => { if (V && !living) place(); }).observe($('area'));
 $('area').addEventListener('pointerdown', e => {
-  if (!V || living) return; place(); if (e.isPrimary) { pts.clear(); pan = null; letgo(); } pts.set(e.pointerId, [e.clientX, e.clientY]); roll = 0; ring = { x: e.clientX - box.l, y: e.clientY - box.t, t0: performance.now() }; kick();
-  const push = map_ => { pan = { id: e.pointerId, y: e.clientY - view.y, map: map_, v: 0, py: e.clientY, t: performance.now() }; };
-  if (pts.size === 2 && !pan) { if (held && held.moved) return; letgo(); return push(false); }   // two fingers slide the table, also where pieces lie
-  if (pts.size > 1 || held) return; if (e.clientX - box.l > box.w - RAIL - 6) { push(true); return goTo(e.clientY); }
-  const [x, y] = spot(e.clientX, e.clientY), k = hit(x, y, e.pointerType === 'mouse' ? 6 : 15); if (k !== null) return grab(k, e, x, y); push(false);
+  if (!V || living) return; place(); if (e.isPrimary) { pts.clear(); letgo(); } pts.set(e.pointerId, [e.clientX, e.clientY]); ring = { x: e.clientX - box.l, y: e.clientY - box.t, t0: performance.now() }; kick();
+  if (pts.size > 1 || held) return; const [x, y] = spot(e.clientX, e.clientY), k = hit(x, y, e.pointerType === 'mouse' ? 6 : 24); if (k !== null) grab(k, e, x, y);
 });
-$('area').addEventListener('wheel', e => { if (!V || living) return; e.preventDefault(); roll = 0; view.y -= e.deltaMode ? e.deltaY * 30 : e.deltaY; limit(); }, { passive: false });
 addEventListener('pointermove', e => {
   if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.clientX, e.clientY]);
-  if (held && e.pointerId === held.id) { held.px = e.clientX; held.py = e.clientY; if (!held.moved && Math.hypot(e.clientX - held.sx, e.clientY - held.sy) > held.far) held.moved = true; return kick(); }
-  if (pan && e.pointerId === pan.id) { if (pan.map) return goTo(e.clientY); const t = performance.now(), dt = t - pan.t; if (dt > 4) { pan.v = pan.v * .4 + (e.clientY - pan.py) / dt * 600; pan.py = e.clientY; pan.t = t; } view.y = e.clientY - pan.y; limit(); }
+  if (held && e.pointerId === held.id) { held.px = e.clientX; held.py = e.clientY; if (!held.moved && Math.hypot(e.clientX - held.sx, e.clientY - held.sy) > held.far) held.moved = true; kick(); }
 });
 function lift(e, gone) {
-  pts.delete(e.pointerId); if (pan && pan.id === e.pointerId) { if (!gone && !pan.map && performance.now() - pan.t < 70 && Math.abs(pan.v) > 60) roll = Math.max(-3200, Math.min(3200, pan.v)); pan = null; dirty = true; kick(); } if (!held || held.id !== e.pointerId) return;
+  pts.delete(e.pointerId); if (!held || held.id !== e.pointerId) return;
   if (gone) letgo(); else if (held.moved) { held.px = e.clientX; held.py = e.clientY; drop(); } else { const k = held.k, tap = now() - held.t < 450; letgo(); if (tap) turn(k); }
 }
 addEventListener('pointerup', e => lift(e, false)); addEventListener('pointercancel', e => lift(e, true)); document.addEventListener('gesturestart', e => e.preventDefault()); $('play').addEventListener('contextmenu', e => e.preventDefault());
 $('edgeB').onclick = () => { edgesOnly = !edgesOnly; $('edgeB').setAttribute('aria-pressed', edgesOnly); dirty = true; kick(); }; $('hintB').onclick = () => { $('peek').hidden = false; }; $('peek').onclick = () => { $('peek').hidden = true; };
-$('tidyB').onclick = () => { if (!V || living) return; letgo(); const d = Z[cur], p = { ...B.tidy(d, me, now(), taken), ...apart() }; if (!Object.keys(p).length) return; say({ t: 'dr', q: cur, g: d.g, p, l: {}, c: ++seq }); soon(400); update(null); };
+$('tidyB').onclick = () => { if (!V || living) return; letgo(); const made = []; send(refill({ ...B.tidy(Z[cur], me, now(), taken), ...apart(made) }), made); };
+$('boxB').onclick = () => { if (!V || living) return; letgo(); if (!send(refill({}, 3))) tip('No room right now. Join a few pieces first, then new ones come out.', 3800); };   // a tap on the box: a few more pieces, if there is room
 
 // ---- the last piece is in: the picture comes to life
 let endT, wide = 1; const lay = (x, y, w, r = 0) => { $('board').style.transform = `translate(${x}px, ${y}px) rotate(${r === 3 ? -90 : r * 90}deg) scale(${w / wide})`; };
@@ -253,7 +240,7 @@ function hush() { const a = amb; amb = null; if (a && a.s) { a.v.gain.cancelSche
 const soundT = () => { $('soundB').textContent = soundOn() ? 'Sound is on' : 'Sound is off'; }; $('soundB').onclick = () => { mem.set('isa.sound', soundOn() ? '0' : '1'); soundT(); wakeSound(); }; soundT();
 let wl; async function awake() { try { if (cur && !document.hidden && navigator.wakeLock) wl = await navigator.wakeLock.request('screen'); } catch (e) {} }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); if (held) letgo(); if (ac) ac.suspend(); } else { awake(); if (ac) ac.resume(); say({ t: 'at', q: cur }); if (living) $('live').play().catch(() => {}); else if (cur === null) gallery(); newest(); } }); addEventListener('pagehide', save);
-let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { if (cur === null) return; measure(); if (living) lay(...stage($('end').classList.contains('bare'))); else { limit(); kick(); } }, 200); });
+let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { if (cur === null) return; measure(); if (living) lay(...stage($('end').classList.contains('bare'))); else kick(); }, 200); });
 const BUILD = +(document.querySelector('meta[name="isa-build"]') || {}).content || 0; let askedAt = 0; $('ver').textContent = 'Version ' + BUILD;
 function newest() { if (now() - askedAt < 300000) return; askedAt = now(); fetch('./?b=' + askedAt, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /name="isa-build" content="(\d+)"/.exec(t), n = m ? +m[1] : 0, have = +(/[?&]u=(\d+)/.exec(location.search) || [])[1] || 0; if (n > BUILD && n > have) { save(); location.replace(location.pathname + '?u=' + n + location.hash); } }).catch(() => {}); }
 
@@ -263,7 +250,7 @@ function newest() { if (now() - askedAt < 300000) return; askedAt = now(); fetch
   if (secret.length < 12 || (seat !== '0' && seat !== '1')) return location.replace('./' + location.hash); me = +seat; you = names[1 - me]; $('tag').textContent = you; $('tag').style.setProperty('--c', COLOR[1 - me]); where(); newest();
   table(secret, me, { state: take, event, peer(h) { far.here = h; if (h) say({ t: 'at', q: cur }); else { far.at = null; farGone(); } where(); }, line(ok) { up = ok; where(); }, old() {}, stale() { tip('Getting the newest version of the game', 8000); } }, { space: 'buo', ok: m => m.buo === 1 && !!m.z && typeof m.z === 'object', fix: m => m }).then(t => { T = t; if (t.S) take(t.S); say({ t: 'at', q: cur }); });
   setInterval(() => { if (!document.hidden) say({ t: 'at', q: cur }); }, 9000);
-  window.buoTest = { Z, far, view, get cur() { return cur; }, get living() { return living; }, get ready() { return !!V; }, get V() { return V; }, get held() { return held; }, get LIFT() { return held ? held.up : LIFT; }, rise: k => rise(V.of[k]), get fit() { return fit; }, get T() { return T; }, me, names, get still() { return !running && !fly.length; }, refresh() { update(null); },
-    at(k, O) { const c = center(k, O || V.of[k].O, V.of[k].r), z = zs(); return [box.l + left() + c[0] * z, box.t + over() + c[1] * z]; }, show(k, O) { const c = center(k, V.of[k].O, V.of[k].r), b = O ? center(k, O, V.of[k].r) : c; view.y = (TH / 2 - (c[1] + b[1]) / 2) * zs(); roll = 0; limit(); }, rail, get px() { return zs(); }, hitAt(px, py) { return hit(...spot(px, py)); }, top(k) { return this.hitAt(...this.at(k)); } };
+  window.buoTest = { Z, far, get cur() { return cur; }, get living() { return living; }, get ready() { return !!V; }, get V() { return V; }, get held() { return held; }, get LIFT() { return held ? held.up : LIFT; }, rise: k => rise(V.of[k]), get fit() { return fit; }, get T() { return T; }, me, names, get still() { return !running && !fly.length; }, refresh() { update(null); },
+    at(k, O) { const c = center(k, O || V.of[k].O, V.of[k].r), z = zs(); return [box.l + left() + c[0] * z, box.t + over() + c[1] * z]; }, get px() { return zs(); }, hitAt(px, py) { return hit(...spot(px, py)); }, top(k) { return this.hitAt(...this.at(k)); } };
 })();
 }
