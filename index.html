@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-title" content="Isa!">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#04131a">
-<link rel="icon" href="icon.png">
-<link rel="apple-touch-icon" href="icon.png">
-<link rel="stylesheet" href="style.css?2">
+<link rel="icon" href="icon192.png">
+<link rel="apple-touch-icon" href="icon180.png">
+<link rel="stylesheet" href="style.css?3">
 </head>
 <body>
 
@@ -25,6 +25,8 @@
     <label for="n1">Who are you playing?</label><input id="n1" maxlength="14" autocomplete="off" required>
     <button class="big">Set up our table</button>
   </form>
+  <button class="quiet" id="haveB">I already have a link</button>
+  <form id="haveform" hidden><label for="have">Paste it here</label><input id="have" autocomplete="off" required><button class="big">Open our table</button></form>
 </section>
 
 <section id="who" class="full" hidden>
@@ -70,6 +72,7 @@
   <button class="row" id="stackB"><span>Answer a +2 or +4 with another one</span><i></i></button>
   <button class="row" id="soundB"><span>Sound</span><i></i></button>
   <button class="row" id="linkB"><span>Copy our link</span><em id="linkS"></em></button>
+  <button class="row" id="homeB"><span>Put it on my Home Screen</span><em></em></button><p class="tip" id="homeS" hidden></p>
   <button class="row" id="newB"><span>Start this game over</span><em id="newS"></em></button>
   <button class="row" id="swapB"><span id="swapT"></span><em></em></button>
   <button class="big" id="menuX">Back to the table</button>
@@ -78,6 +81,6 @@
 <canvas id="fx"></canvas>
 <script src="rules.js?1"></script>
 <script src="net.js?2"></script>
-<script src="app.js?3"></script>
+<script src="app.js?4"></script>
 </body>
 </html>

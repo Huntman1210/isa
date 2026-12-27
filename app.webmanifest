@@ -1,0 +1,30 @@
+{
+ "id": "./",
+ "name": "Isa!",
+ "short_name": "Isa!",
+ "description": "A card game for two, on two phones.",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#04131a",
+ "theme_color": "#04131a",
+ "icons": [
+  {
+   "src": "icon192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icon512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "iconmask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

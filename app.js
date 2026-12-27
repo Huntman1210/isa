@@ -102,6 +102,12 @@ const setStack = on => { const N = copy(T.S); N.v++; N.stack = on; N.ev = { k: '
 $('stackB').onclick = () => { const S = T.S, on = !(S ? S.stack : mem.get('isa.stack') === '1'); mem.set('isa.stack', on ? '1' : '0'); if (S) { if (S.turn === me) setStack(on); else T.say({ t: 'stack', on }); } $('stackB').setAttribute('aria-pressed', on); };
 $('soundB').onclick = () => { mem.set('isa.sound', mem.get('isa.sound') === '0' ? '1' : '0'); menu(); noise('place'); };
 $('linkB').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('linkS').textContent = 'Copied'; } catch (e) { $('linkS').textContent = 'Copy it from the address bar'; } };
+// on the Home Screen: Android installs it as an app (manifest), the iPhone keeps the page's own address, table included, so it gets no manifest
+const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), INSTALLED = matchMedia('(display-mode: standalone)').matches || navigator.standalone; let ask;
+if (!APPLE) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'app.webmanifest'; document.head.append(l); }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
+$('homeB').hidden = !!INSTALLED;
+$('homeB').onclick = async () => { if (ask) { ask.prompt(); ask = null; return; } const t = $('homeS'); t.hidden = !t.hidden; t.textContent = APPLE ? 'In Safari, tap Share (the square with the arrow), then "Add to Home Screen", then Add.' : /SamsungBrowser/.test(navigator.userAgent) ? 'Tap the three lines at the bottom, then "Add to" or "Add page to", then "Home screen".' : 'In Chrome, tap the three dots at the top, then "Add to Home screen".'; };
 $('newB').onclick = () => { if (!T.S) return; if (!sure) { sure = 1; $('newS').textContent = 'Tap again to start over'; return; } $('menu').hidden = true; T.put(deal(T.S, T.S.g % 2, T.S.stack)); };
 $('swapB').onclick = () => { mem.set('isa.seat.' + secret, String(other(me))); location.reload(); };
 
@@ -163,6 +169,8 @@ function start() {
   $('p0').textContent = names[0]; $('p1').textContent = names[1]; $('p0').onclick = () => { wake(); sit(0); }; $('p1').onclick = () => { wake(); sit(1); }; $('who').hidden = false;
 }
 $('makeform').onsubmit = e => { e.preventDefault(); const a = $('n0').value.trim(), b = $('n1').value.trim(); if (!a || !b) return; secret = [...crypto.getRandomValues(new Uint8Array(20))].map(x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); names = [a, b]; const h = new URLSearchParams({ t: secret, a, b }).toString(); history.replaceState(null, '', '#' + h); mem.set('isa.link', h); wake(); sit(0); };
+$('haveB').onclick = () => { $('haveB').hidden = true; $('makeform').hidden = true; $('haveform').hidden = false; $('have').focus(); };
+$('haveform').onsubmit = e => { e.preventDefault(); const h = $('have').value.split('#')[1]; if (h && new URLSearchParams(h).get('t')) { location.hash = h; } else $('have').value = ''; };
 addEventListener('hashchange', () => location.reload());
 start();
 }
