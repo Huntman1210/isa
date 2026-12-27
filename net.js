@@ -1,6 +1,6 @@
 // net.js  connects the two phones. Every message is locked with a key made from the secret in the link, then passed on by free public relays (MQTT). Three at once, so one can fail.
 const RELAYS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://public.cloud.shiftr.io:443/mqtt'];
-const VERSION = 2;   // raise it when old pages cannot understand the table any more: they reload by themselves
+const VERSION = 3;   // raise it when old pages cannot understand the table any more: they reload by themselves
 const utf = new TextEncoder(), unutf = new TextDecoder();
 const hash = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', utf.encode(s)));
 
@@ -41,7 +41,8 @@ async function table(secret, seat, on) {
   const base = 'isa-card-game/' + [...await hash('isa topic ' + secret)].slice(0, 14).map(b => b.toString(16).padStart(2, '0')).join(''), tS = base + '/s', tE = base + '/e';
   const mem = 'isa.' + base.slice(-12) + '.' + seat; let S = null, echo = 0, again, lastHi = 0, peerAt = 0, peerOn = false, was = null; const ids = [];
   try { S = modern(JSON.parse(localStorage.getItem(mem))); } catch (e) {}
-  const outdated = m => { if (!(m.x > VERSION)) return false; let t = 0; try { t = +sessionStorage.getItem('isa.re') || 0; } catch (e) {} if (Date.now() - t > 60000) { try { sessionStorage.setItem('isa.re', Date.now()); } catch (e) {} location.reload(); } return true; };
+  // a newer page is playing: get the new page too, at most once a minute (the address gets a new ?u= so no old copy comes back)
+  const outdated = m => { if (!(m.x > VERSION)) return false; on.stale(); let t = NaN; try { t = +sessionStorage.getItem('isa.re') || 0; } catch (e) {} if (Date.now() - t > 60000) { try { sessionStorage.setItem('isa.re', Date.now()); location.replace(location.pathname + '?u=' + Date.now().toString(36) + location.hash); } catch (e) {} } return true; };
   const seal = async o => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, utf.encode(JSON.stringify(o)))), r = new Uint8Array(12 + c.length); r.set(iv); r.set(c, 12); return r; };
   const open = async b => { try { return JSON.parse(unutf.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)))); } catch (e) { return null; } };
   const newer = (a, b) => !b || a.v > b.v || (a.v === b.v && a.w < b.w);

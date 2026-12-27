@@ -6,6 +6,7 @@
 <title>Isa!</title>
 <meta name="description" content="Isa! A card game for two, played on two phones.">
 <meta name="robots" content="noindex">
+<meta name="isa-build" content="5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Isa!">
@@ -13,7 +14,7 @@
 <meta name="theme-color" content="#04131a">
 <link rel="icon" href="icon192.png">
 <link rel="apple-touch-icon" href="icon180.png">
-<link rel="stylesheet" href="style.css?9">
+<link rel="stylesheet" href="style.css?10">
 </head>
 <body>
 
@@ -48,6 +49,8 @@
   <div id="modes" hidden>
     <button id="m0" class="mode"><b>Classic</b><span>First to 500</span></button>
     <button id="m1" class="mode awa"><b>Walang Awa</b><span>No mercy. First to 1,000</span></button>
+    <button id="callS" class="row callT" aria-pressed="false"><span>We are on a call</span><i></i></button>
+    <p id="callN">On: say Isa out loud. Off: tap Isa! and the game sees who was first. It locks when the first card is played.</p>
   </div>
   <div id="cntYou" class="cnt" hidden></div>
   <div id="colorTag"></div>
@@ -65,7 +68,7 @@
 
 <div id="pick" class="over" hidden><div class="sheet"><h2 id="pickT">Pick a color</h2><p id="pickS" hidden></p><div id="swatches"></div><button class="quiet" id="pickNo">Go back</button></div></div>
 
-<div id="end" class="over" hidden><div class="sheet starry" id="endBox"><b id="endP" hidden></b><h2 id="endT"></h2><p id="endS"></p><button class="big" id="againB">Deal again</button><button class="quiet" id="otherB"></button></div></div>
+<div id="end" class="over" hidden><div class="sheet starry" id="endBox"><b id="endP" hidden></b><h2 id="endT"></h2><p id="endS"></p><button class="row callT" id="callE" aria-pressed="false"><span>We are on a call</span><i></i></button><button class="big" id="againB">Deal again</button><button class="quiet" id="otherB"></button></div></div>
 
 <div id="menu" class="over" hidden><div class="sheet">
   <h2>Isa!</h2>
@@ -75,6 +78,7 @@
     <li><b>Skip</b> and <b>turn around</b> give you another turn. <b>+2</b>: the other one draws two and misses a turn.</li>
     <li><b>Wild</b>: you pick the color. <b>Wild +4</b>: they draw four too, but you may only play it with no card of the color on the table. Think it was a bluff? <b>Challenge</b>: right, they draw 4. Wrong, you draw 6.</li>
     <li>One card left? Say <b>Isa!</b> Forget it and get caught, and you draw two.</li>
+    <li><b>On a call?</b> Turn on the phone sign before the first card, then you say Isa out loud. It stays locked until the round is over.</li>
     <li>The winner gets the points still in the other hand: numbers count as they are, signs 20, wilds 50. First to 500 wins the match.</li>
   </ul>
   <ul id="rulesA" hidden>
@@ -86,6 +90,7 @@
     <li><b>Wild turn around +4</b>: with two players it turns back on <b>you</b>. Stack on it to send it over, or take it.</li>
     <li><b>Color roulette</b>: the other one picks a color, then takes cards from the deck until it comes up.</li>
     <li>One card left? Say <b>Isa!</b> Forget it and get caught, and you draw two.</li>
+    <li><b>On a call?</b> Turn on the phone sign before the first card, then you say Isa out loud. It stays locked until the round is over.</li>
     <li>The winner gets the points still in the other hand: numbers count as they are, signs 20, wilds 50. Knocking the other one out is 250. First to 1,000 wins the match.</li>
   </ul>
   <button class="row" id="stackB"><span>Answer a +2 or +4 with another one</span><i></i></button>
@@ -98,8 +103,8 @@
 </div></div>
 
 <canvas id="fx"></canvas>
-<script src="rules.js?2"></script>
-<script src="net.js?4"></script>
-<script src="app.js?8"></script>
+<script src="rules.js?3"></script>
+<script src="net.js?5"></script>
+<script src="app.js?9"></script>
 </body>
 </html>

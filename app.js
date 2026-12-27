@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id), NAME = { r: 'Red', y: 'Yellow', g: 'Green', b: 'Blue' }, HEX = { r: '#c4161f', y: '#d58a04', g: '#0c8a4b', b: '#1268c4' }, HEARTS = ['❤️', '😘', '😂', '👏', '😭', '😡', '😱', '😏'];
 const mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const SKIP = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M6 18 18 6"/></svg>', TURN = '<svg viewBox="0 0 24 24"><path d="M4 9h13l-4-4M20 15H7l4 4"/></svg>', EVERY = '<svg viewBox="0 0 33 24"><circle cx="12" cy="12" r="8.500"/><path d="M6 18 18 6M20.800 4.200a8.500 8.500 0 1 1-2.600 14.900M20.500 18 28 6.700"/></svg>', ALL = '<svg viewBox="0 0 24 24"><rect x="2.800" y="8.800" width="9.800" height="12.600" rx="1.900"/><path d="M7.600 5.600h7a2 2 0 0 1 2 2v9.800M12.300 2.400h7a2 2 0 0 1 2 2v9.800"/></svg>', WHEEL = '<u></u>', SIGN = { skip: SKIP, rev: TURN, every: EVERY, all: ALL, wild: WHEEL, roul: WHEEL, r4: TURN + '<span>+4</span>' };
-let T, me = 0, names = ['', ''], secret = '', first = true, pre = false, asking = -1, catchAt = 0, iSaid = '', peerHere = false, lineUp = false, lineAt = Date.now(), hint = '', hintT, els = new Map(), G = {}, sure = 0, sureDraw = 0, wish = null, reveal = null, revealT, peerOld = false;
+let T, me = 0, names = ['', ''], secret = '', first = true, pre = false, asking = -1, catchAt = 0, iSaid = '', peerHere = false, lineUp = false, lineAt = Date.now(), hint = '', hintT, els = new Map(), G = {}, sure = 0, sureDraw = 0, wish = null, reveal = null, revealT, peerOld = false, stale = false;
 
 // ---- cards
 const face = k => { const c = CARDS[k], i = SIGN[c.v] || c.v, big = c.v === 'wild' ? '' : c.v === 'r4' ? `<b class="two r4">${TURN}<span>+4</span></b>` : `<b class="${c.v === '+10' ? 'ten' : c.v[0] === '+' ? 'two' : c.v}">${i}</b>`; const m = c.v === '+10' ? 'ten' : c.v[0] === '+' ? 'two' : c.v; return `<i class="${m}">${i}</i><i class="end ${m}">${i}</i>${big}` + (c.awa && (c.v === '7' || c.v === '0') ? `<em>${c.v === '7' ? 'swap' : 'pass on'}</em>` : ''); };
@@ -26,7 +26,7 @@ function draw_(S, before) {
   $('table').classList.toggle('mine', !!mine); $('table').classList.toggle('awa', !!S && S.awa); $('modes').hidden = !!S;
   const n = S ? S.hands[me].length : 7; let s = .80, room = Math.max(1, Math.floor((W - 26 - w * s) / 34) + 1); if (n > room * 2) { s = .66; room = Math.max(1, Math.floor((W - 26 - w * s) / 31) + 1); }
   const rows = Math.max(1, Math.ceil(n / room)), per = Math.ceil(n / rows), cw = w * s, ch = h * s, y0 = H - G.sb - 84 - ch / 2; G.handTop = y0 - (rows - 1) * ch * .5 - ch / 2;
-  const free = G.handTop - (G.st + 66 + h * .40 + 6) - 94, ds = Math.max(.5, Math.min(1, free / h)), midY = Math.min(G.mid0, G.handTop - 94 - h * ds / 2); G.midY = midY;   // deck and pile make room for a big hand
+  const free = G.handTop - (G.st + 66 + h * .40 + 6) - 94, ds = Math.max(.5, Math.min(1, free / h)), mid1 = Math.min(G.mid0, G.handTop - 94 - h * ds / 2), bh = S ? 0 : $('modes').offsetHeight, top1 = Math.min(mid1 + h * ds / 2 + 30, H - G.sb - 86 - bh), bare = !S && top1 - 30 - h * ds < G.st + 70, midY = S || bare ? mid1 : Math.min(mid1, top1 - 30 - h * ds / 2); G.midY = midY; $('table').classList.toggle('bare', bare);   // on the start screen the deck makes room for the buttons, or leaves   // deck and pile make room for a big hand
   for (let i = 0; i < 3; i++) { const e = el('d' + i, -1); put(e, (S ? G.deckX : W / 2) - i * 2.5, midY - i * 3, ds, 0, 10 + i); e.classList.toggle('pulse', i === 2 && !!deckHot); e.classList.add('tap'); want.push('d' + i); e.setAttribute('role', 'button'); e.setAttribute('aria-label', S ? 'Draw a card' : 'Deal the cards'); }
   const deal = S && before !== undefined && (!before || before.g !== S.g); let step = 0, fresh = 0; const show_ = reveal && S && reveal.g === S.g ? reveal.cards : [];
   const go = (k, x, y, s, r, z, up) => { const e = el('c' + k, k); want.push('c' + k); let late = 0; if (e.fresh) { e.fresh = false; if (before !== undefined) { late = Math.min(fresh++, 14); e.style.transition = 'none'; put(e, G.deckX - 5, midY - 6, ds, 0, 60); e.offsetWidth; e.style.transition = ''; } } const n_ = show_.indexOf(k); e.style.transitionDelay = deal ? (step++ * 40) + 'ms' : n_ >= 0 ? n_ * 330 + 'ms' : late ? late * 110 + 'ms' : '';
@@ -43,7 +43,7 @@ function draw_(S, before) {
   const tag = $('colorTag'), low = midY + h * ds / 2; tag.hidden = !S || !S.color; if (S && S.color) { tag.textContent = NAME[S.color]; tag.style.background = HEX[S.color]; tag.style.left = G.pileX + 'px'; tag.style.top = low + 12 + 'px'; }
   const c = $('count'); c.hidden = !S; if (S) { c.textContent = S.deck.length + ' left'; c.style.left = G.deckX + 'px'; c.style.top = low + 16 + 'px'; }
   for (const [id, p] of [['cntYou', you], ['cntMe', me]]) { const e = $(id), n = S ? S.hands[p].length : 0; e.hidden = !S || !S.awa; e.innerHTML = `<b>${n}</b> / ${LIMIT}`; e.className = 'cnt' + (n >= 21 ? ' hot now' : n >= 16 ? ' hot' : ''); }
-  $('modes').style.top = low + 30 + 'px'; $('msg').style.top = Math.min((low + 44 + G.handTop) / 2, G.handTop - 34) + 'px'; words(S);
+  $('modes').style.top = (bare ? G.st + 70 + Math.max(0, (H - G.sb - 86 - G.st - 70 - bh) / 2) : low + 30) + 'px'; $('msg').style.top = Math.min((low + 44 + G.handTop) / 2, G.handTop - 34) + 'px'; words(S);
 }
 const list = n => n === 1 ? '1 card' : n + ' cards';
 function words(S) {
@@ -69,7 +69,7 @@ function isa(S) {   // the Isa! button. On a call you say it out loud, so there 
     else if (!call && !mode && S.turn === me && S.ask < 0 && !pre && S.hands[me].length === 2 && some(S, me)) mode = 'say';
   }
   b.hidden = !mode; b.className = mode === 'catch' ? (call ? 'catch call' : 'catch') : ''; b.textContent = mode === 'catch' ? (call ? 'Forgot Isa? +2' : 'Caught!') : 'Isa!'; b.dataset.mode = mode;
-  const c = $('callB'); c.setAttribute('aria-pressed', !!call); c.setAttribute('aria-label', call ? 'We are on a call' : 'We are not on a call');
+  const c = $('callB'), lock = !callOpen(S); c.setAttribute('aria-pressed', !!call); c.classList.toggle('lock', lock); c.setAttribute('aria-label', (call ? 'We are on a call' : 'We are not on a call') + (lock ? '. Locked for this round' : '')); $('callS').setAttribute('aria-pressed', !!call); $('callE').setAttribute('aria-pressed', !!call);
 }
 function tell(t, ms = 1900) { hint = t; clearTimeout(hintT); hintT = setTimeout(() => { hint = ''; if (T) words(T.S); }, ms); words(T.S); }
 function shout(t, side, color) { const e = document.createElement('div'); e.className = 'shout'; e.textContent = t; e.style.left = '50%'; e.style.top = (side === me ? G.handTop - 10 : side < 0 ? G.midY : G.st + 66 + G.h * .4) + 'px'; if (color) e.style.color = color; $('table').append(e); setTimeout(() => e.remove(), 1750); }
@@ -86,6 +86,7 @@ function tapCard(k) {
 function pick(k) {   // k = the wild card I want to play, or -1 when the table asks me for a color
   const S = T.S, r4 = k >= 0 && CARDS[k].v === 'r4'; asking = k; $('pick').hidden = false; $('pickNo').hidden = k < 0;
   $('pickT').textContent = k < 0 && S.why === 'roul' ? 'Color roulette!' : 'Pick a color'; $('pickS').textContent = k < 0 ? (S.why === 'roul' ? 'You take cards from the deck until your color comes up.' : 'The first card is a wild, so you choose.') : r4 ? `With two players this one hits you: you take ${S.pend + 4}, unless you can stack a +4 or higher on it.` : ''; $('pickS').hidden = !$('pickS').textContent;
+  [...$('swatches').children].forEach((b, i) => { const n = S.hands[me].filter(x => x !== k && CARDS[x].c === COLORS[i]).length; b.lastChild.textContent = n ? `you have ${n}` : 'you have none'; });
 }
 function go(k, color) { const N = play(T.S, me, k, color, pre); pre = false; if (N) T.put(N); }
 function start_(awa) { T.put(deal(T.S, T.S ? (T.S.win >= 0 ? other(T.S.win) : T.S.g % 2) : Math.random() < .5 ? 0 : 1, T.S ? { awa } : { awa, call: onCall(null) })); }
@@ -105,7 +106,7 @@ $('isaB').onclick = () => {
   isa(T.S);
 };
 $('pick').onclick = e => { if ((e.target === $('pick') || e.target === $('pickNo')) && asking >= 0) { $('pick').hidden = true; asking = -1; } };
-$('swatches').append(...COLORS.map(c => { const b = document.createElement('button'); b.textContent = NAME[c]; b.style.background = HEX[c]; b.onclick = () => { $('pick').hidden = true; if (asking >= 0) go(asking, c); else if (T.S.ask === me) T.put(choose(T.S, me, c)); asking = -1; }; return b; }));
+$('swatches').append(...COLORS.map(c => { const b = document.createElement('button'); b.innerHTML = NAME[c] + '<small></small>'; b.style.background = HEX[c]; b.onclick = () => { $('pick').hidden = true; if (asking >= 0) go(asking, c); else if (T.S.ask === me) T.put(choose(T.S, me, c)); asking = -1; }; return b; }));
 $('love').append(...HEARTS.map(h => { const b = document.createElement('button'); b.textContent = h; b.onclick = () => { $('love').hidden = true; T.say({ t: 're', e: h }); fly(h, true); }; return b; }));
 $('loveB').onclick = () => { $('love').hidden = !$('love').hidden; wake(); };
 function fly(h, mine) { const e = document.createElement('div'); e.className = 'fly'; e.textContent = h; e.style.left = mine ? '18%' : '50%'; e.style.top = (mine ? G.H * .72 : G.st + 150) + 'px'; $('table').append(e); setTimeout(() => e.remove(), 2600); }
@@ -113,7 +114,7 @@ $('againB').onclick = () => { $('end').hidden = true; start_(T.S.awa); }; $('oth
 $('menuB').onclick = () => { menu(); $('menu').hidden = false; }; $('menuX').onclick = () => { $('menu').hidden = true; }; $('menu').onclick = e => { if (e.target === $('menu')) $('menu').hidden = true; };
 function menu() {
   const S = T.S, awa = !!S && S.awa; $('stackB').hidden = awa; $('stackB').setAttribute('aria-pressed', !!S && S.stack); $('soundB').setAttribute('aria-pressed', mem.get('isa.sound') !== '0'); $('swapT').textContent = `This is ${names[other(me)]}'s phone`; $('linkS').textContent = ''; $('newS').textContent = ''; sure = 0;
-  $('rulesC').hidden = awa; $('rulesA').hidden = !awa; $('goC').setAttribute('aria-pressed', !!S && !awa); $('goA').setAttribute('aria-pressed', awa); $('goS').textContent = '';
+  $('rulesC').hidden = awa; $('rulesA').hidden = !awa; $('goC').setAttribute('aria-pressed', !!S && !awa); $('goA').setAttribute('aria-pressed', awa); $('goS').textContent = ''; sureMode = '';
 }
 let sureMode = '';
 for (const [id, awa] of [['goC', false], ['goA', true], ['m0', false], ['m1', true]]) $(id).onclick = () => {
@@ -122,9 +123,9 @@ for (const [id, awa] of [['goC', false], ['goA', true], ['m0', false], ['m1', tr
   sureMode = ''; $('menu').hidden = $('end').hidden = true; start_(awa);
 };
 // a switch for both phones: only the phone whose turn it is may change the table, so the other one asks for it until it is done
-function set_(what, on) { const S = T.S; wish = { what, on }; if (!S) return; if (S.win >= 0 || S.turn === me) { T.put(change(S, what, on)); wish = null; } else T.say({ t: 'set', what, on }); }
+function set_(what, on) { const S = T.S; wish = { what, on }; if (!S) return; if (what === 'call' && !callOpen(S)) { wish = null; return; } if (S.win >= 0 || S.turn === me) { T.put(change(S, what, on)); wish = null; } else T.say({ t: 'set', what, on }); }
 $('stackB').onclick = () => { if (!T.S) return; const on = !T.S.stack; set_('stack', on); $('stackB').setAttribute('aria-pressed', on); };
-$('callB').onclick = () => { wake(); const on = !onCall(T.S); mem.set('isa.call', on ? '1' : '0'); if (T.S) set_('call', on); else { isa(null); tell(on ? 'On a call: say Isa out loud' : 'Not on a call: use the Isa button', 2600); } };
+$('callB').onclick = $('callS').onclick = $('callE').onclick = () => { wake(); const S = T.S; if (!callOpen(S)) return tell('Locked for this round', 2400); const on = !onCall(S); mem.set('isa.call', on ? '1' : '0'); if (S) set_('call', on); else isa(null); };
 $('soundB').onclick = () => { mem.set('isa.sound', mem.get('isa.sound') === '0' ? '1' : '0'); menu(); noise('place'); };
 $('linkB').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('linkS').textContent = 'Copied'; } catch (e) { $('linkS').textContent = 'Copy it from the address bar'; } };
 // on the Home Screen: Android installs it as an app (manifest), the iPhone keeps the page's own address, table included, so it gets no manifest
@@ -139,7 +140,7 @@ $('swapB').onclick = () => { mem.set('isa.seat.' + secret, String(other(me))); l
 // ---- what comes from the table
 function onState(S, B) {
   const you = other(me), ev = S.ev || {}, who = p => p === me ? 'You' : names[you], tellT = (t, ms) => tell(t, ms); if (S.risk[you] && (!B || !B.risk[you] || B.n !== S.n)) { catchAt = Date.now() + 1800; setTimeout(() => isa(T.S), 1850); }
-  if (B && B.n !== S.n) { hint = ''; pre = pre && S.turn === me && S.hands[me].length === 2; } $('pick').hidden = true; asking = -1; if (wish && S[wish.what] === wish.on) wish = null;
+  if (B && B.n !== S.n) { hint = ''; pre = pre && S.turn === me && S.hands[me].length === 2; } if (!B || B.n !== S.n || B.g !== S.g || S.win >= 0) { $('pick').hidden = true; asking = -1; } if (wish && S[wish.what] === wish.on) wish = null;
   clearTimeout(revealT); reveal = null; let wait = first ? 0 : 1100;
   if (!first && ev.k === 'roul' && B && B.n !== S.n) { reveal = { g: S.g, cards: ev.cards }; const ms = ev.cards.length * 330 + 1300; wait = ms + 500; revealT = setTimeout(() => { reveal = null; draw_(T.S, T.S); }, ms); }
   draw_(S, first ? undefined : B);
@@ -164,7 +165,7 @@ function onState(S, B) {
     if (ev.k === 'deal') { noise('shuffle'); if (S.awa && (!B || !B.awa)) shout('Walang awa!', -1, '#ff4b3a'); const p = ev.p, d = other(p); if (ev.start) setTimeout(() => { if (T.S.v === S.v) tellT({ '+2': `First card is a +2: ${who(p)} take${p === me ? '' : 's'} 2 and miss${p === me ? '' : 'es'} a turn`, skip: `First card is a skip: ${who(d)} start${d === me ? '' : 's'}`, rev: `First card turns it around: ${who(d)} start${d === me ? '' : 's'}`, wild: `First card is a wild: ${who(p)} pick${p === me ? '' : 's'} the color` }[ev.start], 3600); }, 700); }
   }
   if (S.ask === me && S.win < 0) setTimeout(() => { if (T.S.v === S.v && T.S.ask === me && asking < 0) pick(-1); }, first ? 0 : 900);
-  if (S.win >= 0) {
+  if (S.win >= 0 && ev.k === 'set' && B && B.win >= 0 && B.g === S.g) {} else if (S.win >= 0) {
     const w = S.win === me; if (S.out >= 0 && !first) setTimeout(() => { if (T.S.v === S.v) { shout('Walang awa!', -1, '#ff4b3a'); } }, wait - 900); if (S.out >= 0) wait += 900; clearTimeout(endT);
     endT = setTimeout(() => {
       const Z = T.S; if (Z.win < 0) return; const big = Z.champ >= 0; $('endT').textContent = big ? (w ? 'You won the match!' : `${names[you]} won the match!`) : w ? 'You win!' : `${names[you]} wins!`;
@@ -181,10 +182,10 @@ function onEvent(m) {
   if (!S || S.turn !== me) return;
   if (m.t === 'isa' && S.risk[you]) T.put(sayIsa(S, you));
   if (m.t === 'catch' && S.risk[me] && iSaid !== S.g + '.' + S.v) T.put(caught(S, me));
-  if (m.t === 'set' && (m.what === 'stack' || m.what === 'call') && S[m.what] !== !!m.on) T.put(change(S, m.what, m.on));
+  if (m.t === 'set' && (m.what === 'stack' || m.what === 'call') && S[m.what] !== !!m.on && (m.what !== 'call' || callOpen(S))) T.put(change(S, m.what, m.on));
 }
 setInterval(() => { if (!T) return; const S = T.S; if (S && S.risk[me] && S.turn !== me && iSaid === S.g + '.' + S.v) T.say({ t: 'isa', g: S.g }); if (S && wish) set_(wish.what, wish.on); status(); }, 1500);
-function status() { const s = $('themS'); s.classList.toggle('on', peerHere && lineUp); s.textContent = lineUp || Date.now() - lineAt < 3000 ? (peerHere ? (peerOld ? 'must reopen the game' : 'here') : 'away') : 'no connection, trying again'; }
+function status() { const s = $('themS'); s.classList.toggle('on', peerHere && lineUp); s.textContent = stale ? 'getting the update' : lineUp || Date.now() - lineAt < 3000 ? (peerHere ? (peerOld ? 'needs to reopen' : 'here') : 'away') : 'reconnecting'; }
 
 // ---- small things: stars, sound, awake screen
 function stars() {
@@ -201,9 +202,9 @@ function noise(n) { if (!ac || !bufs[n] || mem.get('isa.sound') === '0' || docum
 
 // ---- start
 async function sit(seat) {
-  me = seat; mem.set('isa.seat.' + secret, String(seat)); $('who').hidden = $('make').hidden = true; $('table').hidden = false; $('themN').textContent = names[other(me)]; size();
-  T = await table(secret, me, { state: onState, event: onEvent, peer: h => { peerHere = h; status(); }, old: o => { if (o !== peerOld) { peerOld = o; status(); } }, line: u => { if (u !== lineUp) { lineUp = u; lineAt = Date.now(); } status(); } });
-  if (T.S) onState(T.S); else { draw_(null); first = false; } setTimeout(() => { for (const n of ['nr.jpg', 'ny.jpg', 'ng.jpg', 'nb.jpg', 'nw.jpg', 'nk.jpg', 'tableN.webp', 'eclipse.webp']) new Image().src = 'art/' + n; }, 3000); status(); window.isaTest = { T, play, draw, pass, can, some, dare, canDare, canKeep, choose, deal, caught, sayIsa, CARDS, COLORS, me };
+  me = seat; mem.set('isa.seat.' + secret, String(seat)); $('who').hidden = $('make').hidden = true; $('table').hidden = false; $('themN').textContent = names[other(me)]; $('themN').classList.toggle('long', names[other(me)].length > 9); size();
+  T = await table(secret, me, { state: onState, event: onEvent, peer: h => { peerHere = h; status(); }, old: o => { if (o !== peerOld) { peerOld = o; status(); } }, stale: () => { stale = true; status(); }, line: u => { if (u !== lineUp) { lineUp = u; lineAt = Date.now(); } status(); } });
+  if (T.S) onState(T.S); else { draw_(null); first = false; } setTimeout(() => { for (const n of ['nr.jpg', 'ny.jpg', 'ng.jpg', 'nb.jpg', 'nw.jpg', 'nk.jpg', 'tableN.webp', 'eclipse.webp']) new Image().src = 'art/' + n; }, 3000); status(); window.isaTest = { T, play, draw, pass, can, some, dare, canDare, canKeep, choose, deal, caught, sayIsa, callOpen, CARDS, COLORS, me };
 }
 function start() {
   const css = document.createElement('style'); css.textContent = ':root{--stp:0px;--sbp:0px}'; document.head.append(css); const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; document.body.append(probe); const safe = () => { const c = getComputedStyle(probe); css.textContent = `:root{--stp:${c.paddingTop};--sbp:${c.paddingBottom}}`; }; safe();
@@ -218,5 +219,9 @@ $('makeform').onsubmit = e => { e.preventDefault(); const a = $('n0').value.trim
 $('haveB').onclick = () => { $('haveB').hidden = true; $('makeform').hidden = true; $('haveform').hidden = false; $('have').focus(); };
 $('haveform').onsubmit = e => { e.preventDefault(); const h = $('have').value.split('#')[1]; if (h && new URLSearchParams(h).get('t')) { location.hash = h; } else $('have').value = ''; };
 addEventListener('hashchange', () => location.reload());
+// the newest page: ask the site itself (not a stored copy) which build is live, and load it if this page is older. At most once per build, so it can never loop
+const BUILD = +(document.querySelector('meta[name="isa-build"]') || {}).content || 0; let askedAt = 0;
+function newest() { if (Date.now() - askedAt < 300000) return; askedAt = Date.now(); fetch('./?b=' + askedAt, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /name="isa-build" content="(\d+)"/.exec(t), n = m ? +m[1] : 0, have = +(/[?&]u=(\d+)/.exec(location.search) || [])[1] || 0; if (n > BUILD && n > have) location.replace(location.pathname + '?u=' + n + location.hash); }).catch(() => {}); }
+newest(); document.addEventListener('visibilitychange', () => { if (!document.hidden) newest(); });
 start();
 }

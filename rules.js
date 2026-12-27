@@ -25,7 +25,7 @@ function shuffle(a) {
 }
 // set = { awa, stack, call }; another mode starts a new match
 function deal(old, first, set = {}, deck) {
-  const o = { awa: false, stack: false, call: false, ...(old ? { awa: old.awa, stack: old.stack, call: old.call } : {}), ...set }, on = old && old.awa === o.awa && old.champ < 0; deck = deck || shuffle([...DECK[+o.awa]]);
+  const o = { awa: false, stack: false, call: false, ...(old ? { awa: old.awa, stack: old.stack, call: old.call } : {}), ...set }, on = old && old.awa === o.awa && old.champ < 0; o.awa = !!o.awa; o.stack = !!o.stack; o.call = !!o.call; deck = deck || shuffle([...DECK[+o.awa]]);
   const hands = [[], []], pile = []; for (let i = 0; i < 7; i++) { hands[first].push(deck.pop()); hands[other(first)].push(deck.pop()); }
   const S = { v: (old ? old.v : 0) + 1, g: (old ? old.g : 0) + 1, n: 0, deck, pile, hands, turn: first, color: '', pend: 0, drew: -1, ask: -1, why: '', said: [false, false], risk: [false, false], win: -1, out: -1, score: on ? old.score : [0, 0], won: old ? old.won : [0, 0], champ: -1, gain: 0, bluff: false, ...o, ev: { k: 'deal', p: first } };
   if (o.awa) { do pile.push(deck.pop()); while (!number(CARDS[topCard(S)].v)); S.color = CARDS[topCard(S)].c; return S; }   // No Mercy: an action card is ignored, the next one is turned over
@@ -104,8 +104,9 @@ function caught(S, p) {   // p forgot to say it
   if (S.win >= 0 || !S.risk[p]) return null;
   S = copy(S); S.v++; S.risk[p] = false; give(S, p, 2); S.ev = { k: 'catch', p }; return S;
 }
-function change(S, what, on) { S = copy(S); S.v++; S[what] = !!on; S.ev = { k: 'set', what, on: !!on }; return S; }   // stack, call
+const callOpen = S => !S || S.win >= 0 || S.n === 0;   // "we are on a call" can only change before the first card of a round, or between rounds
+function change(S, what, on) { if (what === 'call' && !callOpen(S)) return S; S = copy(S); S.v++; S[what] = !!on; S.ev = { k: 'set', what, on: !!on }; return S; }   // stack, call
 function modern(S) {   // a table saved by the first version
   if (S && !Array.isArray(S.risk)) { S.risk = [S.risk === 0, S.risk === 1]; S.awa = false; S.call = false; S.ask = -1; S.why = ''; S.out = -1; } return S;
 }
-if (typeof module !== 'undefined') module.exports = { COLORS, CARDS, DECK, AWA, LIMIT, other, copy, topCard, deal, give, can, some, play, draw, choose, pass, canKeep, sayIsa, caught, change, modern, dare, canDare, worth, goal, shuffle };
+if (typeof module !== 'undefined') module.exports = { COLORS, CARDS, DECK, AWA, LIMIT, other, copy, topCard, deal, give, can, some, play, draw, choose, pass, canKeep, sayIsa, caught, change, callOpen, modern, dare, canDare, worth, goal, shuffle };
