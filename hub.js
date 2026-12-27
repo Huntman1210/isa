@@ -23,7 +23,7 @@ function ring(you, L) {
   b.onclick = async () => {
     const s = bell.state(); if (s === 'cannot') return say('Open Laro Natin from your Home Screen, then tap this again. The iPhone allows pop-ups only there.');
     if (s === 'on') { if (!b.dataset.sure) { b.dataset.sure = 1; $('bellS').textContent = 'Turn pop-ups off?'; setTimeout(() => { delete b.dataset.sure; show(); }, 3500); return; } delete b.dataset.sure; await bell.turnOff(); say(''); return bell.changed(); }
-    b.disabled = true; try { const n = await bell.turnOn(); if (n === 'on') say(bell.theirs() ? `Done. You both get one when the other comes online.` : `Done. Now ${you} taps the same button, so you both get one.`); } catch (e) { say('That did not work. Please try again in a minute.'); } b.disabled = false; bell.changed();
+    b.disabled = true; say('One moment. The first time can take half a minute.'); try { const n = await bell.turnOn(); say(n !== 'on' ? '' : bell.theirs() ? `Done. You both get one when the other comes online.` : `Done. Now ${you} taps the same button, so you both get one.`); } catch (e) { say('That did not work. Please try again in a minute.'); } b.disabled = false; bell.changed();
   };
 }
 function sit(seat) { me = seat; mem.set('isa.seat.' + secret, String(seat)); room(); }
