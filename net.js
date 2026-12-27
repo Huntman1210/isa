@@ -1,6 +1,6 @@
 // net.js  connects the two phones. Every message is locked with a key made from the secret in the link, then passed on by free public relays (MQTT). Three at once, so one can fail.
 const RELAYS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://public.cloud.shiftr.io:443/mqtt'];
-const VERSION = 3;   // raise it when old pages cannot understand the table any more: they reload by themselves
+const VERSION = 4;   // raise it when old pages cannot understand the table any more: they reload by themselves
 const utf = new TextEncoder(), unutf = new TextDecoder();
 const hash = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', utf.encode(s)));
 

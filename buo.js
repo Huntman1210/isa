@@ -63,20 +63,25 @@ for (const b of document.querySelectorAll('#size [data-n]')) b.onclick = () => {
 $('sizeX').onclick = () => { $('size').hidden = true; };
 function open(id) {
   if (!Z[id]) return ask(id); cur = id; $('gal').hidden = true; $('play').hidden = false; $('name').textContent = PICS[id][0]; history.pushState({ q: id }, '', location.href); say({ t: 'at', q: id }); gallery(); count(); awake();
-  if (!B.done(Z[id]) && !mem.get('buo.seen2')) { mem.set('buo.seen2', '1'); tip('Slide a piece next to one it belongs to, and they snap together. Two fingers bring the table closer.', 7000); } build();
+  if (!B.done(Z[id]) && !mem.get('buo.seen2')) { mem.set('buo.seen2', '1'); tip('Slide a piece next to one it belongs to, and they snap together. Two fingers bring the table closer.', 4500); } build();
 }
-function close() { if (cur === null) return; letgo(); save(); calm(); far.k = null; job++; cur = null; big = V = null; $('play').hidden = true; $('gal').hidden = false; $('size').hidden = $('love').hidden = $('peek').hidden = true; say({ t: 'at', q: null }); where(); }
+function close() { if (cur === null) return; letgo(); save(); calm(); far.k = null; job++; cur = null; big = V = null; $('play').hidden = true; $('gal').hidden = false; empty(); $('size').hidden = $('love').hidden = $('peek').hidden = true; say({ t: 'at', q: null }); where(); }
 addEventListener('popstate', close); $('backB').onclick = () => history.back(); $('nextB').onclick = () => history.back(); $('againB').onclick = $('overB').onclick = () => ask(cur); $('roomB').onclick = () => { save(); location.href = './' + location.hash; };
+// Android sometimes swallows the click of a quick tap right after a drag: then the button gets it from us, once
+{ let b = null, id = 0, t0 = 0, t = 0, own = null, ownT = 0; const over = e => { const q = document.elementFromPoint(e.clientX, e.clientY); return q && q.closest('button'); };
+  addEventListener('pointerdown', e => { b = e.pointerType === 'mouse' ? null : e.target.closest('button'); id = e.pointerId; t0 = now(); }, true); addEventListener('pointercancel', () => { b = null; }, true);
+  addEventListener('pointerup', e => { const c = b; b = null; if (!c || e.pointerId !== id || now() - t0 > 700 || over(e) !== c) return; clearTimeout(t); t = setTimeout(() => { own = c; ownT = now(); c.click(); }, 90); }, true);
+  addEventListener('click', e => { if (!e.isTrusted) return; clearTimeout(t); if (own && now() - ownT < 600 && own.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); } own = null; }, true); }
 let tipT; function tip(s, ms = 2600) { const t = $('tip'); t.textContent = s; t.hidden = false; clearTimeout(tipT); tipT = setTimeout(() => { t.hidden = true; }, ms); }
 
 // ---- cutting the picture into pieces
-let big = null, V = null, shown = null, built = 0, job = 0, SP = [], SH = [], PT = [], homes = [], mg = 0, bw = 0, bh = 0, M = 1, layers = [];
+let big = null, V = null, shown = null, built = 0, job = 0, SP = [], SH = [], HL = [], sSc = 1, PT = [], homes = [], mg = 0, bw = 0, bh = 0, M = 1, layers = [];
 async function build() {
   const id = cur, d = Z[id], my = ++job; letgo(); far.k = null; big = V = null; built = d.g; fly = []; sparks = []; view.s = 1; view.x = view.y = 0; measure(); $('table').classList.remove('on'); $('tag').hidden = true;
   const img = new Image(); img.src = ART + id + '.webp?2'; $('peekI').src = $('clean').src = img.src; try { await img.decode(); } catch (e) { if (my === job) { tip('The picture did not load. Check your connection.', 5000); setTimeout(() => { if (my === job && cur === id) build(); }, 4000); } return; } if (my !== job) return;
   const c = document.createElement('canvas'); c.width = 1248; c.height = 1632; c.getContext('2d').drawImage(img, 0, 0, 1248, 1632); const [cw, ch] = B.cell(d), t = B.total(d), edges = B.cuts(d.n, B.num(id + d.n));
-  M = Math.min(cw, ch); mg = .3 * M + 16; bw = cw + 2 * mg; bh = ch + 2 * mg; homes = []; PT = []; SP = []; SH = []; const sc = Math.max(1.2, Math.min(1.8, fit * dpr * 1.7)), w = Math.max(2.6, Math.min(6.5, M * .032));
-  for (let k = 0; k < t; k++) { homes[k] = B.home(d, k); PT[k] = B.trace(new Path2D(), B.outline(edges, d.n, k)); SP[k] = sprite(c, k, sc, w); SH[k] = shade(k, sc * .45); if (k % 9 === 8) { await new Promise(r => setTimeout(r)); if (my !== job) return; } }
+  M = Math.min(cw, ch); mg = .3 * M + 16; bw = cw + 2 * mg; bh = ch + 2 * mg; homes = []; PT = []; empty(); const sc = Math.max(1.2, Math.min(1.8, fit * dpr * 1.7)), w = Math.max(2.6, Math.min(6.5, M * .032));
+  for (let k = 0; k < t; k++) { homes[k] = B.home(d, k); PT[k] = B.trace(new Path2D(), B.outline(edges, d.n, k)); SP[k] = sprite(c, k, sc, w); SH[k] = shade(k, sSc = sc * .45); if (k % 9 === 8) { await new Promise(r => setTimeout(r)); if (my !== job) return; } }
   big = c; V = B.look(Z[id]); shown = copy(Z[id]); dirty = true; count(); if (B.done(Z[id])) return alive(false); $('table').classList.add('on'); kick();
 }
 const sheet = (w, h) => { const s = document.createElement('canvas'); s.width = Math.ceil(w); s.height = Math.ceil(h); return [s, s.getContext('2d')]; };
@@ -85,19 +90,21 @@ function sprite(c, k, sc, w) {   // one piece of cardboard: picture, light on it
   x.setTransform(sc, 0, 0, sc, (mg - h[0]) * sc, (mg - h[1]) * sc); x.lineJoin = 'round'; x.clip(PT[k]); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, W, H);
   line(w * .42, w, '#ffffff4a'); line(w * .27, w * .5, '#ffffff66'); line(-w * .42, w, '#0000004a'); line(-w * .27, w * .5, '#00000066'); line(0, w * .3, '#00000059'); return s;
 }
-function shade(k, sc) { const [s, x] = sheet(bw * sc, bh * sc), h = homes[k], off = bw * 3; x.setTransform(sc, 0, 0, sc, (mg - h[0] - off) * sc, (mg - h[1]) * sc); x.shadowColor = '#000'; x.shadowBlur = 10 * sc; x.shadowOffsetX = off * sc; x.fill(PT[k]); return s; }
+function shade(k, sc, color = '#000', soft = 10) { const [s, x] = sheet(bw * sc, bh * sc), h = homes[k], off = bw * 3; x.setTransform(sc, 0, 0, sc, (mg - h[0] - off) * sc, (mg - h[1]) * sc); x.shadowColor = color; x.shadowBlur = soft * sc; x.shadowOffsetX = off * sc; x.fill(PT[k]); if (soft > 10) { x.fill(PT[k]); x.fill(PT[k]); } return s; }
+function empty() { for (const s of [...SP, ...SH, ...HL]) if (s) s.width = s.height = 0; SP = []; SH = []; HL = []; }   // give the memory back at once: phones do that late
 
 // ---- the table on the screen
 const cv = $('table'), cx = cv.getContext('2d'), base = document.createElement('canvas'), bx = base.getContext('2d'), probe = document.createElement('canvas').getContext('2d'), view = { s: 1, x: 0, y: 0 }, box = { w: 1, h: 1, l: 0, t: 0 };
 let fit = 1, dpr = 1, dirty = true, running = false, last = 0, fly = [], sparks = [], busyKey = '', zoom = null;
-function measure() { const r = $('area').getBoundingClientRect(); dpr = Math.min(3, devicePixelRatio || 1); box.w = r.width; box.h = r.height; box.l = r.left; box.t = r.top; cv.width = base.width = Math.round(r.width * dpr); cv.height = base.height = Math.round(r.height * dpr); fit = Math.min(r.width / B.TW, r.height / B.TH); dirty = true; }
+function measure() { const r = $('area').getBoundingClientRect(); dpr = Math.min(3, devicePixelRatio || 1); box.w = r.width; box.h = r.height; box.l = r.left; box.t = r.top; cv.width = base.width = Math.round(r.width * dpr); cv.height = base.height = Math.round(r.height * dpr); fit = Math.min((r.width - (r.width < 700 ? 36 : 0)) / B.TW, (r.height - 6) / B.TH); dirty = true; }   // on a phone the pieces stay away from the sides, where the phone itself listens for "swipe back"
+function place() { const r = $('area').getBoundingClientRect(); if (Math.abs(r.width - box.w) > 1 || Math.abs(r.height - box.h) > 1) { measure(); limit(); } else { box.l = r.left; box.t = r.top; } }   // where the table is right now, also after the browser's bars moved
 const zs = () => fit * view.s, left = () => box.w / 2 + view.x - B.TW / 2 * zs(), over = () => box.h / 2 + view.y - B.TH / 2 * zs(), spot = (px, py) => [(px - box.l - left()) / zs(), (py - box.t - over()) / zs()];
 function limit() { if (view.s <= 1) { view.s = Math.max(1, view.s); view.x = view.y = 0; } else { const mx = Math.max(0, (B.TW * zs() - box.w) / 2 + 30), my = Math.max(0, (B.TH * zs() - box.h) / 2 + 30); view.x = Math.max(-mx, Math.min(mx, view.x)); view.y = Math.max(-my, Math.min(my, view.y)); } dirty = true; kick(); }
 const faint = P => edgesOnly && P.m.length === 1 && !B.isEdge(Z[cur], P.m[0]);
-function put(c, ks, O, lift, glow, dim) {   // pieces that lie together: first all their shadows, then all the pieces
-  const z = zs() * dpr, ox = left() * dpr + (O[0] - mg) * z, oy = over() * dpr + (O[1] - mg) * z, w = bw * z, h = bh * z, up_ = lift * 15, on = (x, y) => x < c.canvas.width && y < c.canvas.height && x + w > 0 && y + h > 0;
+function put(c, ks, O, lift, glow, dim, big = 1, F = O) {   // pieces that lie together: first all their shadows, then all the pieces
+  const z0 = zs() * dpr, z = z0 * big, ox = left() * dpr + (F[0] + (O[0] - F[0]) * big) * z0 - mg * z, oy = over() * dpr + (F[1] + (O[1] - F[1]) * big) * z0 - mg * z, w = bw * z, h = bh * z, up_ = lift * 15, on = (x, y) => x < c.canvas.width && y < c.canvas.height && x + w > 0 && y + h > 0;
   if (!dim) { c.globalAlpha = .62; for (const k of ks) { const x = ox + (homes[k][0] + 1.5 + up_ * .35) * z, y = oy + (homes[k][1] + 5 + up_) * z; if (on(x, y)) c.drawImage(SH[k], x, y, w, h); } }
-  if (glow) { c.save(); c.globalAlpha = 1; c.shadowColor = glow; c.shadowBlur = 15 * dpr; for (const k of ks) c.drawImage(SP[k], ox + homes[k][0] * z, oy + homes[k][1] * z, w, h); c.restore(); }
+  if (glow) { c.globalAlpha = 1; for (const k of ks) c.drawImage(HL[k] || (HL[k] = shade(k, sSc, glow, 26)), ox + homes[k][0] * z, oy + homes[k][1] * z, w, h); }   // the glow is drawn once per piece and kept: blurring it anew all the time makes an iPhone slow
   c.globalAlpha = dim ? .13 : 1; for (const k of ks) { const x = ox + homes[k][0] * z, y = oy + homes[k][1] * z; if (on(x, y)) c.drawImage(SP[k], x, y, w, h); } c.globalAlpha = 1;
 }
 const kick = () => { if (!running) { running = true; requestAnimationFrame(frame); } };
@@ -105,9 +112,9 @@ function frame(ms) {
   running = false; if (!V || cur === null || living) return; const dt = Math.min(.05, Math.max(.001, (ms - last) / 1000)); last = ms; let more = false; const busy = new Set();
   if (zoom) { const q = Math.min(1, (ms - zoom.t0) / 220), e = 1 - (1 - q) ** 3; view.s = zoom.a + (zoom.b - zoom.a) * e; view.x = zoom.cx - view.s * zoom.qx; view.y = zoom.cy - view.s * zoom.qy; if (q >= 1) zoom = null; limit(); more = true; }
   if (held) {
-    more = true; if (held.moved) held.l = Math.min(1, held.l + dt / .1);
+    more = true; held.l = Math.min(1, held.l + dt / .07);
     if (view.s > 1 && held.moved) { const px = held.px - box.l, py = held.py - box.t, e = 36, vx = px < e ? 1 : px > box.w - e ? -1 : 0, vy = py < e ? 1 : py > box.h - e ? -1 : 0; if (vx || vy) { view.x += vx * 400 * dt; view.y += vy * 400 * dt; limit(); } }
-    const p = spot(held.px, held.py); held.O = [p[0] - held.gx, p[1] - held.gy - held.l * held.up / zs()]; for (const k of V.of[held.k].m) busy.add(k);
+    const p = held.F = spot(held.px, held.py); if (held.moved) held.O = [p[0] - held.gx, p[1] - held.gy]; for (const k of V.of[held.k].m) busy.add(k);
     if (held.moved && now() - sent > 120) { sent = now(); say({ t: 'mv', q: cur, g: Z[cur].g, k: held.k, x: Math.round(held.O[0]), y: Math.round(held.O[1]), c: ++seq }); }
   }
   if (far.k !== null) { more = true; const f = 1 - Math.exp(-dt * 13); far.O[0] += (far.to[0] - far.O[0]) * f; far.O[1] += (far.to[1] - far.O[1]) * f; for (const k of V.of[far.k].m) busy.add(k); }
@@ -116,7 +123,8 @@ function frame(ms) {
   if (dirty) { dirty = false; bx.clearRect(0, 0, base.width, base.height); layers = V.parts.slice().sort((a, b) => b.m.length - a.m.length || a.t - b.t || a.m[0] - b.m[0]); for (const P of layers) { const ks = busy.size ? P.m.filter(k => !busy.has(k)) : P.m; if (ks.length) put(bx, ks, P.O, 0, null, faint(P)); } }
   cx.clearRect(0, 0, cv.width, cv.height); cx.drawImage(base, 0, 0); for (const f of fly) put(cx, f.m, f.at, .5 * (1 - f.q));
   if (far.k !== null) { const P = V.of[far.k], t = $('tag'), hi = Math.min(...P.m.map(k => homes[k][1])); put(cx, P.m, far.O, .8, COLOR[1 - me]); t.hidden = false; t.style.transform = `translate(${Math.max(26, Math.min(box.w - 26, left() + (far.O[0] + homes[far.k][0] + bw / 2 - mg) * zs()))}px, ${Math.max(2, over() + (far.O[1] + hi) * zs() - 28)}px) translateX(-50%)`; }
-  if (held) put(cx, V.of[held.k].m, held.O, held.l);
+  if (held) put(cx, V.of[held.k].m, held.O, held.l, null, false, 1 + held.l * held.big, held.F);
+  if (ring) { const q = (ms - ring.t0) / 300; if (q < 1) { more = true; cx.globalAlpha = .55 * (1 - q); cx.strokeStyle = '#fff'; cx.lineWidth = 2 * dpr; cx.beginPath(); cx.arc(ring.x * dpr, ring.y * dpr, (12 + 16 * q) * dpr, 0, 6.3); cx.stroke(); cx.globalAlpha = 1; } else ring = null; }
   if (sparks.length) { more = true; const z = zs() * dpr; cx.save(); cx.globalCompositeOperation = 'lighter'; for (const s of sparks) { const q = (ms - s.t0) / 480; s.q = q; if (q < 0 || q > 1) continue; const O = V.of[s.k].O, x = left() * dpr + (O[0] + s.x) * z, y = over() * dpr + (O[1] + s.y) * z, r = Math.max(16 * dpr, M * .62 * z) * (.5 + .7 * q), g = cx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, '#fffbe8'); g.addColorStop(.35, '#ffe29a88'); g.addColorStop(1, '#ffe29a00'); cx.globalAlpha = (1 - q) * .85; cx.fillStyle = g; cx.beginPath(); cx.arc(x, y, r, 0, 6.3); cx.fill(); } cx.restore(); sparks = sparks.filter(s => s.q <= 1); }
   if (more) kick();
 }
@@ -130,29 +138,35 @@ function update(from, made = [], vol = 0) {
 }
 
 // ---- moving pieces
-let held = null, pan = null, pin = null, sent = 0, edgesOnly = false, tapAt = { t: 0, x: 0, y: 0 }; const pts = new Map();
-function hit(x, y) {   // the piece under the finger: the one on top, else the closest one within a finger's width
-  const [cw, ch] = B.cell(Z[cur]); let best = null, bd = Math.max(.6 * M, 22 / zs());
-  for (let i = layers.length - 1; i >= 0; i--) { const P = layers[i]; if (faint(P)) continue; const px = x - P.O[0], py = y - P.O[1]; for (const k of P.m) { const h = homes[k]; if (px > h[0] - mg && px < h[0] + cw + mg && py > h[1] - mg && py < h[1] + ch + mg && probe.isPointInPath(PT[k], px, py)) return k; const q = Math.hypot(px - h[0] - cw / 2, py - h[1] - ch / 2); if (q < bd) { bd = q; best = k; } } }
+let held = null, pan = null, pin = null, ring = null, sent = 0, edgesOnly = false, tapAt = { t: 0, x: 0, y: 0 }; const pts = new Map();
+// a finger is wide and never exact: a small part wins over a big one below it, and a near miss still picks up the closest piece
+function hit(x, y, wide = 28) {
+  const [cw, ch] = B.cell(Z[cur]), z = zs(); let best = null, bs = 1e9;
+  for (let i = layers.length - 1; i >= 0; i--) {
+    const P = layers[i], small = P.m.length < 4; if (faint(P)) continue; const px = x - P.O[0], py = y - P.O[1];
+    for (const k of P.m) { const h = homes[k], d = Math.hypot(Math.max(0, h[0] - px, px - h[0] - cw), Math.max(0, h[1] - py, py - h[1] - ch)) * z; if (d > (small ? wide : 12)) continue; const c = Math.hypot(px - h[0] - cw / 2, py - h[1] - ch / 2) / M, s = probe.isPointInPath(PT[k], px, py) ? (small ? 0 : 9) : d + 1 + 2 * c + (small ? 0 : 10); if (s < bs) { bs = s; best = k; } }
+  }
   return best;
 }
-function grab(k, e, x, y) { const P = V.of[k]; if (far.k !== null && V.of[far.k] === P) return tip(`${you} has that one.`); wakeSound(); fly = fly.filter(f => !f.m.some(m => P.m.includes(m))); held = { k, id: e.pointerId, px: e.clientX, py: e.clientY, sx: e.clientX, sy: e.clientY, gx: x - P.O[0], gy: y - P.O[1], up: e.pointerType === 'mouse' || P.m.length > 3 ? 0 : 42, l: 0, moved: false, O: [...P.O] }; kick(); }
+function grab(k, e, x, y) { const P = V.of[k]; if (far.k !== null && V.of[far.k] === P) return tip(`${you} has that one.`); wakeSound(); fly = fly.filter(f => !f.m.some(m => P.m.includes(m))); held = { k, id: e.pointerId, px: e.clientX, py: e.clientY, sx: e.clientX, sy: e.clientY, gx: x - P.O[0], gy: y - P.O[1], F: [x, y], big: e.pointerType === 'mouse' ? .04 : P.m.length > 3 ? .02 : M * zs() < 70 ? .24 : .1, far: e.pointerType === 'mouse' ? 3 : 6, l: 0, moved: false, O: [...P.O] }; kick(); }
 function drop() {
-  const o = held, d = Z[cur], p = spot(o.px, o.py); held = null; o.O = [p[0] - o.gx, p[1] - o.gy - o.up / zs()]; const tol = Math.min(.42 * M, Math.max(.2 * M, 13 / zs())), from = { m: V.of[o.k].m, O: o.O }, made = B.drop(d, o.k, o.O[0], o.O[1], me, now(), tol, P => far.k !== null && P.m.includes(far.k)), l = {};
+  const o = held, d = Z[cur], p = spot(o.px, o.py); held = null; o.O = [p[0] - o.gx, p[1] - o.gy]; const tol = Math.min(.42 * M, Math.max(.2 * M, 16 / zs())), from = { m: V.of[o.k].m, O: o.O }, made = B.drop(d, o.k, o.O[0], o.O[1], me, now(), tol, P => far.k !== null && P.m.includes(far.k)), l = {};
   for (const e of made) l[e] = me; say({ t: 'dr', q: cur, g: d.g, p: { [o.k]: d.p[o.k] }, l, c: ++seq }); soon(); if (made.length && navigator.vibrate) navigator.vibrate(14); update(from, made, .8);
 }
 function letgo() { if (!held) return; const o = held; held = null; if (!V || !Z[cur]) return; if (o.moved) say({ t: 'dr', q: cur, g: Z[cur].g, c: ++seq }); fly.push({ m: V.of[o.k].m, a: o.O, b: V.of[o.k].O, t0: performance.now(), d: 160 }); kick(); }
+$('area').addEventListener('touchstart', e => { if (!living && e.cancelable) e.preventDefault(); }, { passive: false });   // no swipe back and no magnifier while playing
+new ResizeObserver(() => { if (V && !living) place(); }).observe($('area'));
 $('area').addEventListener('pointerdown', e => {
-  if (!V || living) return; pts.set(e.pointerId, [e.clientX, e.clientY]); zoom = null;
+  if (!V || living) return; place(); if (e.isPrimary) { pts.clear(); pin = pan = null; letgo(); } pts.set(e.pointerId, [e.clientX, e.clientY]); zoom = null; ring = { x: e.clientX - box.l, y: e.clientY - box.t, t0: performance.now() }; kick();
   if (pts.size === 2) { letgo(); pan = null; const [a, b] = [...pts.values()], c = [(a[0] + b[0]) / 2 - box.l - box.w / 2, (a[1] + b[1]) / 2 - box.t - box.h / 2]; pin = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, s: view.s, qx: (c[0] - view.x) / view.s, qy: (c[1] - view.y) / view.s }; return; }
-  if (pts.size > 2 || held) return; const [x, y] = spot(e.clientX, e.clientY), k = hit(x, y); if (k !== null) return grab(k, e, x, y);
+  if (pts.size > 2 || held) return; const [x, y] = spot(e.clientX, e.clientY), k = hit(x, y, e.pointerType === 'mouse' ? 6 : 28); if (k !== null) return grab(k, e, x, y);
   if (now() - tapAt.t < 330 && Math.hypot(e.clientX - tapAt.x, e.clientY - tapAt.y) < 30) { closer(view.s > 1.05 ? 1 : 2.2, e); tapAt.t = 0; } else tapAt = { t: now(), x: e.clientX, y: e.clientY }; pan = { id: e.pointerId, x: e.clientX - view.x, y: e.clientY - view.y };
 });
 function closer(s, e) { const c = [e.clientX - box.l - box.w / 2, e.clientY - box.t - box.h / 2]; zoom = { a: view.s, b: s, t0: performance.now(), cx: c[0], cy: c[1], qx: (c[0] - view.x) / view.s, qy: (c[1] - view.y) / view.s }; kick(); }
 $('area').addEventListener('wheel', e => { if (!V || living) return; e.preventDefault(); const c = [e.clientX - box.l - box.w / 2, e.clientY - box.t - box.h / 2], qx = (c[0] - view.x) / view.s, qy = (c[1] - view.y) / view.s; view.s = Math.max(1, Math.min(4, view.s * Math.exp(-e.deltaY * .0016))); view.x = c[0] - view.s * qx; view.y = c[1] - view.s * qy; limit(); }, { passive: false });
 addEventListener('pointermove', e => {
   if (pts.has(e.pointerId)) pts.set(e.pointerId, [e.clientX, e.clientY]);
-  if (held && e.pointerId === held.id) { held.px = e.clientX; held.py = e.clientY; if (!held.moved && Math.hypot(e.clientX - held.sx, e.clientY - held.sy) > 5) held.moved = true; return kick(); }
+  if (held && e.pointerId === held.id) { held.px = e.clientX; held.py = e.clientY; if (!held.moved && Math.hypot(e.clientX - held.sx, e.clientY - held.sy) > held.far) held.moved = true; return kick(); }
   if (pin && pts.size > 1) { const [a, b] = [...pts.values()]; view.s = Math.max(1, Math.min(4, pin.s * Math.hypot(a[0] - b[0], a[1] - b[1]) / pin.d)); view.x = (a[0] + b[0]) / 2 - box.l - box.w / 2 - view.s * pin.qx; view.y = (a[1] + b[1]) / 2 - box.t - box.h / 2 - view.s * pin.qy; return limit(); }
   if (pan && !zoom && e.pointerId === pan.id && view.s > 1) { view.x = e.clientX - pan.x; view.y = e.clientY - pan.y; limit(); }
 });

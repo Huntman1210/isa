@@ -3,7 +3,7 @@
 :root { color-scheme: dark; --night: #07111f; --cream: #fdf6e6; --gold: #f2b63c; --rose: #ff7d8f; --wine: #6d1023; --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-html, body { margin: 0; min-height: 100%; overscroll-behavior: none; } html { background: var(--night); }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; } html { background: var(--night); }   /* the page itself never scrolls, only the list of pictures does: so a touch always lands where the finger is */
 body { color: var(--cream); font: 17px/1.4 ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 h1, h2 { font-family: Shrikhand, Georgia, serif; font-weight: 400; line-height: 1.05; margin: 0; }
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation; }
@@ -13,7 +13,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .quiet { min-height: 46px; padding: 0 14px; font-size: 16px; text-decoration: underline; text-underline-offset: 4px; }
 
 /* all puzzles */
-#gal { max-width: 480px; margin: 0 auto; padding: calc(16px + var(--st)) 16px calc(24px + var(--sb)); display: grid; gap: 16px; justify-items: center; }
+#gal { position: fixed; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: calc(16px + var(--st)) max(16px, calc(50vw - 224px)) calc(24px + var(--sb)); display: grid; gap: 16px; justify-items: center; align-content: start; }
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: radial-gradient(120% 60% at 50% 0, #1c3f63 0, #0b1c33 46%, #07111f 100%); }
 #gal header { display: grid; gap: 8px; justify-items: center; text-align: center; width: 100%; } #roomB { justify-self: start; min-height: 44px; padding: 0 14px 0 4px; font-size: 16px; }
 #gal h1 { font-size: 58px; text-shadow: 0 4px 0 var(--wine), 0 10px 30px #000a; } .lead { margin: 0; max-width: 30ch; font-size: 16px; }
@@ -37,7 +37,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: 
 #clean.drift { animation: drift 16s ease-in-out infinite alternate; } @keyframes drift { to { transform: scale(1.07); } }
 #peek { position: fixed; inset: 0; z-index: 94; display: grid; place-content: center; justify-items: center; gap: 14px; background: #0a0604c9; } #peek img { width: min(84vw, 62vh); border-radius: 12px; box-shadow: 0 0 0 5px #fdf6e6, 0 24px 60px #000; animation: rise .3s both; } #peek span { font-size: 15px; }
 .tag { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; font-size: 13px; font-weight: 700; padding: 2px 9px; border-radius: 99px; background: var(--c); color: #22100a; white-space: nowrap; }
-#tip { position: fixed; left: 50%; bottom: calc(74px + var(--sb)); transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100% - 32px); text-align: center; font-size: 15px; padding: 9px 16px; border-radius: 16px; background: #04131ae8; box-shadow: 0 0 0 1.5px var(--gold); z-index: 97; pointer-events: none; }
+#tip { position: fixed; left: 50%; bottom: calc(5px + var(--sb)); transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100% - 32px); text-align: center; font-size: 15px; padding: 9px 16px; border-radius: 16px; background: #04131ae8; box-shadow: 0 0 0 1.5px var(--gold); z-index: 97; pointer-events: none; }
 #love { position: absolute; right: 10px; top: calc(60px + var(--st)); z-index: 80; display: grid; grid-template-columns: repeat(5, 52px); gap: 4px; padding: 8px; max-height: 56vh; overflow-y: auto; overscroll-behavior: contain; border-radius: 20px; background: #04131af2; box-shadow: 0 0 0 1.5px #fdf6e640, 0 12px 30px #000a; } #love button { height: 50px; font-size: 27px; }
 #sweep { opacity: 0; background: linear-gradient(115deg, #fff0 38%, #fffdf0d0 50%, #fff0 62%) no-repeat 130% 0 / 260% 100%; } #sweep.go { animation: sweep 1.25s ease-in-out; } @keyframes sweep { 0% { opacity: 1; background-position: 130% 0; } 100% { opacity: 1; background-position: -30% 0; } }
 
