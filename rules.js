@@ -1,5 +1,5 @@
-// rules.js  the rules of Isa!, nothing else. Players are 0 and 1. Cards are numbers: 0..107 the classic deck, 200..367 the No Mercy deck (S.awa, "walang awa").
-const COLORS = ['r', 'y', 'g', 'b'], AWA = 200, LIMIT = 25;
+// rules.js  the rules of Isa!, nothing else. Players are 0 and 1. Cards are numbers: 0..107 the classic deck, 200..367 the No Mercy deck (S.awa, "walang awa"), 400..511 the deck where every card is wild ("puro wild"). S.m says which game: 0, 1 or 2.
+const COLORS = ['r', 'y', 'g', 'b'], AWA = 200, WILD = 400, LIMIT = 25;
 const CARDS = [];
 for (const c of COLORS) {
   CARDS.push({ c, v: '0' });
@@ -12,22 +12,28 @@ for (const v of ['wild', '+4']) for (let i = 0; i < 4; i++) CARDS.push({ c: 'w',
   for (const c of COLORS) { for (let i = 0; i <= 9; i++) add(2, c, String(i)); add(3, c, 'skip'); add(3, c, 'rev'); add(3, c, 'all'); add(3, c, '+2', 2); add(2, c, 'every'); add(2, c, '+4', 4); }
   add(8, 'w', 'r4', 4); add(4, 'w', '+6', 6); add(4, 'w', '+10', 10); add(8, 'w', 'roul');
 }
-const DECK = [[...Array(108).keys()], [...Array(168).keys()].map(i => i + AWA)];
+{ // Puro Wild, 112 cards. Every card is wild (color 'a'): 54 plain ones and 58 with a sign
+  let n = WILD; const add = (m, v) => { for (let i = 0; i < m; i++) CARDS[n++] = { c: 'a', v }; };
+  add(54, 'wild'); add(14, 'skip'); add(14, 'rev'); add(6, 'skip2'); add(10, '+2'); add(4, 't2'); add(6, '+4'); add(4, 'swap');   // t2 = aimed +2 (they keep their turn), swap = trade hands
+}
+const DECK = [[...Array(108).keys()], [...Array(168).keys()].map(i => i + AWA), [...Array(112).keys()].map(i => i + WILD)];
 
 const other = p => 1 - p, number = v => /^\d$/.test(v);
 const copy = S => JSON.parse(JSON.stringify(S));
-const goal = S => S.awa ? 1000 : 500, worth = k => { const c = CARDS[k]; return number(c.v) ? +c.v : c.c === 'w' ? 50 : 20; };   // points to win a match, and what a card left in the hand counts
+const modeOf = S => S ? (S.m !== undefined ? S.m : S.awa ? 1 : 0) : 0;   // which game a table plays
+const goal = S => S.awa ? 1000 : 500, worth = k => { const c = CARDS[k]; return c.c === 'a' ? (c.v === 'wild' ? 20 : 50) : number(c.v) ? +c.v : c.c === 'w' ? 50 : 20; };   // points to win a match, and what a card left in the hand counts
 const topCard = S => S.pile[S.pile.length - 1];
 function shuffle(a) {
   const r = crypto.getRandomValues(new Uint32Array(a.length));
   for (let i = a.length - 1; i > 0; i--) { const j = r[i] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-// set = { awa, stack, call }; another mode starts a new match
+// set = { m, stack, call }  (awa: true still means m 1); another game starts a new match
 function deal(old, first, set = {}, deck) {
-  const o = { awa: false, stack: false, call: false, ...(old ? { awa: old.awa, stack: old.stack, call: old.call } : {}), ...set }, on = old && old.awa === o.awa && old.champ < 0; o.awa = !!o.awa; o.stack = !!o.stack; o.call = !!o.call; deck = deck || shuffle([...DECK[+o.awa]]);
+  const m = set.m !== undefined ? +set.m : set.awa !== undefined ? +!!set.awa : modeOf(old), o = { stack: false, call: false, ...(old ? { stack: old.stack, call: old.call } : {}), ...set, m, awa: m === 1 }, on = old && modeOf(old) === m && old.champ < 0; o.stack = !!o.stack; o.call = !!o.call; deck = deck || shuffle([...DECK[m]]);
   const hands = [[], []], pile = []; for (let i = 0; i < 7; i++) { hands[first].push(deck.pop()); hands[other(first)].push(deck.pop()); }
   const S = { v: (old ? old.v : 0) + 1, g: (old ? old.g : 0) + 1, n: 0, deck, pile, hands, turn: first, color: '', pend: 0, drew: -1, ask: -1, why: '', said: [false, false], risk: [false, false], win: -1, out: -1, score: on ? old.score : [0, 0], won: old ? old.won : [0, 0], champ: -1, gain: 0, bluff: false, ...o, ev: { k: 'deal', p: first } };
+  if (m === 2) { pile.push(deck.pop()); return S; }   // every card wild: the first card is only turned over, a sign on it does nothing
   if (o.awa) { do pile.push(deck.pop()); while (!number(CARDS[topCard(S)].v)); S.color = CARDS[topCard(S)].c; return S; }   // No Mercy: an action card is ignored, the next one is turned over
   let i = deck.length - 1; while (CARDS[deck[i]].v === '+4') i--; const t = deck.splice(i, 1)[0], v = CARDS[t].v; pile.push(t); S.color = CARDS[t].c;   // classic: a wild +4 goes back, every other action card counts at once
   if (!number(v)) S.ev.start = v;
@@ -53,6 +59,7 @@ function finish(S, p, out) {   // p wins the round, by going out or because the 
 const mercy = S => { for (const p of [0, 1]) if (S.awa && S.win < 0 && S.hands[p].length >= LIMIT) finish(S, other(p), true); return S; };
 function can(S, p, k) {
   if (S.win >= 0 || S.turn !== p || S.ask >= 0 || !S.hands[p].includes(k)) return false;
+  if (S.m === 2) return !(S.drew >= 0 && k !== S.drew);   // every card wild: anything goes on anything
   const c = CARDS[k], t = CARDS[topCard(S)];
   if (S.pend) return S.awa ? c.d >= t.d : S.stack && (c.v === '+4' || (c.v === '+2' && t.v === '+2'));
   if (S.drew >= 0 && k !== S.drew) return false;
@@ -60,9 +67,19 @@ function can(S, p, k) {
 }
 const some = (S, p) => S.hands[p].some(k => can(S, p, k));
 const next = S => { S = copy(S); S.v++; S.n++; S.drew = -1; S.risk = [false, false]; return S; };   // a move begins: from now on nobody can be caught for the last one
+function playWild(S, p, c, said) {   // every card wild. With two players a skip or a turn-around is another turn, and "the next two players" are the other one and you
+  const q = other(p), n = c.v === '+2' || c.v === 't2' ? 2 : c.v === '+4' ? 4 : 0;
+  if (n) { S.ev.took = give(S, q, n).length; S.ev.who = q; }   // drawn before the win is counted, like a last +2 in the classic game
+  if (!S.hands[p].length) return finish(S, p, false);
+  if (['skip', 'rev', '+2', '+4'].includes(c.v)) S.turn = p;   // the aimed +2 leaves them their turn
+  if (c.v === 'swap') { S.hands.reverse(); S.ev.swap = true; S.said = [false, false]; }
+  for (const r of [p, q]) if (S.hands[r].length === 1 && (r === p || S.ev.swap)) { S.said[r] = r === p && !!said; S.risk[r] = !S.said[r]; } else if (S.hands[r].length > 1) S.said[r] = false;
+  return S;
+}
 function play(S, p, k, color, said) {
   if (!can(S, p, k)) return null; const c = CARDS[k], q = other(p); if (c.c === 'w' && c.v !== 'roul' && S.hands[p].length > 1 && !COLORS.includes(color)) return null;
   S = next(S); S.hands[p].splice(S.hands[p].indexOf(k), 1); S.pile.push(k); S.turn = q; S.ev = { k: 'play', p, c: k };
+  if (S.m === 2) return playWild(S, p, c, said);
   if (!S.awa && c.v === '+4') S.bluff = S.hands[p].some(x => CARDS[x].c === S.color);
   if (c.v !== 'roul') S.color = c.c === 'w' ? color || S.color : c.c;
   if (['skip', 'rev', 'every'].includes(c.v)) S.turn = p;
@@ -107,6 +124,6 @@ function caught(S, p) {   // p forgot to say it
 const callOpen = S => !S || S.win >= 0 || S.n === 0;   // "we are on a call" can only change before the first card of a round, or between rounds
 function change(S, what, on) { if (what === 'call' && !callOpen(S)) return S; S = copy(S); S.v++; S[what] = !!on; S.ev = { k: 'set', what, on: !!on }; return S; }   // stack, call
 function modern(S) {   // a table saved by the first version
-  if (S && !Array.isArray(S.risk)) { S.risk = [S.risk === 0, S.risk === 1]; S.awa = false; S.call = false; S.ask = -1; S.why = ''; S.out = -1; } return S;
+  if (S && !Array.isArray(S.risk)) { S.risk = [S.risk === 0, S.risk === 1]; S.awa = false; S.call = false; S.ask = -1; S.why = ''; S.out = -1; } if (S && S.m === undefined) S.m = S.awa ? 1 : 0; return S;
 }
-if (typeof module !== 'undefined') module.exports = { COLORS, CARDS, DECK, AWA, LIMIT, other, copy, topCard, deal, give, can, some, play, draw, choose, pass, canKeep, sayIsa, caught, change, callOpen, modern, dare, canDare, worth, goal, shuffle };
+if (typeof module !== 'undefined') module.exports = { COLORS, CARDS, DECK, AWA, WILD, LIMIT, modeOf, other, copy, topCard, deal, give, can, some, play, draw, choose, pass, canKeep, sayIsa, caught, change, callOpen, modern, dare, canDare, worth, goal, shuffle };

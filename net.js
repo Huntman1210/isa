@@ -35,16 +35,22 @@ function relay(url, topics, onMsg, onUp) {   // a very small MQTT 3.1.1 client
   return { send(topic, bytes, keep) { if (up && ws.readyState === 1) { ws.send(pack(0x30 | (keep ? 1 : 0), [...str(topic), ...bytes])); return true; } return false; }, isUp: () => up, wake() { wait = 300; if (!up || Date.now() - seen > 22000) { try { ws.close(); } catch (e) {} clearTimeout(timer); up = false; clearInterval(beat); open(); } }, stop() { over = true; ws.close(); } };
 }
 
-// table(secret, seat, on): on.state(S, before), on.event(m), on.peer(here), on.line(up)
-async function table(secret, seat, on) {
-  const key = await crypto.subtle.importKey('raw', await hash('isa key ' + secret), 'AES-GCM', false, ['encrypt', 'decrypt']);
-  const base = 'isa-card-game/' + [...await hash('isa topic ' + secret)].slice(0, 14).map(b => b.toString(16).padStart(2, '0')).join(''), tS = base + '/s', tE = base + '/e';
+const keyOf = async secret => crypto.subtle.importKey('raw', await hash('isa key ' + secret), 'AES-GCM', false, ['encrypt', 'decrypt']);
+const baseOf = async (secret, space) => 'isa-card-game/' + [...await hash('isa topic ' + secret + (space ? ' ' + space : ''))].slice(0, 14).map(b => b.toString(16).padStart(2, '0')).join('');
+const lock = key => ({
+  seal: async o => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, utf.encode(JSON.stringify(o)))), r = new Uint8Array(12 + c.length); r.set(iv); r.set(c, 12); return r; },
+  open: async b => { try { return JSON.parse(unutf.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)))); } catch (e) { return null; } }
+});
+
+// table(secret, seat, on, opt): on.state(S, before), on.event(m), on.peer(here), on.line(up), on.old(o), on.stale()
+// opt.space: '' is the card game, another word is another game with its own table. opt.ok(m): is this a table of that game. opt.fix(m): bring a table saved by an older page up to date
+async function table(secret, seat, on, opt = {}) {
+  const { seal, open } = lock(await keyOf(secret)), ok = opt.ok || (m => Array.isArray(m.hands)), fix = opt.fix || (typeof modern === 'function' ? modern : m => m);
+  const base = await baseOf(secret, opt.space), tS = base + '/s', tE = base + '/e';
   const mem = 'isa.' + base.slice(-12) + '.' + seat; let S = null, echo = 0, again, lastHi = 0, peerAt = 0, peerOn = false, was = null; const ids = [];
-  try { S = modern(JSON.parse(localStorage.getItem(mem))); } catch (e) {}
+  try { S = fix(JSON.parse(localStorage.getItem(mem))); if (S && !(typeof S.v === 'number' && ok(S))) S = null; } catch (e) { S = null; }
   // a newer page is playing: get the new page too, at most once a minute (the address gets a new ?u= so no old copy comes back)
   const outdated = m => { if (!(m.x > VERSION)) return false; on.stale(); let t = NaN; try { t = +sessionStorage.getItem('isa.re') || 0; } catch (e) {} if (Date.now() - t > 60000) { try { sessionStorage.setItem('isa.re', Date.now()); location.replace(location.pathname + '?u=' + Date.now().toString(36) + location.hash); } catch (e) {} } return true; };
-  const seal = async o => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, utf.encode(JSON.stringify(o)))), r = new Uint8Array(12 + c.length); r.set(iv); r.set(c, 12); return r; };
-  const open = async b => { try { return JSON.parse(unutf.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)))); } catch (e) { return null; } };
   const newer = (a, b) => !b || a.v > b.v || (a.v === b.v && a.w < b.w);
   const save = () => { try { localStorage.setItem(mem, JSON.stringify(S)); } catch (e) {} };
   async function push() {   // send the table; repeat until it comes back from a relay
@@ -56,7 +62,7 @@ async function table(secret, seat, on) {
   async function msg(topic, bytes) {
     const m = await open(bytes); if (!m || outdated(m)) return;
     if (topic === tS) {
-      if (typeof m.v !== 'number' || !Array.isArray(m.hands)) return; modern(m);
+      if (typeof m.v !== 'number' || !ok(m)) return; fix(m);
       if (S && m.v === S.v && m.w === S.w) { echo = m.v; return; }
       if (newer(m, S)) { const b = S; S = m; echo = m.v; save(); on.state(S, b); } else if (Date.now() - lastPush > 700) { lastPush = Date.now(); push(); }
       return;
@@ -69,4 +75,20 @@ async function table(secret, seat, on) {
   setInterval(() => { peer(); if (!document.hidden && Date.now() - lastHi > 7000) hi(); }, 1500);
   document.addEventListener('visibilitychange', () => { hi(); if (!document.hidden) lines.forEach(l => l.wake()); }); addEventListener('online', () => lines.forEach(l => l.wake())); addEventListener('pagehide', () => say({ t: 'hi', v: S ? S.v : 0, on: false }));
   return { get S() { return S; }, put(N) { if (!N) return; N.w = seat; N.x = VERSION; const b = S; S = N; save(); push(); on.state(S, b); }, say, lines };
+}
+
+// lobby(secret, seat, on): for the game room. Says "this phone is in the game room" and reports where the other phone is right now: on({ hub, cards, akin }), true = there
+async function lobby(secret, seat, on, games = { cards: '', akin: 'akin' }) {
+  const { seal, open } = lock(await keyOf(secret)), tL = await baseOf(secret, 'lobby') + '/e', names = { [tL]: 'hub' }; for (const g in games) names[await baseOf(secret, games[g]) + '/e'] = g;
+  const at = {}; let was = '', lastSay = 0;
+  const tell = () => { const now = {}; for (const g of Object.values(names)) now[g] = !!at[g] && at[g].on && Date.now() - at[g].t < 20000; const s = JSON.stringify(now); if (s !== was) { was = s; on(now); } };
+  const say = async here => { lastSay = Date.now(); const b = await seal({ t: 'at', s: seat, on: here, x: VERSION }); lines.forEach(l => l.send(tL, b, false)); };
+  async function msg(topic, bytes) {
+    const m = await open(bytes); if (!m || (m.s !== 0 && m.s !== 1) || m.s === seat || !names[topic]) return;
+    at[names[topic]] = { on: (m.t !== 'hi' && m.t !== 'at') || !!m.on, t: Date.now() }; tell(); if (m.t === 'at' && m.on && Date.now() - lastSay > 1500) say(!document.hidden);
+  }
+  const lines = RELAYS.map(u => relay(u, Object.keys(names), msg, up => { if (up) say(!document.hidden); }));
+  setInterval(() => { tell(); if (!document.hidden && Date.now() - lastSay > 7000) say(true); }, 1500);
+  document.addEventListener('visibilitychange', () => { say(!document.hidden); if (!document.hidden) lines.forEach(l => l.wake()); }); addEventListener('online', () => lines.forEach(l => l.wake())); addEventListener('pagehide', () => say(false));
+  return { lines };
 }

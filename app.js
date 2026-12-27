@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id), NAME = { r: 'Red', y: 'Yellow', g: 'Green', b: 'Blue' }, HEX = { r: '#c4161f', y: '#d58a04', g: '#0c8a4b', b: '#1268c4' }, HEARTS = ['❤️', '😘', '🥰', '😍', '💋', '💕', '😂', '🤣', '😜', '🙄', '😴', '👀', '👏', '🎉', '😎', '💪', '🙏', '🤗', '😭', '😡', '🤬', '😱', '💀', '🥺', '😏', '😉', '😈', '🔥', '🥵', '🤤', '🍑', '🍆', '👅', '💦', '🍒', '💃'];
 const mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const SKIP = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M6 18 18 6"/></svg>', TURN = '<svg viewBox="0 0 24 24"><path d="M4 9h13l-4-4M20 15H7l4 4"/></svg>', EVERY = '<svg viewBox="0 0 33 24"><circle cx="12" cy="12" r="8.500"/><path d="M6 18 18 6M20.800 4.200a8.500 8.500 0 1 1-2.600 14.900M20.500 18 28 6.700"/></svg>', ALL = '<svg viewBox="0 0 24 24"><rect x="2.800" y="8.800" width="9.800" height="12.600" rx="1.900"/><path d="M7.600 5.600h7a2 2 0 0 1 2 2v9.800M12.300 2.400h7a2 2 0 0 1 2 2v9.800"/></svg>', WHEEL = '<u></u>', SIGN = { skip: SKIP, rev: TURN, every: EVERY, all: ALL, wild: WHEEL, roul: WHEEL, r4: TURN + '<span>+4</span>' };
-let T, me = 0, names = ['', ''], secret = '', first = true, pre = false, asking = -1, catchAt = 0, iSaid = '', peerHere = false, lineUp = false, lineAt = Date.now(), hint = '', hintT, els = new Map(), G = {}, sure = 0, sureDraw = 0, wish = null, reveal = null, revealT, peerOld = false, stale = false;
+let T, me = 0, names = ['', ''], secret = '', first = true, asking = -1, catchAt = 0, iSaid = '', iCaught = '', peerHere = false, lineUp = false, lineAt = Date.now(), hint = '', hintT, els = new Map(), G = {}, sure = 0, sureDraw = 0, wish = null, reveal = null, revealT, peerOld = false, stale = false;
 
 // ---- cards
 const face = k => { const c = CARDS[k], i = SIGN[c.v] || c.v, big = c.v === 'wild' ? '' : c.v === 'r4' ? `<b class="two r4">${TURN}<span>+4</span></b>` : `<b class="${c.v === '+10' ? 'ten' : c.v[0] === '+' ? 'two' : c.v}">${i}</b>`; const m = c.v === '+10' ? 'ten' : c.v[0] === '+' ? 'two' : c.v; return `<i class="${m}">${i}</i><i class="end ${m}">${i}</i>${big}` + (c.awa && (c.v === '7' || c.v === '0') ? `<em>${c.v === '7' ? 'swap' : 'pass on'}</em>` : ''); };
@@ -53,6 +53,7 @@ function words(S) {
   else if (S.win >= 0) t = '';
   else if (S.ask >= 0) t = S.ask === me ? 'Pick a color' : `${you} picks a color`;
   else if (S.risk[me] && !onCall(S) && iSaid !== S.g + '.' + S.v) t = 'One card left: tap Isa!';
+  else if (S.risk[other(me)] && !onCall(S) && iCaught !== S.g + '.' + S.v) t = `${you} is down to one: tap Isa!`;
   else if (S.turn !== me) t = `${you}'s turn` + (S.pend ? `, ${S.pend} to take` : S.drew >= 0 ? ', drew a card' : '');
   else if (canDare(S, me)) t = 'Take 4, or challenge';
   else if (S.pend) t = `Take ${S.pend}` + (some(S, me) ? (S.awa ? `, or stack ${CARDS[topCard(S)].d < 10 ? `a +${CARDS[topCard(S)].d} or higher` : 'another +10'}` : ', or answer it') : '');
@@ -62,14 +63,13 @@ function words(S) {
   $('score').textContent = S ? S.score[me] + ' : ' + S.score[other(me)] : ''; $('passB').hidden = !(S && canKeep(S, me)); $('dareB').hidden = !(S && canDare(S, me)); isa(S);
 }
 const onCall = S => S ? S.call : mem.get('isa.call') === '1';
-function isa(S) {   // the Isa! button. On a call you say it out loud, so there is only the button for "you forgot it"
-  const b = $('isaB'), you = other(me), call = onCall(S); let mode = '';
+function isa(S) {   // the Isa! button. The moment someone is down to one card it shows on BOTH phones and the first tap wins. On a call you say it out loud, so there is only the button for "you forgot it"
+  const b = $('isaB'), you = other(me), call = onCall(S), now = S ? S.g + '.' + S.v : ''; let mode = '';
   if (S && S.win < 0) {
-    if (S.risk[you] && Date.now() > catchAt) mode = 'catch';
-    if (!call && S.risk[me] && iSaid !== S.g + '.' + S.v) mode = 'say';
-    else if (!call && !mode && S.turn === me && S.ask < 0 && !pre && S.hands[me].length === 2 && some(S, me)) mode = 'say';
+    if (S.risk[you] && iCaught !== now && (!call || Date.now() > catchAt)) mode = 'catch';
+    if (!call && S.risk[me] && iSaid !== now) mode = 'say';
   }
-  b.hidden = !mode; b.className = mode === 'catch' ? (call ? 'catch call' : 'catch') : ''; b.textContent = mode === 'catch' ? (call ? 'Forgot Isa? +2' : 'Caught!') : 'Isa!'; b.dataset.mode = mode;
+  b.hidden = !mode; b.className = mode === 'catch' && call ? 'catch call' : ''; b.textContent = mode === 'catch' && call ? 'Forgot Isa? +2' : 'Isa!'; b.dataset.mode = mode;
   const c = $('callB'), lock = !callOpen(S); c.setAttribute('aria-pressed', !!call); c.classList.toggle('lock', lock); c.setAttribute('aria-label', (call ? 'We are on a call' : 'We are not on a call') + (lock ? '. Locked for this round' : '')); $('callS').setAttribute('aria-pressed', !!call); $('callE').setAttribute('aria-pressed', !!call);
 }
 function tell(t, ms = 1900) { hint = t; clearTimeout(hintT); hintT = setTimeout(() => { hint = ''; if (T) words(T.S); }, ms); words(T.S); }
@@ -89,7 +89,7 @@ function pick(k) {   // k = the wild card I want to play, or -1 when the table a
   $('pickT').textContent = k < 0 && S.why === 'roul' ? 'Color roulette!' : 'Pick a color'; $('pickS').textContent = k < 0 ? (S.why === 'roul' ? 'You take cards from the deck until your color comes up.' : 'The first card is a wild, so you choose.') : r4 ? `With two players this one hits you: you take ${S.pend + 4}, unless you can stack a +4 or higher on it.` : ''; $('pickS').hidden = !$('pickS').textContent;
   [...$('swatches').children].forEach((b, i) => { const n = S.hands[me].filter(x => x !== k && CARDS[x].c === COLORS[i]).length; b.lastChild.textContent = n ? `you have ${n}` : 'you have none'; });
 }
-function go(k, color) { const N = play(T.S, me, k, color, pre); pre = false; if (N) T.put(N); }
+function go(k, color) { const N = play(T.S, me, k, color, false); if (N) T.put(N); }
 function start_(awa) { T.put(deal(T.S, T.S ? (T.S.win >= 0 ? other(T.S.win) : T.S.g % 2) : Math.random() < .5 ? 0 : 1, T.S ? { awa } : { awa, call: onCall(null) })); }
 function tapDeck() {
   const S = T.S; if (!S) return start_(false);
@@ -102,8 +102,8 @@ $('passB').onclick = () => { const N = pass(T.S, me); if (N) T.put(N); };
 $('dareB').onclick = () => { const N = dare(T.S, me); if (N) T.put(N); };
 $('isaB').onclick = () => {
   const S = T.S, m = $('isaB').dataset.mode, you = other(me);
-  if (m === 'say') { if (S.risk[me]) { iSaid = S.g + '.' + S.v; shout('Isa!', me); if (S.turn === me) T.put(sayIsa(S, me)); else T.say({ t: 'isa', g: S.g }); } else { pre = true; tell('Good. Now play your card'); } }
-  if (m === 'catch') { catchAt = Date.now() + 4000; if (S.turn === me) { const N = caught(S, you); if (N) T.put(N); } else T.say({ t: 'catch', g: S.g }); }
+  if (m === 'say' && S.risk[me]) { iSaid = S.g + '.' + S.v; shout('Isa!', me); if (S.turn === me) T.put(sayIsa(S, me)); else T.say({ t: 'isa', g: S.g }); }
+  if (m === 'catch') { catchAt = Date.now() + 4000; iCaught = S.g + '.' + S.v; if (!onCall(S)) shout('Isa!', me); if (S.turn === me) { const N = caught(S, you); if (N) T.put(N); } else T.say({ t: 'catch', g: S.g }); }
   isa(T.S);
 };
 $('pick').onclick = e => { if ((e.target === $('pick') || e.target === $('pickNo')) && asking >= 0) { $('pick').hidden = true; asking = -1; } };
@@ -141,7 +141,7 @@ $('swapB').onclick = () => { mem.set('isa.seat.' + secret, String(other(me))); l
 // ---- what comes from the table
 function onState(S, B) {
   const you = other(me), ev = S.ev || {}, who = p => p === me ? 'You' : names[you], tellT = (t, ms) => tell(t, ms); if (S.risk[you] && (!B || !B.risk[you] || B.n !== S.n)) { /* the one with one card gets three seconds before the other one can catch */ catchAt = Date.now() + 3000; setTimeout(() => isa(T.S), 3050); }
-  if (B && B.n !== S.n) { hint = ''; pre = pre && S.turn === me && S.hands[me].length === 2; } if (!B || B.n !== S.n || B.g !== S.g || S.win >= 0) { $('pick').hidden = true; asking = -1; } if (wish && S[wish.what] === wish.on) wish = null;
+  if (B && B.n !== S.n) hint = ''; if (!B || B.n !== S.n || B.g !== S.g || S.win >= 0) { $('pick').hidden = true; asking = -1; } if (wish && S[wish.what] === wish.on) wish = null;
   clearTimeout(revealT); reveal = null; let wait = first ? 0 : 1100;
   if (!first && ev.k === 'roul' && B && B.n !== S.n) { reveal = { g: S.g, cards: ev.cards }; const ms = ev.cards.length * 330 + 1300; wait = ms + 500; revealT = setTimeout(() => { reveal = null; draw_(T.S, T.S); }, ms); }
   draw_(S, first ? undefined : B);
@@ -161,8 +161,8 @@ function onState(S, B) {
     if (ev.k === 'color' && ev.p !== me) tellT(`${names[you]} picked ${NAME[ev.color].toLowerCase()}`, 2000);
     if (ev.k === 'set' && ev.what === 'call') tellT(ev.on ? 'On a call: say Isa out loud' : 'Not on a call: use the Isa button', 3000); if (ev.k === 'set' && ev.what === 'stack') tellT(ev.on ? 'You can now answer a +2 or +4 with another' : 'No more answering a +2 or +4', 2600);
     if (ev.k === 'pass' && ev.p !== me) tellT(`${names[you]} kept the card`, 1500);
-    if (ev.k === 'isa' && ev.p !== me) shout('Isa!', you);
-    if (ev.k === 'catch') { slides(2); shout('Caught!', ev.p, '#ff7b88'); tellT((ev.p === me ? 'You forgot to say Isa: +2 for you' : `${names[you]} forgot to say Isa: +2`), 2600); }
+    if (ev.k === 'isa' && ev.p !== me) { shout('Isa!', you); if (!S.call) tellT(`${names[you]} was first: safe`, 1800); }
+    if (ev.k === 'catch') { slides(2); shout('Caught!', ev.p, '#ff7b88'); tellT(S.call ? (ev.p === me ? 'You forgot to say Isa: +2 for you' : `${names[you]} forgot to say Isa: +2`) : (ev.p === me ? `${names[you]} tapped Isa! first: +2 for you` : `You were first: ${names[you]} draws 2`), 2600); }
     if (ev.k === 'deal') { noise('shuffle'); if (S.awa && (!B || !B.awa)) shout('Walang awa!', -1, '#ff4b3a'); const p = ev.p, d = other(p); if (ev.start) setTimeout(() => { if (T.S.v === S.v) tellT({ '+2': `First card is a +2: ${who(p)} take${p === me ? '' : 's'} 2 and miss${p === me ? '' : 'es'} a turn`, skip: `First card is a skip: ${who(d)} start${d === me ? '' : 's'}`, rev: `First card turns it around: ${who(d)} start${d === me ? '' : 's'}`, wild: `First card is a wild: ${who(p)} pick${p === me ? '' : 's'} the color` }[ev.start], 3600); }, 700); }
   }
   if (S.ask === me && S.win < 0) setTimeout(() => { if (T.S.v === S.v && T.S.ask === me && asking < 0) pick(-1); }, first ? 0 : 900);
@@ -185,7 +185,7 @@ function onEvent(m) {
   if (m.t === 'catch' && S.risk[me] && iSaid !== S.g + '.' + S.v) T.put(caught(S, me));
   if (m.t === 'set' && (m.what === 'stack' || m.what === 'call') && S[m.what] !== !!m.on && (m.what !== 'call' || callOpen(S))) T.put(change(S, m.what, m.on));
 }
-setInterval(() => { if (!T) return; const S = T.S; if (S && S.risk[me] && S.turn !== me && iSaid === S.g + '.' + S.v) T.say({ t: 'isa', g: S.g }); if (S && wish) set_(wish.what, wish.on); status(); }, 1500);
+setInterval(() => { if (!T) return; const S = T.S; if (S && S.risk[me] && S.turn !== me && iSaid === S.g + '.' + S.v) T.say({ t: 'isa', g: S.g }); if (S && S.risk[1 - me] && S.turn !== me && iCaught === S.g + '.' + S.v) T.say({ t: 'catch', g: S.g }); if (S && wish) set_(wish.what, wish.on); status(); }, 1500);
 function status() { const s = $('themS'); s.classList.toggle('on', peerHere && lineUp); s.textContent = stale ? 'getting the update' : lineUp || Date.now() - lineAt < 3000 ? (peerHere ? (peerOld ? 'needs to reopen' : 'here') : 'away') : 'reconnecting'; }
 
 // ---- small things: stars, sound, awake screen
