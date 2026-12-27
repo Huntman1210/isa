@@ -1,15 +1,15 @@
 // buo_core.js  the jigsaw itself, without any screen: shapes of the pieces, how they snap together, and how two phones' versions of the same puzzle are joined.
 // The picture is W x H units, the table is bigger (table(d)), the same on every phone. Piece k sits in column k % C, row k / C of the picture.
-// A puzzle is { g: when it was started, n: size, r: 1 = the pieces start turned, 0 = they stay straight, w: 1 = on the wide table, p: { k: [x, y, time, seat, turn] }, l: { joint: seat } }
+// A puzzle is { g: when it was started, n: size, r: 1 = the pieces start turned, 0 = they stay straight, w: 2 = on the long table, p: { k: [x, y, time, seat, turn] }, l: { joint: seat } }
 // p: how a part lies = where the picture's upper left corner would be if the whole picture hung on it, and how many quarter turns to the right. The newest entry in a part counts for the whole part.
 // l: the joints that are closed, and who closed them. Joint 2k = piece k with the one on its right, 2k + 1 = with the one below
 const BUO = (() => {
-  const SIZES = [[3, 4], [5, 6], [7, 9], [9, 12]], W = 1000, H = 1308, TABLE = [[2200, 3400], [2300, 3700], [2600, 4200], [3000, 4900]], BEFORE = [[1900, 3150], [2100, 3450], [2500, 4100], [3000, 4900]];   // the more pieces, the bigger the table. BEFORE: puzzles without w were started on these, and stay as they are
+  const SIZES = [[3, 4], [5, 6], [7, 9], [9, 12]], W = 1000, H = 1308, TABLE = [[1640, 3400], [1410, 4200], [1210, 4730], [1120, 5180]], WIDE = [[2200, 3400], [2300, 3700], [2600, 4200], [3000, 4900]], BEFORE = [[1900, 3150], [2100, 3450], [2500, 4100], [3000, 4900]];   // a long table, as wide as a phone needs: loose pieces above and below, the middle is free. WIDE, BEFORE: where older puzzles were started (w = 1, no w)
   const rnd = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const num = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const obj = o => !!o && typeof o === 'object' && !Array.isArray(o), clamp = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
-  const head = d => { const h = { g: d.g, n: d.n }; if (d.r !== undefined) h.r = d.r; if (d.w) h.w = 1; return h; }, fresh = (n, g, r = 1) => ({ g, n, r, w: 1, p: {}, l: {} }), copy = d => ({ ...head(d), p: { ...d.p }, l: { ...d.l } }), ok = d => obj(d) && typeof d.g === 'number' && SIZES[d.n] !== undefined && obj(d.p) && obj(d.l);
-  const table = d => (d.w ? TABLE : BEFORE)[d.n], old = d => d.r === undefined ? table(d).map((x, i) => (x - [1300, 2160][i]) / 2) : [0, 0];   // old: tables from before turning came were small, they lie in the middle now
+  const head = d => { const h = { g: d.g, n: d.n }; if (d.r !== undefined) h.r = d.r; if (d.w) h.w = d.w; return h; }, fresh = (n, g, r = 1) => ({ g, n, r, w: 2, p: {}, l: {} }), copy = d => ({ ...head(d), p: { ...d.p }, l: { ...d.l } }), ok = d => obj(d) && typeof d.g === 'number' && SIZES[d.n] !== undefined && obj(d.p) && obj(d.l);
+  const table = d => (d.w === 2 ? TABLE : d.w ? WIDE : BEFORE)[d.n], old = d => d.r === undefined ? table(d).map((x, i) => (x - [1300, 2160][i]) / 2) : [0, 0];   // old: tables from before turning came were small, they lie in the middle now
   const total = d => SIZES[d.n][0] * SIZES[d.n][1], cell = d => [W / SIZES[d.n][0], H / SIZES[d.n][1]];
   const home = (d, k) => { const [cw, ch] = cell(d), C = SIZES[d.n][0]; return [k % C * cw, Math.floor(k / C) * ch]; };
   // rot: a quarter turn to the right, r times. mid: the middle of piece k in the picture. at: where that middle lies on the table. from: the spot of the picture's corner when the middle of k lies at x, y
@@ -22,7 +22,7 @@ const BUO = (() => {
   const newer = (a, b) => a[2] !== b[2] ? a[2] > b[2] : a[3] !== b[3] ? a[3] > b[3] : a[0] !== b[0] ? a[0] > b[0] : a[1] >= b[1];
   function merge(a, b) {
     if (!a || !b) return a || b; if (a.g !== b.g) return a.g > b.g ? a : b; if (a.n !== b.n) return a.n > b.n ? a : b; if (a.r !== b.r) return (a.r || 0) > (b.r || 0) ? a : b;
-    const p = { ...a.p }, l = { ...a.l }; for (const k in b.p) if (!p[k] || !newer(p[k], b.p[k])) p[k] = b.p[k]; for (const e in b.l) l[e] = l[e] === undefined ? b.l[e] : Math.min(l[e], b.l[e]); return { ...head(a.w ? a : b), p, l };
+    const p = { ...a.p }, l = { ...a.l }; for (const k in b.p) if (!p[k] || !newer(p[k], b.p[k])) p[k] = b.p[k]; for (const e in b.l) l[e] = l[e] === undefined ? b.l[e] : Math.min(l[e], b.l[e]); return { ...head((a.w || 0) >= (b.w || 0) ? a : b), p, l };
   }
   const eq = (x, y) => { const a = Object.keys(x); return a.length === Object.keys(y).length && a.every(k => y[k] !== undefined && String(x[k]) === String(y[k])); };
   const same = (a, b) => !a || !b ? a === b : a.g === b.g && a.n === b.n && a.r === b.r && eq(a.p, b.p) && eq(a.l, b.l);
@@ -50,6 +50,8 @@ const BUO = (() => {
     const [TW, TH] = table(d), c = cell(d), X = [], Y = []; for (const k of m) { const h = home(d, k); for (const q of [rot(h[0], h[1], r), rot(h[0] + c[0], h[1] + c[1], r)]) { X.push(q[0]); Y.push(q[1]); } }
     return [clamp(O[0], 14 - Math.min(...X), TW - 14 - Math.max(...X)), clamp(O[1], 14 - Math.min(...Y), TH - 14 - Math.max(...Y))];
   }
+  // a part that is too long to lie across the table lies upright instead
+  function upright(d, m, O, r) { const [cw, ch] = cell(d), C = SIZES[d.n][0], x = m.map(k => k % C), y = m.map(k => Math.floor(k / C)), y0 = Math.min(...y), y1 = Math.max(...y) + 1; if (!(r & 1) || (y1 - y0) * ch <= table(d)[0] - 28) return [O, r]; const p = [(Math.min(...x) + Math.max(...x) + 1) / 2 * cw, (y0 + y1) / 2 * ch], q = rot(...p, r); return [[O[0] + q[0] - p[0], O[1] + q[1] - p[1]], 0]; }
   const entry = (d, O, t, seat, r) => { const q = old(d); return [Math.round(O[0] - q[0]), Math.round(O[1] - q[1]), t, seat, r]; };
   // the part with piece k now lies at O, turned r times; true neighbours that are turned the same way and lie closer than tol snap on. busy(part): somebody holds that one
   function lay(d, k, O, r, seat, now, tol, busy) {
@@ -59,10 +61,15 @@ const BUO = (() => {
       if (!best) break; O = [...best.O]; first = false; t = Math.max(t, best.t); for (const m of best.m) has.add(m);
     }
     if (!first) for (const e of J) if (d.l[e] === undefined) { const [a, b] = ends(d, e); if (has.has(a) && has.has(b)) { d.l[e] = seat; made.push(e); } }
-    d.p[k] = entry(d, within(d, [...has], O, r), Math.max(now, t + 1), seat, r); return made;
+    [O, r] = upright(d, [...has], O, r); d.p[k] = entry(d, within(d, [...has], O, r), Math.max(now, t + 1), seat, r); return made;
   }
   const drop = (d, k, x, y, seat, now, tol, busy) => lay(d, k, [x, y], look(d).of[k].r, seat, now, tol, busy);
-  function turn(d, k, seat, now, tol, busy) { const P = look(d).of[k], r = P.r + 1 & 3; return lay(d, k, from(d, k, ...at(d, k, P.O, P.r), r), r, seat, now, tol, busy); }   // a quarter turn to the right around the middle of piece k
+  function turn(d, k, seat, now, tol, busy) { const P = look(d).of[k]; let r = P.r + 1 & 3; if (upright(d, P.m, P.O, r)[1] !== r) r = r + 1 & 3; return lay(d, k, from(d, k, ...at(d, k, P.O, P.r), r), r, seat, now, tol, busy); }   // a quarter turn to the right around the middle of piece k
+  // a puzzle that was started on an older table moves to the long one: what is joined keeps its place around the middle, loose pieces are laid out anew. Both phones get the same
+  function move(d) {
+    if (d.w === 2) return d; const a = table(d), N = { g: d.g + 1, n: d.n, r: d.r === 1 ? 1 : 0, w: 2, p: {}, l: { ...d.l } }, b = table(N);
+    for (const P of look(d).parts) if (P.m.length > 1) { const [O, r] = upright(N, P.m, [P.O[0] + (b[0] - a[0]) / 2, P.O[1] + (b[1] - a[1]) / 2], P.r); N.p[P.m[0]] = entry(N, within(N, P.m, O, r), P.t || 1, 0, r); } return N;
+  }
   // spread out: the biggest part stays, smaller parts that cover each other move to the closest free place, then every single piece gets a free place near it, outside the middle if there is room
   function tidy(d, seat, now, busy) {
     const [TW, TH] = table(d), v = look(d), m = Math.max(...cell(d)), one = v.parts.filter(P => P.m.length === 1 && !(busy && busy(P))), cover = [], moved = {}, set = (P, O) => { d.p[P.m[0]] = moved[P.m[0]] = entry(d, O, Math.max(now, P.t + 1), seat, P.r); };
@@ -121,6 +128,6 @@ const BUO = (() => {
     add(r && E['h' + r + '_' + c], false, [x + cw, y]); add(c < C - 1 && E['v' + r + '_' + (c + 1)], false, [x + cw, y + ch]); add(r < R - 1 && E['h' + (r + 1) + '_' + c], true, [x, y + ch]); add(c && E['v' + r + '_' + c], true, [x, y]); return o;
   }
   function trace(P, o) { for (const g of o) if (g === o[0]) P.moveTo(...g[0]); else if (g.length === 1) P.lineTo(...g[0]); else P.bezierCurveTo(...g[0], ...g[1], ...g[2]); P.closePath(); return P; }
-  return { SIZES, W, H, table, rnd, num, fresh, copy, ok, total, cell, home, rot, mid, at, from, isEdge, ends, joints, merge, same, spread, look, parts, done, drop, turn, tidy, boxes, settle, score, took, cuts, outline, trace };
+  return { SIZES, W, H, table, rnd, num, fresh, copy, ok, total, cell, home, rot, mid, at, from, isEdge, ends, joints, merge, same, spread, look, parts, done, drop, turn, tidy, boxes, settle, move, score, took, cuts, outline, trace };
 })();
 if (typeof module !== 'undefined') module.exports = BUO;

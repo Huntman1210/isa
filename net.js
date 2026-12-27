@@ -1,6 +1,6 @@
 // net.js  connects the two phones. Every message is locked with a key made from the secret in the link, then passed on by free public relays (MQTT). Three at once, so one can fail.
 const RELAYS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://public.cloud.shiftr.io:443/mqtt'];
-const VERSION = 6;   // raise it when old pages cannot understand the table any more: they reload by themselves
+const VERSION = 7;   // raise it when old pages cannot understand the table any more: they reload by themselves
 const utf = new TextEncoder(), unutf = new TextDecoder();
 const hash = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', utf.encode(s)));
 
@@ -13,9 +13,12 @@ function relay(url, topics, onMsg, onUp) {   // a very small MQTT 3.1.1 client
     if (k === 2) {
       if (b[1]) return ws.close();
       up = true; wait = 500; ws.send(pack(0x82, [0, 1, ...topics.flatMap(t => [...str(t), 0])]));
-      beat = setInterval(() => { if (Date.now() - seen > 45000) ws.close(); else ws.send(pack(0xC0, [])); }, 18000); onUp(true, url);
+      beat = setInterval(probe, 9000); onUp(true, url);
     } else if (k === 3) { const n = b[0] << 8 | b[1], q = (h >> 1) & 3; onMsg(unutf.decode(b.subarray(2, 2 + n)), b.slice(2 + n + (q ? 2 : 0)), url); }
   }
+  // a line can be dead without anybody telling us (the phone was in another app, or changed from Wi-Fi to mobile): ask, and if no answer comes, take a new one at once
+  function fresh() { const w = ws; ws = null; try { w.close(); } catch (e) {} clearTimeout(timer); clearInterval(beat); if (up) { up = false; onUp(false, url); } open(); }
+  function probe(ms = 4000) { const w = ws, t = Date.now(); if (!up || !w || w.readyState !== 1) return; try { w.send(pack(0xC0, [])); } catch (e) {} setTimeout(() => { if (w === ws && up && !over && seen < t) fresh(); }, ms === +ms ? ms : 4000); }
   function open() {
     clearTimeout(timer); if (over) return;
     try { ws = new WebSocket(url, 'mqtt'); } catch (e) { timer = setTimeout(open, 5000); return; }
@@ -32,7 +35,7 @@ function relay(url, topics, onMsg, onUp) {   // a very small MQTT 3.1.1 client
     ws.onclose = () => { clearTimeout(late); if (w !== ws) return; clearInterval(beat); if (up) { up = false; onUp(false, url); } timer = setTimeout(open, wait); wait = Math.min(wait * 1.7, 12000); };
   }
   open();
-  return { send(topic, bytes, keep) { if (up && ws.readyState === 1) { ws.send(pack(0x30 | (keep ? 1 : 0), [...str(topic), ...bytes])); return true; } return false; }, isUp: () => up, wake() { wait = 300; if (!up || Date.now() - seen > 22000) { try { ws.close(); } catch (e) {} clearTimeout(timer); up = false; clearInterval(beat); open(); } }, stop() { over = true; ws.close(); } };
+  return { send(topic, bytes, keep) { if (up && ws && ws.readyState === 1) { ws.send(pack(0x30 | (keep ? 1 : 0), [...str(topic), ...bytes])); return true; } return false; }, isUp: () => up, wake() { wait = 300; if (!up || Date.now() - seen > 22000) fresh(); else probe(1300); }, stop() { over = true; if (ws) ws.close(); } };
 }
 
 const keyOf = async secret => crypto.subtle.importKey('raw', await hash('isa key ' + secret), 'AES-GCM', false, ['encrypt', 'decrypt']);
@@ -58,7 +61,7 @@ async function table(secret, seat, on, opt = {}) {
   }
   async function say(m) { m.x = VERSION; m.i = Math.random().toString(36).slice(2, 10); m.s = seat; ids.push(m.i); const b = await seal(m); lines.forEach(l => l.send(tE, b, false)); }
   const hi = () => { lastHi = Date.now(); say({ t: 'hi', v: S ? S.v : 0, on: !document.hidden }); };
-  const peer = () => { const h = peerOn && Date.now() - peerAt < 20000; if (h !== was) { was = h; on.peer(h); } };
+  const peer = () => { const h = peerOn && Date.now() - peerAt < 14000; if (h !== was) { was = h; on.peer(h); } };
   async function msg(topic, bytes) {
     const m = await open(bytes); if (!m || outdated(m)) return;
     if (topic === tS) {
@@ -68,11 +71,11 @@ async function table(secret, seat, on, opt = {}) {
       return;
     }
     if (ids.includes(m.i)) return; ids.push(m.i); if (ids.length > 300) ids.splice(0, 150);
-    if (m.s === seat) return; const back = m.on && !(peerOn && Date.now() - peerAt < 20000); peerAt = Date.now(); peerOn = m.t !== 'hi' || m.on; peer();
+    if (m.s === seat) return; const back = m.on && !(peerOn && Date.now() - peerAt < 14000); peerAt = Date.now(); peerOn = m.t !== 'hi' || m.on; peer();
     on.old(!(m.x >= VERSION)); if (m.t === 'hi') { if (S && m.v < S.v) push(); if (back || m.v > (S ? S.v : 0) || Date.now() - lastHi > 1200) hi(); } else on.event(m);
   }
   let lastPush = 0; const lines = RELAYS.map(u => relay(u, [tS, tE], msg, up => { on.line(lines.some(l => l.isUp())); if (up) { hi(); if (S && echo < S.v) push(); } }));
-  setInterval(() => { peer(); if (!document.hidden && Date.now() - lastHi > 7000) hi(); }, 1500);
+  setInterval(() => { peer(); if (!document.hidden && Date.now() - lastHi > 4000) hi(); }, 1000);
   document.addEventListener('visibilitychange', () => { hi(); if (!document.hidden) lines.forEach(l => l.wake()); }); addEventListener('online', () => lines.forEach(l => l.wake())); addEventListener('pagehide', () => say({ t: 'hi', v: S ? S.v : 0, on: false }));
   return { get S() { return S; }, put(N) { if (!N) return; N.w = seat; N.x = VERSION; const b = S; S = N; save(); push(); on.state(S, b); }, say, lines };
 }
@@ -81,14 +84,14 @@ async function table(secret, seat, on, opt = {}) {
 async function lobby(secret, seat, on, games = { cards: '', akin: 'akin' }) {
   const { seal, open } = lock(await keyOf(secret)), tL = await baseOf(secret, 'lobby') + '/e', names = { [tL]: 'hub' }; for (const g in games) names[await baseOf(secret, games[g]) + '/e'] = g;
   const at = {}; let was = '', lastSay = 0;
-  const tell = () => { const now = {}; for (const g of Object.values(names)) now[g] = !!at[g] && at[g].on && Date.now() - at[g].t < 20000; const s = JSON.stringify(now); if (s !== was) { was = s; on(now); } };
+  const tell = () => { const now = {}; for (const g of Object.values(names)) now[g] = !!at[g] && at[g].on && Date.now() - at[g].t < 14000; const s = JSON.stringify(now); if (s !== was) { was = s; on(now); } };
   const say = async here => { lastSay = Date.now(); const b = await seal({ t: 'at', s: seat, on: here, x: VERSION }); lines.forEach(l => l.send(tL, b, false)); };
   async function msg(topic, bytes) {
     const m = await open(bytes); if (!m || (m.s !== 0 && m.s !== 1) || m.s === seat || !names[topic]) return;
     at[names[topic]] = { on: (m.t !== 'hi' && m.t !== 'at') || !!m.on, t: Date.now() }; tell(); if (m.t === 'at' && m.on && Date.now() - lastSay > 1500) say(!document.hidden);
   }
   const lines = RELAYS.map(u => relay(u, Object.keys(names), msg, up => { if (up) say(!document.hidden); }));
-  setInterval(() => { tell(); if (!document.hidden && Date.now() - lastSay > 7000) say(true); }, 1500);
+  setInterval(() => { tell(); if (!document.hidden && Date.now() - lastSay > 4000) say(true); }, 1000);
   document.addEventListener('visibilitychange', () => { say(!document.hidden); if (!document.hidden) lines.forEach(l => l.wake()); }); addEventListener('online', () => lines.forEach(l => l.wake())); addEventListener('pagehide', () => say(false));
   return { lines };
 }
