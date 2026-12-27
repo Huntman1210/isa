@@ -1,15 +1,15 @@
 // buo_core.js  the jigsaw itself, without any screen: shapes of the pieces, how they snap together, and how two phones' versions of the same puzzle are joined.
 // The picture is W x H units, the table is bigger (table(d)), the same on every phone. Piece k sits in column k % C, row k / C of the picture.
-// A puzzle is { g: when it was started, n: size, r: 1 = the pieces start turned, 0 = they stay straight, p: { k: [x, y, time, seat, turn] }, l: { joint: seat } }
+// A puzzle is { g: when it was started, n: size, r: 1 = the pieces start turned, 0 = they stay straight, w: 1 = on the wide table, p: { k: [x, y, time, seat, turn] }, l: { joint: seat } }
 // p: how a part lies = where the picture's upper left corner would be if the whole picture hung on it, and how many quarter turns to the right. The newest entry in a part counts for the whole part.
 // l: the joints that are closed, and who closed them. Joint 2k = piece k with the one on its right, 2k + 1 = with the one below
 const BUO = (() => {
-  const SIZES = [[3, 4], [5, 6], [7, 9], [9, 12]], W = 1000, H = 1308, TABLE = [[1900, 3150], [2100, 3450], [2500, 4100], [3000, 4900]];   // the more pieces, the bigger the table
+  const SIZES = [[3, 4], [5, 6], [7, 9], [9, 12]], W = 1000, H = 1308, TABLE = [[2200, 3400], [2300, 3700], [2600, 4200], [3000, 4900]], BEFORE = [[1900, 3150], [2100, 3450], [2500, 4100], [3000, 4900]];   // the more pieces, the bigger the table. BEFORE: puzzles without w were started on these, and stay as they are
   const rnd = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const num = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const obj = o => !!o && typeof o === 'object' && !Array.isArray(o), clamp = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
-  const head = d => d.r === undefined ? { g: d.g, n: d.n } : { g: d.g, n: d.n, r: d.r }, fresh = (n, g, r = 1) => ({ g, n, r, p: {}, l: {} }), copy = d => ({ ...head(d), p: { ...d.p }, l: { ...d.l } }), ok = d => obj(d) && typeof d.g === 'number' && SIZES[d.n] !== undefined && obj(d.p) && obj(d.l);
-  const table = d => TABLE[d.n], old = d => d.r === undefined ? [(TABLE[d.n][0] - 1300) / 2, (TABLE[d.n][1] - 2160) / 2] : [0, 0];   // old: tables from before turning came were small, they lie in the middle now
+  const head = d => { const h = { g: d.g, n: d.n }; if (d.r !== undefined) h.r = d.r; if (d.w) h.w = 1; return h; }, fresh = (n, g, r = 1) => ({ g, n, r, w: 1, p: {}, l: {} }), copy = d => ({ ...head(d), p: { ...d.p }, l: { ...d.l } }), ok = d => obj(d) && typeof d.g === 'number' && SIZES[d.n] !== undefined && obj(d.p) && obj(d.l);
+  const table = d => (d.w ? TABLE : BEFORE)[d.n], old = d => d.r === undefined ? table(d).map((x, i) => (x - [1300, 2160][i]) / 2) : [0, 0];   // old: tables from before turning came were small, they lie in the middle now
   const total = d => SIZES[d.n][0] * SIZES[d.n][1], cell = d => [W / SIZES[d.n][0], H / SIZES[d.n][1]];
   const home = (d, k) => { const [cw, ch] = cell(d), C = SIZES[d.n][0]; return [k % C * cw, Math.floor(k / C) * ch]; };
   // rot: a quarter turn to the right, r times. mid: the middle of piece k in the picture. at: where that middle lies on the table. from: the spot of the picture's corner when the middle of k lies at x, y
@@ -22,20 +22,21 @@ const BUO = (() => {
   const newer = (a, b) => a[2] !== b[2] ? a[2] > b[2] : a[3] !== b[3] ? a[3] > b[3] : a[0] !== b[0] ? a[0] > b[0] : a[1] >= b[1];
   function merge(a, b) {
     if (!a || !b) return a || b; if (a.g !== b.g) return a.g > b.g ? a : b; if (a.n !== b.n) return a.n > b.n ? a : b; if (a.r !== b.r) return (a.r || 0) > (b.r || 0) ? a : b;
-    const p = { ...a.p }, l = { ...a.l }; for (const k in b.p) if (!p[k] || !newer(p[k], b.p[k])) p[k] = b.p[k]; for (const e in b.l) l[e] = l[e] === undefined ? b.l[e] : Math.min(l[e], b.l[e]); return { ...head(a), p, l };
+    const p = { ...a.p }, l = { ...a.l }; for (const k in b.p) if (!p[k] || !newer(p[k], b.p[k])) p[k] = b.p[k]; for (const e in b.l) l[e] = l[e] === undefined ? b.l[e] : Math.min(l[e], b.l[e]); return { ...head(a.w ? a : b), p, l };
   }
   const eq = (x, y) => { const a = Object.keys(x); return a.length === Object.keys(y).length && a.every(k => y[k] !== undefined && String(x[k]) === String(y[k])); };
   const same = (a, b) => !a || !b ? a === b : a.g === b.g && a.n === b.n && a.r === b.r && eq(a.p, b.p) && eq(a.l, b.l);
 
   // at the start the middle of the table is free for building, and the pieces lie around it, turned or straight, the same on both phones
+  const wide = d => { const c = cell(d); return Math.max(...c) + .6 * Math.min(...c) + 6; };   // a piece with a knob on every side
   let kept = null; const inner = (d, x, y, m) => Math.abs(x - table(d)[0] / 2) < W / 2 + m * .5 && Math.abs(y - table(d)[1] / 2) < H / 2 + m * .5;
   function spread(d) {
-    if (kept && kept.g === d.g && kept.n === d.n && kept.r === d.r) return kept.S;
+    if (kept && kept.g === d.g && kept.n === d.n && kept.r === d.r && kept.w === d.w) return kept.S;
     const [TW, TH] = table(d), T = total(d), m = Math.max(...cell(d)), r = rnd(num(d.g + '.' + d.n)), S = []; let L = [], gx = 0, gy = 0;
-    for (let f = 1.6; L.length < T; f -= .01) { const C = Math.floor(TW / (m * f)), R = Math.floor(TH / (m * f)); gx = TW / C; gy = TH / R; L = []; for (let i = 0; i < C * R; i++) { const x = (i % C + .5) * gx, y = (Math.floor(i / C) + .5) * gy; if (!inner(d, x, y, m)) L.push([x, y]); } }
+    const u = d.w ? wide(d) : m * 1.2, e = m * (d.w ? .8 : .74); for (let f = d.w ? 2.1 : 1.6; L.length < T; f -= .01) { const C = Math.floor(TW / (m * f)), R = Math.floor(TH / (m * f)); gx = TW / C; gy = TH / R; L = []; for (let i = 0; i < C * R; i++) { const x = (i % C + .5) * gx, y = (Math.floor(i / C) + .5) * gy; if (!inner(d, x, y, m)) L.push([x, y]); } }
     for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; }
-    for (let k = 0; k < T; k++) { const x = clamp(L[k][0] + (r() - .5) * Math.max(0, gx - m * 1.2), m * .74, TW - m * .74), y = clamp(L[k][1] + (r() - .5) * Math.max(0, gy - m * 1.2), m * .74, TH - m * .74), q = Math.floor(r() * 4), w = d.r === 1 ? q : 0, O = from(d, k, x, y, w); S[k] = { O: [Math.round(O[0]), Math.round(O[1])], r: w }; }
-    kept = { g: d.g, n: d.n, r: d.r, S }; return S;
+    for (let k = 0; k < T; k++) { const x = clamp(L[k][0] + (r() - .5) * Math.max(0, gx - u), e, TW - e), y = clamp(L[k][1] + (r() - .5) * Math.max(0, gy - u), e, TH - e), q = Math.floor(r() * 4), w = d.r === 1 ? q : 0, O = from(d, k, x, y, w); S[k] = { O: [Math.round(O[0]), Math.round(O[1])], r: w }; }
+    kept = { g: d.g, n: d.n, r: d.r, w: d.w, S }; return S;
   }
   // the table as it is now: parts = [{ m: pieces, O: where it lies, r: quarter turns, t: when it was moved last }], of[k] = the part piece k belongs to
   function look(d) {
@@ -70,11 +71,35 @@ const BUO = (() => {
       if (cover.length && !(busy && busy(P)) && !clear(O)) { let bd = 1e9; for (let y = m * .5; y < TH; y += m * .34) for (let x = m * .5; x < TW; x += m * .34) { const N = from(d, P.m[0], x, y, P.r), q = Math.hypot(N[0] - P.O[0], N[1] - P.O[1]); if (q < bd && clear(N)) { bd = q; O = N; } } if (O !== P.O) set(P, O); }
       for (const k of P.m) cover.push(at(d, k, O, P.r));
     }
-    for (const f of [1.45, 1.32, 1.2, 1.1, 1, .9, .8, .7, .6, .5]) {
-      const C = Math.max(1, Math.floor(TW / (m * f))), R = Math.max(1, Math.floor(TH / (m * f))), free = []; for (let i = 0; i < C * R; i++) { const x = (i % C + .5) * TW / C, y = (Math.floor(i / C) + .5) * TH / R; if (!cover.some(q => Math.abs(q[0] - x) < m * 1.05 && Math.abs(q[1] - y) < m * 1.05)) free.push([x, y, inner(d, x, y, 0) ? 900 : 0]); }
+    for (const f of [wide(d) / m * 1.12, wide(d) / m, 1.32, 1.2, 1.1, 1, .9, .8, .7, .6, .5]) {
+      const C = Math.max(1, Math.floor(TW / (m * f))), R = Math.max(1, Math.floor(TH / (m * f))), free = []; for (let i = 0; i < C * R; i++) { const x = (i % C + .5) * TW / C, y = (Math.floor(i / C) + .5) * TH / R; if (!cover.some(q => Math.abs(q[0] - x) < m * Math.max(1.05, f) * .99 && Math.abs(q[1] - y) < m * Math.max(1.05, f) * .99)) free.push([x, y, inner(d, x, y, 0) ? 900 : 0]); }
       if (free.length < one.length && f > .5) continue; const now_ = one.map(P => at(d, P.m[0], P.O, P.r));
       const pairs = now_.flatMap((a, i) => free.map((q, j) => [Math.hypot(q[0] - a[0], q[1] - a[1]) + q[2], i, j])).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]), I = new Set(), Q = new Set(); for (const [, i, j] of pairs) { if (I.has(i) || Q.has(j)) continue; I.add(i); Q.add(j); const P = one[i]; set(P, from(d, P.m[0], free[j][0], free[j][1], P.r)); } break;
     }
+    return moved;
+  }
+  // no two parts may cover each other. boxes: the room each piece takes up, its body and every knob, as rectangles in the picture (E = the cut)
+  function boxes(E, n) {
+    const [C, R] = SIZES[n], cw = W / C, ch = H / R, L = []; for (let k = 0; k < C * R; k++) { const x = k % C, y = Math.floor(k / C); L.push([[x * cw, y * ch, (x + 1) * cw, (y + 1) * ch].map(Math.round)]); }
+    for (const e in E) {
+      const p = E[e], [y, x] = e.slice(1).split('_').map(Number), a = e[0] === 'h' ? 1 : 0, line = a ? y * ch : x * cw, bow = f => { const o = []; for (let i = 0; i <= 10; i++) { const t = i / 10, u = 1 - t; o.push([0, 1].map(j => u * u * u * p[f][j] + 3 * u * u * t * p[f + 1][j] + 3 * u * t * t * p[f + 2][j] + t * t * t * p[f + 3][j])); } return o; };
+      const q = bow(3), X = q.map(z => z[0]), Y = q.map(z => z[1]), b = [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)], out = b[a] + b[a + 2] > 2 * line, k = y * C + x, up = k - (a ? C : 1); b[out ? a : a + 2] = line; L[out ? up : k].push(b.map(Math.round));   // the knob belongs to the piece it grows out of
+      const wave = [...bow(0), ...bow(6)].filter(z => (z[a] > line) !== out || z[1 - a] < b[1 - a] || z[1 - a] > b[3 - a]).map(z => z[a]); L[up][0][a + 2] = Math.ceil(Math.max(line, ...wave)); L[k][0][a] = Math.floor(Math.min(line, ...wave));   // and the edge is never quite straight
+    }
+    return L;
+  }
+  // parts that cover each other: the bigger one stays, of two equal ones the one that lay there first, and the other one slides to the closest free place. The same on both phones. busy(part): somebody holds that one
+  function settle(d, BX, seat, now, busy) {
+    const [TW, TH] = table(d), m = Math.max(...cell(d)), g = Math.round(m * .025), moved = {}, L = look(d).parts.filter(P => !(busy && busy(P))).sort((a, b) => b.m.length - a.m.length || a.t - b.t || a.m[0] - b.m[0]);
+    for (const P of L) { P.b = P.m.flatMap(k => BX[k].map(b => { const p = rot(b[0], b[1], P.r), q = rot(b[2], b[3], P.r); return [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])]; })); P.q = [0, 1, 2, 3].map(i => P.b.reduce((v, b) => i < 2 ? Math.min(v, b[i]) : Math.max(v, b[i]), i < 2 ? 1e9 : -1e9)); }
+    const meet = (a, b, x, y) => a[0] + x < b[2] + g && a[2] + x > b[0] - g && a[1] + y < b[3] + g && a[3] + y > b[1] - g, hits = (P, O, Q) => { const x = O[0] - Q.O[0], y = O[1] - Q.O[1]; return meet(P.q, Q.q, x, y) && P.b.some(a => meet(a, Q.q, x, y) && Q.b.some(b => meet(a, b, x, y))); };
+    function free(P, others) {   // a map of all the places P could move to; every place where it would touch something is crossed out
+      const s = Math.max(4, Math.round(m * .08)), i0 = Math.ceil((8 - P.q[0] - P.O[0]) / s), i1 = Math.floor((TW - 8 - P.q[2] - P.O[0]) / s), j0 = Math.ceil((8 - P.q[1] - P.O[1]) / s), j1 = Math.floor((TH - 8 - P.q[3] - P.O[1]) / s), w = i1 - i0 + 1, h = j1 - j0 + 1; if (w < 1 || h < 1) return null;
+      const no = new Uint8Array(w * h); for (const Q of others) { const X = Q.O[0] - P.O[0], Y = Q.O[1] - P.O[1]; for (const b of Q.b) for (const a of P.b) { const ia = Math.max(i0, Math.floor((X + b[0] - a[2] - g) / s) + 1) - i0, ib = Math.min(i1, Math.ceil((X + b[2] - a[0] + g) / s) - 1) - i0, ja = Math.max(j0, Math.floor((Y + b[1] - a[3] - g) / s) + 1) - j0, jb = Math.min(j1, Math.ceil((Y + b[3] - a[1] + g) / s) - 1) - j0; if (ia <= ib) for (let j = ja; j <= jb; j++) no.fill(1, j * w + ia, j * w + ib + 1); } }
+      let O = null, bd = Infinity; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!no[j * w + i]) { const x = (i + i0) * s, y = (j + j0) * s, q = x * x + y * y; if (q < bd) { bd = q; O = [P.O[0] + x, P.O[1] + y]; } } if (!O) return null;
+      for (let q = s; q >= 1; q >>= 1) for (const a of [0, 1]) if (Math.abs(P.O[a] - O[a]) >= q) { const N = [...O]; N[a] += Math.sign(P.O[a] - O[a]) * q; if (!others.some(Q => hits(P, N, Q))) O = N; } return O;   // and as close as it gets
+    }
+    for (let i = 1; i < L.length; i++) { const P = L[i]; if (!L.slice(0, i).some(Q => hits(P, P.O, Q))) continue; const O = free(P, L.filter(Q => Q !== P)) || free(P, L.slice(0, i)); if (O) { P.O = O; d.p[P.m[0]] = moved[P.m[0]] = entry(d, O, Math.max(now, P.t + 1), seat, P.r); } }
     return moved;
   }
   const score = d => { const s = [0, 0]; for (const e in d.l) s[d.l[e] ? 1 : 0]++; return s; }, took = d => { let t = d.g; for (const k in d.p) t = Math.max(t, d.p[k][2]); return t - d.g; };
@@ -96,6 +121,6 @@ const BUO = (() => {
     add(r && E['h' + r + '_' + c], false, [x + cw, y]); add(c < C - 1 && E['v' + r + '_' + (c + 1)], false, [x + cw, y + ch]); add(r < R - 1 && E['h' + (r + 1) + '_' + c], true, [x, y + ch]); add(c && E['v' + r + '_' + c], true, [x, y]); return o;
   }
   function trace(P, o) { for (const g of o) if (g === o[0]) P.moveTo(...g[0]); else if (g.length === 1) P.lineTo(...g[0]); else P.bezierCurveTo(...g[0], ...g[1], ...g[2]); P.closePath(); return P; }
-  return { SIZES, W, H, table, rnd, num, fresh, copy, ok, total, cell, home, rot, mid, at, from, isEdge, ends, joints, merge, same, spread, look, parts, done, drop, turn, tidy, score, took, cuts, outline, trace };
+  return { SIZES, W, H, table, rnd, num, fresh, copy, ok, total, cell, home, rot, mid, at, from, isEdge, ends, joints, merge, same, spread, look, parts, done, drop, turn, tidy, boxes, settle, score, took, cuts, outline, trace };
 })();
 if (typeof module !== 'undefined') module.exports = BUO;
