@@ -18,12 +18,21 @@ const LOOK = (() => {
   // a sheet goes away when you tap beside it, press Escape or pull it down by its title
   function sheet(veil, away) {
     const s = veil.querySelector('.sheet'), g = s.querySelector('header') || s; let y0 = 0, t0 = 0, dy = 0, on = false;
+    let came = 0; new MutationObserver(() => { if (!veil.hidden) came = performance.now(); }).observe(veil, { attributeFilter: ['hidden'] }); veil.addEventListener('click', e => { if (e.detail && performance.now() - came < 350) { e.stopPropagation(); e.preventDefault(); } }, true);   // the second tap of a quick double tap must not hit something on the sheet that is just coming up
     veil.addEventListener('click', e => { if (e.target === veil) away(); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !veil.hidden) away(); });
     g.onpointerdown = e => { if (e.target.closest('button')) return; on = true; y0 = e.clientY; t0 = e.timeStamp; dy = 0; g.setPointerCapture(e.pointerId); s.classList.add('held'); };
     g.onpointermove = e => { if (!on) return; dy = e.clientY - y0; s.style.transform = `translateY(${dy > 0 ? dy : dy / 6}px)`; };
     g.onpointerup = g.onpointercancel = e => { if (!on) return; on = false; s.classList.remove('held'); s.offsetWidth; s.style.transform = ''; if (dy > 110 || (dy > 24 && dy / (e.timeStamp - t0) > .55)) away(); };
   }
+  // pictures that fill the screen, side by side: a swipe or a small picture glides to the next one, the picture moves slower than the words
+  function reel(box, strip, turned) {
+    const P = [...box.children]; let now = -1, wait = 0, touched = false; const S = P.map((p, i) => { const b = document.createElement('button'), m = new Image(); m.src = p.querySelector('img').src; m.alt = ''; b.append(m); b.onclick = () => { touched = true; glide(i); }; strip.append(b); return b; });
+    const glide = (i, jump) => box.scrollTo({ left: i * box.clientWidth, behavior: jump || calm.matches ? 'instant' : 'smooth' });
+    const move = () => { const w = box.clientWidth; if (!w) return; const x = box.scrollLeft; P.forEach((p, i) => { const d = Math.max(-1, Math.min(1, x / w - i)), t = p.querySelector('.txt').style; p.firstElementChild.style.transform = `translate3d(${d * w * .42}px,0,0)`; t.transform = `translate3d(${-d * 70}px,0,0)`; t.opacity = 1 - Math.min(1, Math.abs(d) * 1.7); }); const n = Math.max(0, Math.min(P.length - 1, Math.round(x / w))); if (n === now) return; now = n; S.forEach((b, i) => { b.classList.toggle('on', i === n); b.ariaCurrent = String(i === n); }); turned(n); };
+    box.addEventListener('scroll', () => { if (!wait) wait = requestAnimationFrame(() => { wait = 0; move(); }); }, { passive: true }); box.addEventListener('pointerdown', () => { touched = true; }, { passive: true }); addEventListener('resize', () => { glide(now, true); move(); });
+    return { P, S, move, get now() { return now; }, get touched() { return touched; }, glide(i, jump) { glide(i, jump); if (jump) move(); } };
+  }
   // a new number or word rolls in from below
   const roll = (e, t) => { t = String(t); if (e.textContent === t) return; const first = !e.textContent; e.textContent = t; if (!first && !calm.matches && e.animate) e.animate([{ transform: 'translateY(55%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.22,.8,.3,1)' }); };
-  return { draw, ico, sheet, roll, calm };
+  return { draw, ico, sheet, reel, roll, calm };
 })();

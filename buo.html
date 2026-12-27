@@ -6,72 +6,74 @@
 <title>Buo!</title>
 <meta name="description" content="Jigsaw puzzles for two, built together on two phones.">
 <meta name="robots" content="noindex">
-<meta name="isa-build" content="24">
+<meta name="isa-build" content="25">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Laro Natin">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#07111f">
+<meta name="theme-color" content="#05070d">
 <link rel="icon" href="logo192.png?2">
 <link rel="apple-touch-icon" href="logo180.png?2">
-<link rel="stylesheet" href="buo.css?5">
+<link rel="preload" href="art/look/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="look.css?3">
+<link rel="stylesheet" href="buo.css?7">
 </head>
-<body>
+<body data-mood="buo">
 
 <main id="gal">
-  <header>
-    <button id="roomB" aria-label="Back to our games">&#8249; Our games</button>
-    <h1>Buo!</h1>
-    <p class="lead">All the pieces are on the table. Put them together, and the picture comes to life.</p>
-    <p id="where"><i></i><span id="whereT"></span></p>
-  </header>
-  <div id="pics"></div>
-  <button id="soundB" class="quiet"></button>
-  <p id="ver"></p>
+  <div id="pics" class="reel"></div>
+  <header class="upper"><div><span id="where" class="chip wait"><i></i><span id="whereT"></span></span></div><div class="home"><button id="roomB" class="ic" aria-label="Back to our games"><svg data-i="back" width="24" height="24"></svg></button><h1>Buo!</h1></div></header>
+  <div class="dock"><button id="goB" class="btn main wide"></button><nav id="thumbs" class="strip" aria-label="Puzzles"></nav><button id="soundB" class="ic soft" aria-label="Sound"></button></div>
 </main>
 
 <section id="play" hidden>
   <header>
-    <button id="backB" aria-label="All puzzles">&#8249;</button>
-    <div id="ttl"><b id="name"></b><span id="cnt"></span></div>
-    <button id="loveB" aria-label="Send a reaction">&#10084;&#65039;</button>
+    <button id="backB" class="ic" aria-label="All puzzles"><svg data-i="back" width="24" height="24"></svg></button>
+    <div id="ttl"><b id="name"></b><span id="cnt"></span><i id="fill"></i></div>
+    <button id="loveB" class="ic" aria-label="Send a reaction"><svg data-i="heart" width="23" height="23"></svg></button>
   </header>
-  <div id="bar"><i id="fill"></i></div>
-  <div id="area"><canvas id="table"></canvas><div id="tag" class="tag" hidden></div><div id="board" hidden><img id="clean" alt=""><video id="live" muted loop playsinline webkit-playsinline preload="none"></video><div id="sweep"></div></div></div>
-  <div id="tools"><button id="boxB" aria-label="More pieces from the box" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M3.500 9.500h17v9.300a1.700 1.700 0 0 1-1.700 1.700H5.200a1.700 1.700 0 0 1-1.700-1.700Zm5.700 2.600v1.900h5.600v-1.900ZM5.600 3.500 1.800 7.900l1 .9L7 5.100Zm12.800 0L17 5.100l4.200 3.700 1-.9Z"/></svg><b id="boxN"></b></button><button id="edgeB" aria-pressed="false">Edges</button><button id="hintB">Picture</button><button id="tidyB">Spread out</button><button id="overB">Start over</button></div>
+  <div id="area"><canvas id="table"></canvas><div id="tag" hidden></div><div id="board" hidden><img id="clean" alt=""><video id="live" muted loop playsinline webkit-playsinline preload="none"></video><div id="sweep"></div></div></div>
+  <div id="tools">
+    <button id="boxB" aria-label="More pieces from the box" hidden><svg data-i="box" width="23" height="23"></svg><b id="boxN" class="badge"></b><span>Box</span></button>
+    <button id="edgeB" aria-pressed="false"><svg data-i="edge" width="23" height="23"></svg><span>Edges</span></button>
+    <button id="hintB"><svg data-i="picture" width="23" height="23"></svg><span>Picture</span></button>
+    <button id="tidyB"><svg data-i="tidy" width="23" height="23"></svg><span>Spread out</span></button>
+    <button id="overB"><svg data-i="again" width="23" height="23"></svg><span>Start over</span></button>
+  </div>
   <canvas id="air"></canvas>
   <div id="love" hidden></div>
 </section>
 
 <section id="end" hidden>
-  <button id="wake" hidden>Tap to bring it to life</button>
+  <button id="wake" class="btn main" hidden><svg data-i="play" width="20" height="20"></svg>Tap to bring it to life</button>
   <div id="card">
-    <h2 id="endT">Buo na!</h2>
+    <h2 id="endT" class="huge">Buo na!</h2>
     <p id="endS"></p>
-    <div><button class="big" id="nextB">More puzzles</button><button class="big alt" id="againB">Build it again</button></div>
-    <button class="quiet" id="hideB">Just watch it</button>
+    <button class="btn main wide" id="nextB">More puzzles</button>
+    <div class="pair"><button class="btn" id="againB">Build it again</button><button class="btn" id="hideB">Just watch it</button></div>
   </div>
 </section>
 
-<section id="size" class="sheet" hidden>
-  <div>
-    <h2 id="sizeT"></h2>
-    <p id="sizeP"></p>
-    <button class="big" data-n="0">12 pieces <small>quick</small></button>
-    <button class="big" data-n="1">30 pieces <small>easy</small></button>
-    <button class="big" data-n="2">63 pieces <small>just right</small></button>
-    <button class="big" data-n="3">108 pieces <small>take your time</small></button>
-    <button id="turnS" role="switch" aria-checked="false"><span><b>Harder mode</b><small>Pieces start turned. Tap one to turn it.</small></span><i></i></button>
-    <button class="quiet" id="sizeX">Not now</button>
+<section id="size" class="veil" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sizeP">
+    <header><div><small id="sizeT"></small><h2 id="sizeP"></h2></div><button id="sizeX" class="ic soft" aria-label="Not now"><svg data-i="close" width="22" height="22"></svg></button></header>
+    <div class="opts">
+      <button class="opt" data-n="0"><canvas></canvas><b>12 pieces</b><small>quick</small></button>
+      <button class="opt" data-n="1"><canvas></canvas><b>30 pieces</b><small>easy</small></button>
+      <button class="opt" data-n="2"><canvas></canvas><b>63 pieces</b><small>just right</small></button>
+      <button class="opt" data-n="3"><canvas></canvas><b>108 pieces</b><small>take your time</small></button>
+    </div>
+    <button id="turnS" class="row" role="switch" aria-checked="false"><svg data-i="turn" width="22" height="22"></svg><span>Harder mode<small>Pieces start turned. Tap one to turn it.</small></span><i class="sw"></i></button>
   </div>
 </section>
 
 <div id="peek" hidden><img id="peekI" alt=""><span>Tap to go back to the table</span></div>
-<p id="tip" hidden></p>
+<p id="tip" class="tip" role="status" hidden></p>
 <div id="fx"></div>
+<script src="look.js?3"></script>
 <script src="net.js?12"></script>
 <script src="bell.js?3"></script>
 <script src="buo_core.js?5"></script>
-<script src="buo.js?6"></script>
+<script src="buo.js?8"></script>
 </body>
 </html>
