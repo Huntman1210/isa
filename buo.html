@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Buo!</title>
+<meta name="description" content="Jigsaw puzzles for two, built together on two phones.">
+<meta name="robots" content="noindex">
+<meta name="isa-build" content="11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Laro Natin">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#07111f">
+<link rel="icon" href="logo192.png?2">
+<link rel="apple-touch-icon" href="logo180.png?2">
+<link rel="stylesheet" href="buo.css?1">
+</head>
+<body>
+
+<main id="gal">
+  <header>
+    <button id="roomB" aria-label="Back to our games">&#8249; Our games</button>
+    <h1>Buo!</h1>
+    <p class="lead">All the pieces are on the table. Put them together, and the picture comes to life.</p>
+    <p id="where"><i></i><span id="whereT"></span></p>
+  </header>
+  <div id="pics"></div>
+  <button id="soundB" class="quiet"></button>
+</main>
+
+<section id="play" hidden>
+  <header>
+    <button id="backB" aria-label="All puzzles">&#8249;</button>
+    <div id="ttl"><b id="name"></b><span id="cnt"></span></div>
+    <button id="loveB" aria-label="Send a reaction">&#10084;&#65039;</button>
+  </header>
+  <div id="bar"><i id="fill"></i></div>
+  <div id="area"><canvas id="table"></canvas><div id="tag" class="tag" hidden></div><div id="board" hidden><img id="clean" alt=""><video id="live" muted loop playsinline webkit-playsinline preload="none"></video><div id="sweep"></div></div></div>
+  <div id="tools"><button id="edgeB" aria-pressed="false">Edges</button><button id="hintB">Picture</button><button id="tidyB">Spread out</button><button id="overB">Start over</button></div>
+  <canvas id="air"></canvas>
+  <div id="love" hidden></div>
+</section>
+
+<section id="end" hidden>
+  <button id="wake" hidden>Tap to bring it to life</button>
+  <div id="card">
+    <h2 id="endT">Buo na!</h2>
+    <p id="endS"></p>
+    <div><button class="big" id="nextB">More puzzles</button><button class="big alt" id="againB">Build it again</button></div>
+    <button class="quiet" id="hideB">Just watch it</button>
+  </div>
+</section>
+
+<section id="size" class="sheet" hidden>
+  <div>
+    <h2 id="sizeT"></h2>
+    <p id="sizeP"></p>
+    <button class="big" data-n="0">12 pieces <small>quick</small></button>
+    <button class="big" data-n="1">30 pieces <small>easy</small></button>
+    <button class="big" data-n="2">63 pieces <small>just right</small></button>
+    <button class="big" data-n="3">108 pieces <small>take your time</small></button>
+    <button class="quiet" id="sizeX">Not now</button>
+  </div>
+</section>
+
+<div id="peek" hidden><img id="peekI" alt=""><span>Tap to go back to the table</span></div>
+<p id="tip" hidden></p>
+<div id="fx"></div>
+<script src="net.js?6"></script>
+<script src="buo_core.js?1"></script>
+<script src="buo.js?1"></script>
+</body>
+</html>

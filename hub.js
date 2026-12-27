@@ -1,7 +1,7 @@
 // hub.js  the game room. The link says who we are (#t=secret&a=name&b=name); this page sets that up once and then shows our games
 {
 const $ = id => document.getElementById(id), mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-const READY = { tahanan: false, akin: false, cards: true }, LABEL = { tahanan: 'Tahanan', akin: 'Akin!', cards: 'Isa!' };   // a game's tile opens once the game is online
+const READY = { buo: true, tahanan: false, akin: false, cards: true }, LABEL = { buo: 'Buo!', tahanan: 'Tahanan', akin: 'Akin!', cards: 'Isa!' };   // a game's tile opens once the game is online
 let secret = '', names = ['', ''], me = 0;
 
 function room() {
@@ -9,9 +9,9 @@ function room() {
   for (const a of document.querySelectorAll('.tile')) { const g = a.dataset.g; if (READY[g]) a.href = g + '.html' + location.hash; else { a.removeAttribute('href'); a.classList.add('soon'); a.setAttribute('aria-disabled', 'true'); } }
   for (const a of document.querySelectorAll('.tile.soon')) $('tiles').append(a);   /* the games we can play come first */
   lobby(secret, me, at => {   // where the other phone is right now
-    const g = ['tahanan', 'akin', 'cards'].find(k => at[k]); $('where').classList.toggle('on', !!g || !!at.hub); $('whereT').textContent = g ? `${you} is playing ${LABEL[g]}` : at.hub ? `${you} is here in the game room` : `${you} is away`;
+    const g = ['buo', 'tahanan', 'akin', 'cards'].find(k => at[k]); $('where').classList.toggle('on', !!g || !!at.hub); $('whereT').textContent = g ? `${you} is playing ${LABEL[g]}` : at.hub ? `${you} is here in the game room` : `${you} is away`;
     for (const a of document.querySelectorAll('.tile')) { const e = a.querySelector('em'); e.hidden = !at[a.dataset.g]; e.textContent = `${you} is here`; }
-  }, { cards: '', akin: 'akin', tahanan: 'tahanan' });
+  }, { cards: '', buo: 'buo', akin: 'akin', tahanan: 'tahanan' });
   window.hubTest = { me, names, READY };
 }
 function sit(seat) { me = seat; mem.set('isa.seat.' + secret, String(seat)); room(); }
