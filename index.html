@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Isa!</title>
+<meta name="description" content="Isa! A card game for two, played on two phones.">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Isa!">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#04131a">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css?2">
+</head>
+<body>
+
+<section id="make" class="full" hidden>
+  <h1>Isa!</h1>
+  <p class="lead">A card game for two, on two phones. "Isa" means one.</p>
+  <form id="makeform">
+    <label for="n0">Your name</label><input id="n0" maxlength="14" autocomplete="off" required>
+    <label for="n1">Who are you playing?</label><input id="n1" maxlength="14" autocomplete="off" required>
+    <button class="big">Set up our table</button>
+  </form>
+</section>
+
+<section id="who" class="full" hidden>
+  <h1>Isa!</h1>
+  <p class="lead">Who is holding this phone?</p>
+  <button class="big" id="p0"></button>
+  <button class="big alt" id="p1"></button>
+</section>
+
+<section id="table" hidden>
+  <div id="glow"></div>
+  <header>
+    <button id="menuB" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div id="them"><b id="themN"></b><span id="themS"></span></div>
+    <div id="score" aria-label="Wins"></div>
+  </header>
+  <div id="cards"></div>
+  <div id="colorTag"></div>
+  <div id="count"></div>
+  <p id="msg" aria-live="polite"></p>
+  <div id="bar">
+    <button id="loveB" aria-label="Send a reaction"><svg viewBox="0 0 24 24"><path d="M12 20.500S3.500 15.200 3.500 9.200A4.700 4.700 0 0 1 12 6.500a4.700 4.700 0 0 1 8.500 2.700c0 6-8.500 11.300-8.500 11.300z"/></svg></button>
+    <button id="passB" hidden>Keep it</button>
+    <button id="dareB" hidden>Challenge</button>
+    <button id="isaB" hidden>Isa!</button>
+  </div>
+  <div id="love" hidden></div>
+</section>
+
+<div id="pick" class="over" hidden><div class="sheet"><h2>Pick a color</h2><div id="swatches"></div><button class="quiet" id="pickNo">Go back</button></div></div>
+
+<div id="end" class="over" hidden><div class="sheet starry"><h2 id="endT"></h2><p id="endS"></p><button class="big" id="againB">Deal again</button></div></div>
+
+<div id="menu" class="over" hidden><div class="sheet">
+  <h2>Isa!</h2>
+  <ul>
+    <li>Match the color, the number or the sign. No match? Tap the deck and draw one.</li>
+    <li><b>Skip</b> and <b>turn around</b> give you another turn. <b>+2</b>: the other one draws two and misses a turn.</li>
+    <li><b>Wild</b>: you pick the color. <b>Wild +4</b>: they draw four too, but you may only play it with no card of the color on the table. Think it was a bluff? <b>Challenge</b>: right, they draw 4. Wrong, you draw 6.</li>
+    <li>One card left? Tap <b>Isa!</b> Forget it and get caught, and you draw two.</li>
+    <li>The winner gets the points still in the other hand. First to 500 wins the match.</li>
+  </ul>
+  <button class="row" id="stackB"><span>Answer a +2 or +4 with another one</span><i></i></button>
+  <button class="row" id="soundB"><span>Sound</span><i></i></button>
+  <button class="row" id="linkB"><span>Copy our link</span><em id="linkS"></em></button>
+  <button class="row" id="newB"><span>Start this game over</span><em id="newS"></em></button>
+  <button class="row" id="swapB"><span id="swapT"></span><em></em></button>
+  <button class="big" id="menuX">Back to the table</button>
+</div></div>
+
+<canvas id="fx"></canvas>
+<script src="rules.js?1"></script>
+<script src="net.js?2"></script>
+<script src="app.js?3"></script>
+</body>
+</html>
