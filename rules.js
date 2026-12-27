@@ -1,5 +1,5 @@
-// rules.js  the rules of Isa!, nothing else. Cards are numbers 0..107, players are 0 and 1.
-const COLORS = ['r', 'y', 'g', 'b'];
+// rules.js  the rules of Isa!, nothing else. Players are 0 and 1. Cards are numbers: 0..107 the classic deck, 200..367 the No Mercy deck (S.awa, "walang awa").
+const COLORS = ['r', 'y', 'g', 'b'], AWA = 200, LIMIT = 25;
 const CARDS = [];
 for (const c of COLORS) {
   CARDS.push({ c, v: '0' });
@@ -7,80 +7,105 @@ for (const c of COLORS) {
   for (const v of ['skip', 'rev', '+2']) CARDS.push({ c, v }, { c, v });
 }
 for (const v of ['wild', '+4']) for (let i = 0; i < 4; i++) CARDS.push({ c: 'w', v });
+{ // No Mercy, 168 cards. d = how much a draw card is worth when you stack
+  let n = AWA; const add = (m, c, v, d) => { for (let i = 0; i < m; i++) CARDS[n++] = { c, v, awa: true, d }; };
+  for (const c of COLORS) { for (let i = 0; i <= 9; i++) add(2, c, String(i)); add(3, c, 'skip'); add(3, c, 'rev'); add(3, c, 'all'); add(3, c, '+2', 2); add(2, c, 'every'); add(2, c, '+4', 4); }
+  add(8, 'w', 'r4', 4); add(4, 'w', '+6', 6); add(4, 'w', '+10', 10); add(8, 'w', 'roul');
+}
+const DECK = [[...Array(108).keys()], [...Array(168).keys()].map(i => i + AWA)];
 
-const other = p => 1 - p;
+const other = p => 1 - p, number = v => /^\d$/.test(v);
 const copy = S => JSON.parse(JSON.stringify(S));
-const GOAL = 500, worth = k => { const v = CARDS[k].v; return /\d/.test(v[0]) ? +v : CARDS[k].c === 'w' ? 50 : 20; };   // points to win, and what a card counts
+const goal = S => S.awa ? 1000 : 500, worth = k => { const c = CARDS[k]; return number(c.v) ? +c.v : c.c === 'w' ? 50 : 20; };   // points to win a match, and what a card left in the hand counts
 const topCard = S => S.pile[S.pile.length - 1];
 function shuffle(a) {
   const r = crypto.getRandomValues(new Uint32Array(a.length));
   for (let i = a.length - 1; i > 0; i--) { const j = r[i] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
-function deal(old, first, stack) {
-  const deck = shuffle([...CARDS.keys()]), hands = [[], []];
-  for (let i = 0; i < 7; i++) { hands[0].push(deck.pop()); hands[1].push(deck.pop()); }
-  const t = deck.splice(deck.findIndex(k => /^\d$/.test(CARDS[k].v)), 1)[0];
-  return { v: (old ? old.v : 0) + 1, g: (old ? old.g : 0) + 1, n: 0, deck, pile: [t], hands, turn: first, color: CARDS[t].c, pend: 0, drew: -1, said: [false, false], risk: -1, win: -1, score: old && !(old.champ >= 0) ? old.score : [0, 0], won: old ? old.won : [0, 0], champ: -1, gain: 0, bluff: false, stack, ev: { k: 'deal', p: first } };
+// set = { awa, stack, call }; another mode starts a new match
+function deal(old, first, set = {}, deck) {
+  const o = { awa: false, stack: false, call: false, ...(old ? { awa: old.awa, stack: old.stack, call: old.call } : {}), ...set }, on = old && old.awa === o.awa && old.champ < 0; deck = deck || shuffle([...DECK[+o.awa]]);
+  const hands = [[], []], pile = []; for (let i = 0; i < 7; i++) { hands[first].push(deck.pop()); hands[other(first)].push(deck.pop()); }
+  const S = { v: (old ? old.v : 0) + 1, g: (old ? old.g : 0) + 1, n: 0, deck, pile, hands, turn: first, color: '', pend: 0, drew: -1, ask: -1, why: '', said: [false, false], risk: [false, false], win: -1, out: -1, score: on ? old.score : [0, 0], won: old ? old.won : [0, 0], champ: -1, gain: 0, bluff: false, ...o, ev: { k: 'deal', p: first } };
+  if (o.awa) { do pile.push(deck.pop()); while (!number(CARDS[topCard(S)].v)); S.color = CARDS[topCard(S)].c; return S; }   // No Mercy: an action card is ignored, the next one is turned over
+  let i = deck.length - 1; while (CARDS[deck[i]].v === '+4') i--; const t = deck.splice(i, 1)[0], v = CARDS[t].v; pile.push(t); S.color = CARDS[t].c;   // classic: a wild +4 goes back, every other action card counts at once
+  if (!number(v)) S.ev.start = v;
+  if (v === '+2') { S.ev.took = give(S, first, 2).length; S.turn = other(first); }
+  if (v === 'skip' || v === 'rev') S.turn = other(first);
+  if (v === 'wild') { S.color = ''; S.ask = first; S.why = 'start'; }
+  return S;
 }
-function give(S, p, n) {
+function give(S, p, n) {   // n cards from the deck; at 25 a No Mercy player is out and takes no more
   const got = [];
-  for (let i = 0; i < n; i++) {
+  for (let i = 0; i < n && !(S.awa && S.hands[p].length >= LIMIT); i++) {
     if (!S.deck.length) { const t = S.pile.pop(); S.deck = shuffle(S.pile); S.pile = [t]; }
     if (!S.deck.length) break;
     const k = S.deck.pop(); S.hands[p].push(k); got.push(k);
   }
-  if (S.hands[p].length > 1) { S.said[p] = false; if (S.risk === p) S.risk = -1; }
+  if (S.hands[p].length > 1) S.said[p] = S.risk[p] = false;
   return got;
 }
+function finish(S, p, out) {   // p wins the round, by going out or because the other one reached 25 cards
+  const q = other(p); S.win = p; S.out = out ? q : -1; S.pend = 0; S.ask = -1; S.drew = -1; S.risk = [false, false];
+  S.gain = out ? 250 : S.hands[q].reduce((n, x) => n + worth(x), 0); S.score = [...S.score]; S.score[p] += S.gain; if (S.score[p] >= goal(S)) { S.champ = p; S.won = [...S.won]; S.won[p]++; } return S;
+}
+const mercy = S => { for (const p of [0, 1]) if (S.awa && S.win < 0 && S.hands[p].length >= LIMIT) finish(S, other(p), true); return S; };
 function can(S, p, k) {
-  if (S.win >= 0 || S.turn !== p || !S.hands[p].includes(k)) return false;
+  if (S.win >= 0 || S.turn !== p || S.ask >= 0 || !S.hands[p].includes(k)) return false;
   const c = CARDS[k], t = CARDS[topCard(S)];
-  if (S.pend) return S.stack && (c.v === '+4' || (c.v === '+2' && t.v === '+2'));
+  if (S.pend) return S.awa ? c.d >= t.d : S.stack && (c.v === '+4' || (c.v === '+2' && t.v === '+2'));
   if (S.drew >= 0 && k !== S.drew) return false;
   return c.c === 'w' || c.c === S.color || c.v === t.v;
 }
+const some = (S, p) => S.hands[p].some(k => can(S, p, k));
+const next = S => { S = copy(S); S.v++; S.n++; S.drew = -1; S.risk = [false, false]; return S; };   // a move begins: from now on nobody can be caught for the last one
 function play(S, p, k, color, said) {
-  if (!can(S, p, k)) return null;
-  S = copy(S); S.v++; S.n++; S.drew = -1; if (S.risk === other(p)) S.risk = -1;
-  S.hands[p].splice(S.hands[p].indexOf(k), 1); S.pile.push(k);
-  const c = CARDS[k], q = other(p); if (c.v === '+4') S.bluff = S.hands[p].some(x => CARDS[x].c === S.color); S.color = c.c === 'w' ? color : c.c; S.ev = { k: 'play', p, c: k }; S.turn = q;
-  if (c.v === 'skip' || c.v === 'rev') S.turn = p;
-  if (c.v === '+2') S.pend += 2;
-  if (c.v === '+4') S.pend += 4;
-  if (!S.hands[p].length) {   // out! the other one still draws for a last +2 or +4, then the cards left over are counted
-    if (S.pend) give(S, q, S.pend); S.pend = 0; S.risk = -1; S.win = p; S.gain = S.hands[q].reduce((n, x) => n + worth(x), 0); S.score[p] += S.gain;
-    if (S.score[p] >= GOAL) { S.champ = p; S.won[p]++; } return S;
-  }
-  if (S.pend === 2 && !S.stack) { S.ev.took = give(S, q, S.pend).length; S.pend = 0; S.turn = p; }
-  if (S.hands[p].length === 1) { S.said[p] = !!said; S.risk = said ? -1 : p; } else { S.said[p] = false; if (S.risk === p) S.risk = -1; }
-  return S;
+  if (!can(S, p, k)) return null; const c = CARDS[k], q = other(p); if (c.c === 'w' && c.v !== 'roul' && S.hands[p].length > 1 && !COLORS.includes(color)) return null;
+  S = next(S); S.hands[p].splice(S.hands[p].indexOf(k), 1); S.pile.push(k); S.turn = q; S.ev = { k: 'play', p, c: k };
+  if (!S.awa && c.v === '+4') S.bluff = S.hands[p].some(x => CARDS[x].c === S.color);
+  if (c.v !== 'roul') S.color = c.c === 'w' ? color || S.color : c.c;
+  if (['skip', 'rev', 'every'].includes(c.v)) S.turn = p;
+  if (c.v === '+2') S.pend += 2; if (c.v === '+4' || c.v === 'r4') S.pend += 4; if (c.v === '+6') S.pend += 6; if (c.v === '+10') S.pend += 10;
+  if (c.v === 'all') { const d = S.hands[p].filter(x => CARDS[x].c === c.c); S.hands[p] = S.hands[p].filter(x => CARDS[x].c !== c.c); S.pile.splice(-1, 0, ...d); S.ev.drop = d.length; }
+  if (!S.hands[p].length) { if (S.pend && !S.awa) S.ev.took = give(S, q, S.pend).length; return finish(S, p, false); }   // out! In the classic game the other one still draws for a last +2 or +4 before the points are counted
+  if (c.v === 'r4') S.turn = p;   // turning around with two players skips the other one: the cards are for whoever played it
+  if (S.awa && (c.v === '7' || c.v === '0')) { S.hands.reverse(); S.ev.swap = true; S.said = [false, false]; }   // with two players, "swap with someone" and "everybody passes on" are the same
+  if (c.v === 'roul') { S.ask = q; S.why = 'roul'; }
+  if (S.pend && !some(S, S.turn) && !canDare(S, S.turn)) { const w = S.turn; S.ev.who = w; S.ev.took = give(S, w, S.pend).length; S.pend = 0; S.turn = other(w); }   // nothing to answer with: the cards are drawn and the turn is lost
+  for (const r of [p, q]) if (S.hands[r].length === 1 && (r === p || S.ev.swap)) { S.said[r] = r === p && !!said; S.risk[r] = !S.said[r]; } else if (S.hands[r].length > 1) S.said[r] = false;
+  return mercy(S);
 }
 function draw(S, p) {
-  if (S.win >= 0 || S.turn !== p || S.drew >= 0) return null;
-  S = copy(S); S.v++; S.n++; if (S.risk === other(p)) S.risk = -1;
-  if (S.pend) { const n = give(S, p, S.pend).length; S.pend = 0; S.turn = other(p); S.ev = { k: 'take', p, n }; return S; }
-  const k = give(S, p, 1)[0]; S.ev = { k: 'draw', p, n: k === undefined ? 0 : 1 };
-  if (k !== undefined && can(S, p, k)) S.drew = k; else S.turn = other(p);
-  return S;
+  if (S.win >= 0 || S.turn !== p || S.drew >= 0 || S.ask >= 0) return null; S = next(S);
+  if (S.pend) { const n = give(S, p, S.pend).length; S.pend = 0; S.turn = other(p); S.ev = { k: 'take', p, n }; return mercy(S); }
+  let n = 0, k; do { k = give(S, p, 1)[0]; if (k === undefined) break; n++; if (can(S, p, k)) S.drew = k; } while (S.awa && S.drew < 0 && S.hands[p].length < LIMIT);   // classic: one card. No Mercy: until one fits
+  S.ev = { k: 'draw', p, n }; if (S.drew < 0) S.turn = other(p);
+  return mercy(S);
 }
-function dare(S, p) {   // "you had a card of that color!" The one who bluffed draws 4, a wrong guess costs 6
-  if (!canDare(S, p)) return null; const q = other(p);
-  S = copy(S); S.v++; S.n++; S.pend = 0; if (S.risk === q) S.risk = -1;
+function choose(S, p, color) {   // the color after a first wild, or for the color roulette
+  if (S.win >= 0 || S.ask !== p || !COLORS.includes(color)) return null; const roul = S.why === 'roul'; S = next(S); S.color = color; S.ask = -1; S.why = ''; S.ev = { k: 'color', p, color };
+  if (roul) { const got = []; for (;;) { const k = give(S, p, 1)[0]; if (k === undefined) break; got.push(k); if (CARDS[k].c === color) break; } S.ev = { k: 'roul', p, color, cards: got }; S.turn = other(p); }
+  return mercy(S);
+}
+const canDare = (S, p) => !S.awa && S.win < 0 && S.turn === p && S.pend === 4 && CARDS[topCard(S)].v === '+4';
+function dare(S, p) {   // "you had a card of that color!" The one who bluffed draws 4, a wrong guess costs 6 and the turn
+  if (!canDare(S, p)) return null; const q = other(p); S = next(S); S.pend = 0;
   if (S.bluff) S.ev = { k: 'dare', p, right: true, n: give(S, q, 4).length }; else { S.ev = { k: 'dare', p, right: false, n: give(S, p, 6).length }; S.turn = q; }
   return S;
 }
-const canDare = (S, p) => S.win < 0 && S.turn === p && S.pend === 4 && CARDS[topCard(S)].v === '+4';
-function pass(S, p) {
-  if (S.win >= 0 || S.turn !== p || S.drew < 0) return null;
-  S = copy(S); S.v++; S.n++; S.drew = -1; S.turn = other(p); S.ev = { k: 'pass', p }; return S;
-}
+const canKeep = (S, p) => !S.awa && S.win < 0 && S.turn === p && S.drew >= 0;
+function pass(S, p) { if (!canKeep(S, p)) return null; S = next(S); S.turn = other(p); S.ev = { k: 'pass', p }; return S; }
 function sayIsa(S, p) {
   if (S.win >= 0 || S.hands[p].length !== 1 || S.said[p]) return null;
-  S = copy(S); S.v++; S.said[p] = true; if (S.risk === p) S.risk = -1; S.ev = { k: 'isa', p }; return S;
+  S = copy(S); S.v++; S.said[p] = true; S.risk[p] = false; S.ev = { k: 'isa', p }; return S;
 }
 function caught(S, p) {   // p forgot to say it
-  if (S.win >= 0 || S.risk !== p) return null;
-  S = copy(S); S.v++; S.risk = -1; give(S, p, 2); S.ev = { k: 'catch', p }; return S;
+  if (S.win >= 0 || !S.risk[p]) return null;
+  S = copy(S); S.v++; S.risk[p] = false; give(S, p, 2); S.ev = { k: 'catch', p }; return S;
 }
-if (typeof module !== 'undefined') module.exports = { COLORS, CARDS, other, copy, topCard, deal, give, can, play, draw, pass, sayIsa, caught, dare, canDare, worth, GOAL };
+function change(S, what, on) { S = copy(S); S.v++; S[what] = !!on; S.ev = { k: 'set', what, on: !!on }; return S; }   // stack, call
+function modern(S) {   // a table saved by the first version
+  if (S && !Array.isArray(S.risk)) { S.risk = [S.risk === 0, S.risk === 1]; S.awa = false; S.call = false; S.ask = -1; S.why = ''; S.out = -1; } return S;
+}
+if (typeof module !== 'undefined') module.exports = { COLORS, CARDS, DECK, AWA, LIMIT, other, copy, topCard, deal, give, can, some, play, draw, choose, pass, canKeep, sayIsa, caught, change, modern, dare, canDare, worth, goal, shuffle };

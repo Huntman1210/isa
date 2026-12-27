@@ -1,5 +1,6 @@
 // net.js  connects the two phones. Every message is locked with a key made from the secret in the link, then passed on by free public relays (MQTT). Three at once, so one can fail.
 const RELAYS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://public.cloud.shiftr.io:443/mqtt'];
+const VERSION = 2;   // raise it when old pages cannot understand the table any more: they reload by themselves
 const utf = new TextEncoder(), unutf = new TextDecoder();
 const hash = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', utf.encode(s)));
 
@@ -39,7 +40,8 @@ async function table(secret, seat, on) {
   const key = await crypto.subtle.importKey('raw', await hash('isa key ' + secret), 'AES-GCM', false, ['encrypt', 'decrypt']);
   const base = 'isa-card-game/' + [...await hash('isa topic ' + secret)].slice(0, 14).map(b => b.toString(16).padStart(2, '0')).join(''), tS = base + '/s', tE = base + '/e';
   const mem = 'isa.' + base.slice(-12) + '.' + seat; let S = null, echo = 0, again, lastHi = 0, peerAt = 0, peerOn = false, was = null; const ids = [];
-  try { S = JSON.parse(localStorage.getItem(mem)); } catch (e) {}
+  try { S = modern(JSON.parse(localStorage.getItem(mem))); } catch (e) {}
+  const outdated = m => { if (!(m.x > VERSION)) return false; let t = 0; try { t = +sessionStorage.getItem('isa.re') || 0; } catch (e) {} if (Date.now() - t > 60000) { try { sessionStorage.setItem('isa.re', Date.now()); } catch (e) {} location.reload(); } return true; };
   const seal = async o => { const iv = crypto.getRandomValues(new Uint8Array(12)), c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, utf.encode(JSON.stringify(o)))), r = new Uint8Array(12 + c.length); r.set(iv); r.set(c, 12); return r; };
   const open = async b => { try { return JSON.parse(unutf.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12)))); } catch (e) { return null; } };
   const newer = (a, b) => !b || a.v > b.v || (a.v === b.v && a.w < b.w);
@@ -47,23 +49,23 @@ async function table(secret, seat, on) {
   async function push() {   // send the table; repeat until it comes back from a relay
     if (!S) return; clearTimeout(again); const v = S.v, b = await seal(S); lines.forEach(l => l.send(tS, b, true)); again = setTimeout(() => { if (S.v === v && echo < v) push(); }, 2500);
   }
-  async function say(m) { m.i = Math.random().toString(36).slice(2, 10); m.s = seat; ids.push(m.i); const b = await seal(m); lines.forEach(l => l.send(tE, b, false)); }
+  async function say(m) { m.x = VERSION; m.i = Math.random().toString(36).slice(2, 10); m.s = seat; ids.push(m.i); const b = await seal(m); lines.forEach(l => l.send(tE, b, false)); }
   const hi = () => { lastHi = Date.now(); say({ t: 'hi', v: S ? S.v : 0, on: !document.hidden }); };
   const peer = () => { const h = peerOn && Date.now() - peerAt < 20000; if (h !== was) { was = h; on.peer(h); } };
   async function msg(topic, bytes) {
-    const m = await open(bytes); if (!m) return;
+    const m = await open(bytes); if (!m || outdated(m)) return;
     if (topic === tS) {
-      if (typeof m.v !== 'number' || !Array.isArray(m.hands)) return;
+      if (typeof m.v !== 'number' || !Array.isArray(m.hands)) return; modern(m);
       if (S && m.v === S.v && m.w === S.w) { echo = m.v; return; }
       if (newer(m, S)) { const b = S; S = m; echo = m.v; save(); on.state(S, b); } else if (Date.now() - lastPush > 700) { lastPush = Date.now(); push(); }
       return;
     }
     if (ids.includes(m.i)) return; ids.push(m.i); if (ids.length > 300) ids.splice(0, 150);
     if (m.s === seat) return; peerAt = Date.now(); peerOn = m.t !== 'hi' || m.on; peer();
-    if (m.t === 'hi') { if (S && m.v < S.v) push(); else if (m.v > (S ? S.v : 0) || Date.now() - lastHi > 1200) hi(); } else on.event(m);
+    on.old(!(m.x >= VERSION)); if (m.t === 'hi') { if (S && m.v < S.v) push(); else if (m.v > (S ? S.v : 0) || Date.now() - lastHi > 1200) hi(); } else on.event(m);
   }
   let lastPush = 0; const lines = RELAYS.map(u => relay(u, [tS, tE], msg, up => { on.line(lines.some(l => l.isUp())); if (up) { hi(); if (S && echo < S.v) push(); } }));
   setInterval(() => { peer(); if (!document.hidden && Date.now() - lastHi > 7000) hi(); }, 1500);
   document.addEventListener('visibilitychange', () => { hi(); if (!document.hidden) lines.forEach(l => l.wake()); }); addEventListener('online', () => lines.forEach(l => l.wake())); addEventListener('pagehide', () => say({ t: 'hi', v: S ? S.v : 0, on: false }));
-  return { get S() { return S; }, put(N) { N.w = seat; const b = S; S = N; save(); push(); on.state(S, b); }, say, lines };
+  return { get S() { return S; }, put(N) { if (!N) return; N.w = seat; N.x = VERSION; const b = S; S = N; save(); push(); on.state(S, b); }, say, lines };
 }
