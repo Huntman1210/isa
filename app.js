@@ -15,12 +15,14 @@ function el(key, k) {
   e = document.createElement('div'); e.className = 'card back'; e.innerHTML = '<div class="in"><div class="f"></div><div class="k"></div></div>'; e.dataset.key = key; if (k >= 0) e.dataset.k = k;
   $('cards').append(e); els.set(key, e); e.fresh = true; return e;
 }
-const put = (e, x, y, s, r, z) => { e.style.transform = `translate3d(${x}px,${y}px,0) rotate(${r}deg) scale(${s})`; e.style.zIndex = z; };
+const put = (e, x, y, s, r, z) => { e.style.transform = `translate3d(${x}px,${y}px,0) rotate(${r}deg) scale(${s})`; e.style.zIndex = z; if (D3 && e.dataset.k) D3.put(+e.dataset.k, x, y, s, r, z, !e.classList.contains('back'), e.zone, e.late); };
+let D3 = null;   // table3d.js: the same cards as real 3D cards, drawn over the flat ones; without it the flat ones stay
 function show(e, k, up) { if (up && !e.up) { const f = e.querySelector('.f'); f.className = 'f ' + CARDS[k].c + (CARDS[k].awa ? ' n' : ''); f.innerHTML = face(k); e.up = true; e.setAttribute('role', 'button'); e.setAttribute('aria-label', said(k)); } e.classList.toggle('back', !up); }
 function size() {
   const W = innerWidth, H = innerHeight, cs = getComputedStyle(document.documentElement), st = parseFloat(cs.getPropertyValue('--stp')) || 0, sb = parseFloat(cs.getPropertyValue('--sbp')) || 0, w = Math.min(W * .32, H * .165, 170);
-  G = { W, H, st, sb, w, h: w * 1.5, mid0: st + 66 + w * .62 + Math.max(0, (H - st - sb - 66 - w * .62 - 84) * .30), deckX: W / 2 - w * .64, pileX: W / 2 + w * .64 }; $('table').style.setProperty('--w', w + 'px'); $('cards').style.setProperty('--w', w + 'px');
+  G = { W, H, st, sb, w, h: w * 1.5, mid0: st + 66 + w * .62 + Math.max(0, (H - st - sb - 66 - w * .62 - 84) * .30), deckX: W / 2 - w * .64, pileX: W / 2 + w * .64 }; $('table').style.setProperty('--w', w + 'px'); $('cards').style.setProperty('--w', w + 'px'); if (D3) D3.size(W, H, w);
 }
+let dealT, hot0 = false;   // was it already my turn: the cards that fit flash once when my turn begins
 function draw_(S, before) {
   const you = other(me), mine = S && S.turn === me && S.win < 0, want = [], { W, H, w, h } = G, deckHot = !S || (mine && S.ask < 0 && S.drew < 0 && (S.pend || !some(S, me)));
   $('table').classList.toggle('mine', !!mine); $('table').classList.toggle('awa', !!S && S.awa); if ($('modes').hidden === !S) { $('modes').hidden = !!S; if (!S) reel().move(); film(); }
@@ -28,23 +30,23 @@ function draw_(S, before) {
   const rows = Math.max(1, Math.ceil(n / room)), per = Math.ceil(n / rows), cw = w * s, ch = h * s, y0 = H - G.sb - 84 - ch / 2; G.handTop = y0 - (rows - 1) * ch * .5 - ch / 2;
   const free = G.handTop - (G.st + 66 + h * .40 + 6) - 94, ds = Math.max(.5, Math.min(1, free / h)), mid1 = Math.min(G.mid0, G.handTop - 94 - h * ds / 2), midY = mid1; G.midY = midY;   // deck and pile make room for a big hand
   for (let i = 0; i < 3; i++) { const e = el('d' + i, -1); put(e, (S ? G.deckX : W / 2) - i * 2.5, midY - i * 3, ds, 0, 10 + i); e.classList.toggle('pulse', i === 2 && !!deckHot); e.classList.add('tap'); want.push('d' + i); e.setAttribute('role', 'button'); e.setAttribute('aria-label', S ? 'Draw a card' : 'Deal the cards'); }
-  const deal = S && before !== undefined && (!before || before.g !== S.g); let step = 0, fresh = 0; const show_ = reveal && S && reveal.g === S.g ? reveal.cards : [];
-  const go = (k, x, y, s, r, z, up) => { const e = el('c' + k, k); want.push('c' + k); let late = 0; if (e.fresh) { e.fresh = false; if (before !== undefined) { late = Math.min(fresh++, 14); e.style.transition = 'none'; put(e, G.deckX - 5, midY - 6, ds, 0, 60); e.offsetWidth; e.style.transition = ''; } } const n_ = show_.indexOf(k); e.style.transitionDelay = deal ? (step++ * 40) + 'ms' : n_ >= 0 ? n_ * 330 + 'ms' : late ? late * 110 + 'ms' : '';
-    if (n_ >= 0) { const m = Math.min(7, show_.length), row = Math.floor(n_ / 7), j = n_ % 7, c = Math.min(m, show_.length - row * 7); show(e, k, true); put(e, W / 2 + (j - (c - 1) / 2) * Math.min(w * .56, (W - 40 - w * .6) / 6), midY - h * .06 + (row - (Math.ceil(show_.length / 7) - 1) / 2) * h * .42, .6, (j - (c - 1) / 2) * 2, 400 + n_); return e; }
-    show(e, k, up); put(e, x, y, s, r, z); return e; };
+  const deal = S && before !== undefined && (!before || before.g !== S.g); let step = 0, fresh = 0, lead = 0; if (D3) { D3.load(S && S.awa ? 'n' : 'c'); D3.deck(S ? G.deckX : W / 2, midY, ds, S ? S.deck.length : 108); if (deal) { D3.clear(); lead = D3.riffle(); $('table').classList.add('deal'); clearTimeout(dealT); dealT = setTimeout(() => $('table').classList.remove('deal'), lead + 1000); } } const show_ = reveal && S && reveal.g === S.g ? reveal.cards : [];
+  const go = (k, x, y, s, r, z, up, zone, nth = 0) => { const e = el('c' + k, k); want.push('c' + k); let late = 0; if (e.fresh) { e.fresh = false; if (before !== undefined) { late = Math.min(fresh++, 14); e.style.transition = 'none'; e.zone = 'deck'; e.late = 0; put(e, G.deckX - 5, midY - 6, ds, 0, 60); e.offsetWidth; e.style.transition = ''; } } const n_ = show_.indexOf(k); const wait = deal ? D3 ? lead + (zone === 'pile' ? 14.6 : 2 * nth + (zone === 'hand' ? 1 : 0)) * 58 : step++ * 40 : n_ >= 0 ? n_ * 330 : late * 110; e.late = wait; e.style.transitionDelay = wait ? wait + 'ms' : '';
+    if (n_ >= 0) { const m = Math.min(7, show_.length), row = Math.floor(n_ / 7), j = n_ % 7, c = Math.min(m, show_.length - row * 7); e.zone = 'show'; show(e, k, true); put(e, W / 2 + (j - (c - 1) / 2) * Math.min(w * .56, (W - 40 - w * .6) / 6), midY - h * .06 + (row - (Math.ceil(show_.length / 7) - 1) / 2) * h * .42, .6, (j - (c - 1) / 2) * 2, 400 + n_); return e; }
+    e.zone = zone; show(e, k, up); put(e, x, y, s, r, z); return e; };
   if (S) {
     if (deal) for (const [q, e] of els) if (q[0] === 'c') { e.remove(); els.delete(q); }
-    const P = S.pile.slice(-5); P.forEach((k, i) => { const e = go(k, G.pileX + ((k * 37) % 9 - 4), midY + ((k * 53) % 9 - 4), ds, (k * 71) % 23 - 11, 20 + i, true); e.classList.remove('no', 'tap'); });
-    const O = S.hands[you], os = .40, ow = w * os, ost = Math.min(ow * .62, (W * .84 - ow) / Math.max(1, O.length - 1)); O.forEach((k, i) => { const d = i - (O.length - 1) / 2, e = go(k, W / 2 + d * ost, G.st + 70 + h * os / 2 - (2 * d / O.length) ** 2 * 7, os, -d * Math.min(3, 26 / O.length), 5 + i * .001 + i, false); e.classList.remove('tap', 'no'); });
+    const P = S.pile.slice(-5); P.forEach((k, i) => { const e = go(k, G.pileX + ((k * 37) % 9 - 4), midY + ((k * 53) % 9 - 4), ds, (k * 71) % 23 - 11, 20 + i, true, 'pile'); e.classList.remove('no', 'tap'); if (D3) D3.mark(k, 0, 0); });
+    const O = S.hands[you], os = .40, ow = w * os, ost = Math.min(ow * .62, (W * .84 - ow) / Math.max(1, O.length - 1)); O.forEach((k, i) => { const d = i - (O.length - 1) / 2, e = go(k, W / 2 + d * ost, G.st + 70 + h * os / 2 - (2 * d / O.length) ** 2 * 7, os, -d * Math.min(3, 26 / O.length), 5 + i * .001 + i, false, 'opp', i); e.classList.remove('tap', 'no'); if (D3) D3.mark(k, 0, 0); });
     const M = [...S.hands[me]].sort((a, b) => rank(a) - rank(b));
-    M.forEach((k, i) => { const r = Math.floor(i / per), m = Math.min(per, n - r * per), j = i % per, d = j - (m - 1) / 2, st = Math.min(cw * .84, (W - 26 - cw) / Math.max(1, m - 1)), dx = d * st, ok = mine && can(S, me, k), e = go(k, W / 2 + dx, y0 - (rows - 1 - r) * ch * .5 + (dx / W) * (dx / W) * 60 - (ok ? ch * (rows > 1 ? .11 : .16) : 0), s, d * Math.min(3, 20 / m), 100 + r * 30 + j, true); e.classList.toggle('no', !!mine && !ok); e.classList.add('tap'); });
+    M.forEach((k, i) => { const r = Math.floor(i / per), m = Math.min(per, n - r * per), j = i % per, d = j - (m - 1) / 2, st = Math.min(cw * .84, (W - (D3 ? 40 : 26) - cw) / Math.max(1, m - 1)), dx = d * st, ok = mine && can(S, me, k), e = go(k, W / 2 + dx, y0 - (rows - 1 - r) * ch * .5 + (dx / W) * (dx / W) * 60 - (ok ? ch * (rows > 1 ? .11 : .16) : 0), s, d * Math.min(3, 20 / m), 100 + r * 30 + j, true, 'hand', i); e.classList.toggle('no', !!mine && !ok); e.classList.add('tap'); if (D3) D3.mark(k, mine && !ok ? 1 : 0, ok ? 1 : 0, ok && !hot0); }); hot0 = !!mine;
   }
-  for (const [q, e] of els) if (!want.includes(q)) { e.remove(); els.delete(q); }
+  for (const [q, e] of els) if (!want.includes(q)) { e.remove(); els.delete(q); if (D3 && q[0] === 'c') D3.drop(+q.slice(1)); }
   const tag = $('colorTag'), low = midY + h * ds / 2; tag.hidden = !S || !S.color; if (S && S.color) { tag.textContent = NAME[S.color]; tag.style.setProperty('--c', HEX[S.color]); tag.style.color = S.color === 'y' ? '#2e1c00' : ''; tag.style.left = G.pileX + 'px'; tag.style.top = low + 14 + 'px'; }
   const au = $('aura'); au.classList.toggle('on', !!S && !!S.color); if (S && S.color) { au.style.setProperty('--c', GLOW[S.color] + 'b0'); au.style.transform = `translate(${G.pileX}px,${midY}px) scale(${ds})`; }
   const c = $('count'); c.hidden = !S; if (S) { c.textContent = S.deck.length + ' left'; c.style.left = G.deckX + 'px'; c.style.top = low + 14 + 'px'; }
   for (const [id, p] of [['cntYou', you], ['cntMe', me]]) { const e = $(id), n = S ? S.hands[p].length : 0; e.hidden = !S || !S.awa; e.innerHTML = `<b>${n}</b> / ${LIMIT}`; e.className = 'cnt' + (n >= 21 ? ' hot now' : n >= 16 ? ' hot' : ''); } $('cntYou').style.top = Math.min(G.st + 62 + h * .40, midY - h * ds / 2 - 21) + 'px';   // on their fan, never on the deck below it
-  $('msg').style.top = Math.min((low + 44 + G.handTop) / 2, G.handTop - 34) + 'px'; words(S);
+  const mt = Math.min((low + 44 + G.handTop) / 2, G.handTop - 34); $('msg').style.top = mt - (D3 ? Math.min(ch * .07, Math.max(0, mt - low - 64)) : 0) + 'px'; words(S);
 }
 const list = n => n === 1 ? '1 card' : n + ' cards';
 function words(S) {
@@ -74,8 +76,9 @@ function isa(S) {   // the Isa! button. The moment someone is down to one card i
   const c = $('callB'), lock = !callOpen(S); c.setAttribute('aria-pressed', !!call); c.classList.toggle('lock', lock); c.setAttribute('aria-label', (call ? 'We are on a call' : 'We are not on a call') + (lock ? '. Locked for this round' : '')); $('callS').setAttribute('aria-pressed', !!call); $('callE').setAttribute('aria-pressed', !!call); $('callN').textContent = call ? 'You say Isa out loud' : 'The first tap on Isa! wins';
 }
 function tell(t, ms = 1900) { hint = t; clearTimeout(hintT); hintT = setTimeout(() => { hint = ''; if (T) words(T.S); }, ms); words(T.S); }
-function shout(t, side, color) { const e = document.createElement('div'); e.className = 'shout'; e.textContent = t; e.style.left = '50%'; e.style.top = (side === me ? G.handTop - 10 : side < 0 ? G.midY : G.st + 66 + G.h * .4) + 'px'; if (color) e.style.color = color; $('table').append(e); setTimeout(() => e.remove(), 1750); }
-function shake(k) { const e = els.get('c' + k); if (!e) return; e.classList.remove('shake'); e.offsetWidth; e.classList.add('shake'); setTimeout(() => e.classList.remove('shake'), 350); }
+const shout = (...a) => shoutNow(...a);
+function shoutNow(t, side, color) { const e = document.createElement('div'); e.className = 'shout'; e.textContent = t; e.style.left = '50%'; e.style.top = (side === me ? G.handTop - 10 : side < 0 ? G.midY : G.st + 66 + G.h * .4) + 'px'; if (color) e.style.color = color; $('table').append(e); setTimeout(() => e.remove(), 1750); }
+function shake(k) { const e = els.get('c' + k); if (!e) return; if (D3) D3.shake(k); e.classList.remove('shake'); e.offsetWidth; e.classList.add('shake'); setTimeout(() => e.classList.remove('shake'), 350); }
 
 // ---- taps
 function tapCard(k) {
@@ -86,7 +89,7 @@ function tapCard(k) {
   go(k, CARDS[k].c === 'w' ? S.color : undefined);
 }
 function pick(k) {   // k = the wild card I want to play, or -1 when the table asks me for a color
-  const S = T.S, r4 = k >= 0 && CARDS[k].v === 'r4'; asking = k; $('swatches').className = S.awa ? 'n' : ''; $('pick').hidden = false; $('pickNo').hidden = k < 0;
+  const S = T.S, r4 = k >= 0 && CARDS[k].v === 'r4'; asking = k; if (D3 && k >= 0) D3.hold(k, G.W / 2, G.midY - G.h * .1); $('swatches').className = S.awa ? 'n' : ''; $('pick').hidden = false; $('pickNo').hidden = k < 0;
   $('pickT').textContent = k < 0 && S.why === 'roul' ? 'Color roulette!' : 'Pick a color'; $('pickS').textContent = k < 0 ? (S.why === 'roul' ? 'You take cards from the deck until your color comes up.' : 'The first card is a wild, so you choose.') : r4 ? `With two players this one hits you: you take ${S.pend + 4}, unless you can stack a +4 or higher on it.` : ''; $('pickS').hidden = !$('pickS').textContent;
   [...$('swatches').children].forEach((b, i) => { const n = S.hands[me].filter(x => x !== k && CARDS[x].c === COLORS[i]).length; b.lastChild.textContent = n ? `you have ${n}` : 'you have none'; });
 }
@@ -98,7 +101,20 @@ function tapDeck() {
   if (some(S, me) && !canDare(S, me) && sureDraw !== S.v) { sureDraw = S.v; return tell(S.pend ? `You can stack. Tap again to take ${S.pend}` : 'You have a card that fits. Tap again to draw anyway', 2600); }
   T.put(draw(S, me));
 }
-$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c || !T) return; wake(); c.dataset.key[0] === 'd' ? tapDeck() : tapCard(+c.dataset.k); });
+$('cards').addEventListener('click', e => { const c = e.target.closest('.card'); if (!c || !T || e.timeStamp < noTap) return; wake(); c.dataset.key[0] === 'd' ? tapDeck() : tapCard(+c.dataset.k); });
+// ---- fingers on the 3D cards: a tap plays; sliding sideways looks through the hand; pulling a card up takes it along, and letting it go over the table (or a flick) throws it
+let grab = null, over = -1, noTap = 0; const mineAt = (x, y) => { const c = document.elementFromPoint(x, y), q = c && c.closest('#cards .card'), k = q && q.dataset.key[0] === 'c' ? +q.dataset.k : -1; return k >= 0 && T && T.S && T.S.win < 0 && T.S.hands[me].includes(k) ? k : -1; }, raise = k => { if (k === over) return; if (over >= 0) D3.press(over, false); over = k; if (k >= 0) D3.press(k, true); };
+$('cards').addEventListener('pointerdown', e => { if (!D3 || grab || e.button) return; const k = mineAt(e.clientX, e.clientY); if (k < 0) return; grab = { k, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, vx: 0, vy: 0 }; raise(k); });
+addEventListener('pointermove', e => {
+  if (!D3) return; const g = grab; if (!g) { if (e.pointerType === 'mouse') raise(mineAt(e.clientX, e.clientY)); return; } if (e.pointerId !== g.id) return;
+  const dt = Math.max(1, e.timeStamp - g.t), a = Math.min(1, dt / 45); g.vx += ((e.clientX - g.x) / dt * 1000 - g.vx) * a; g.vy += ((e.clientY - g.y) / dt * 1000 - g.vy) * a; g.x = e.clientX; g.y = e.clientY; g.t = e.timeStamp;
+  if (!g.up) { const dx = Math.abs(g.x - g.x0), dy = g.y0 - g.y; if (dy > 16 && dy > dx * .7) { g.up = true; raise(-1); } else if (dx > 14 || g.slid) { g.slid = true; const k = mineAt(g.x, g.y0); if (k >= 0 && k !== g.k) { g.k = k; g.x0 = g.x; raise(k); } } }
+  if (g.up) D3.hold(g.k, g.x, g.y - G.h * .42);
+});
+const letGo = e => {
+  const g = grab; if (!g || e.pointerId !== g.id) return; grab = null; raise(-1); const still = e.timeStamp - g.t > 90, no = e.type === 'pointercancel';
+  if (g.up) { noTap = e.timeStamp + 400; D3.let(g.k, still || no ? 0 : g.vx, still || no ? 0 : g.vy); if (!still && !no && Math.hypot(g.vx, g.vy) > 500) noise('toss'); if (!no && (g.y < G.handTop + 6 || (!still && g.vy < -520))) { wake(); tapCard(g.k); } } else if (g.slid) noTap = e.timeStamp + 400;
+}; addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo);
 $('passB').onclick = () => { const N = pass(T.S, me); if (N) T.put(N); };
 $('dareB').onclick = () => { const N = dare(T.S, me); if (N) T.put(N); };
 $('isaB').onclick = () => {
@@ -107,7 +123,7 @@ $('isaB').onclick = () => {
   if (m === 'catch') { catchAt = Date.now() + 4000; iCaught = S.g + '.' + S.v; if (!onCall(S)) shout('Isa!', me); if (S.turn === me) { const N = caught(S, you); if (N) T.put(N); } else T.say({ t: 'catch', g: S.g }); }
   isa(T.S);
 };
-const unpick = () => { if (asking >= 0) { $('pick').hidden = true; asking = -1; } }; LOOK.sheet($('pick'), unpick); $('pickNo').onclick = unpick;
+const unpick = () => { if (asking >= 0) { $('pick').hidden = true; if (D3) D3.let(asking, 0, 0); asking = -1; } }; LOOK.sheet($('pick'), unpick); $('pickNo').onclick = unpick;
 $('swatches').append(...COLORS.map(c => { const b = document.createElement('button'); b.innerHTML = NAME[c] + '<small></small>'; b.className = c; b.onclick = () => { $('pick').hidden = true; if (asking >= 0) go(asking, c); else if (T.S.ask === me) T.put(choose(T.S, me, c)); asking = -1; }; return b; }));
 $('love').append(...HEARTS.map(h => { const b = document.createElement('button'); b.textContent = h; b.onclick = () => { $('love').hidden = true; T.say({ t: 're', e: h }); fly(h, true); }; return b; }));
 $('loveB').onclick = $('loveT').onclick = () => { $('love').hidden = !$('love').hidden; wake(); }; addEventListener('click', e => { if ($('love').hidden || e.target.closest('#love, #loveB, #loveT')) return; $('love').hidden = true; if (!e.target.closest('#isaB')) { e.stopPropagation(); e.preventDefault(); } }, true);   // a tap beside the hearts only closes them; the Isa! button always counts
@@ -155,7 +171,7 @@ function onState(S, B) {
   if (!first && ev.k && (!B || B.v !== S.v)) {
     const again = S.turn === me ? 'Your turn' : `${names[you]}'s turn`;
     if (ev.k === 'play') {
-      const v = CARDS[ev.c].v; noise('place'); if (v === 'skip' || v === 'every') shout(v === 'skip' ? 'Skip!' : 'Skip everyone!', -1); if (v === 'rev') shout('Turn around!', -1); if (v[0] === '+' || v === 'r4') shout(v === 'r4' ? '+4' : v, -1); if (v === 'roul') shout('Roulette!', -1);
+      const v = CARDS[ev.c].v; if (!D3) noise('place'); const shout = (...a) => D3 ? setTimeout(() => shoutNow(...a), 330) : shoutNow(...a);   /* the word comes when the card hits the table */ if (v === 'skip' || v === 'every') shout(v === 'skip' ? 'Skip!' : 'Skip everyone!', -1); if (v === 'rev') shout('Turn around!', -1); if (v[0] === '+' || v === 'r4') shout(v === 'r4' ? '+4' : v, -1); if (v === 'roul') shout('Roulette!', -1);
       if (S.said[ev.p] && S.hands[ev.p].length === 1 && !S.call) setTimeout(() => shout('Isa!', ev.p), 420);
       if (v === 'all') { shout('Discard all!', -1); if (ev.drop) tellT(`${who(ev.p)} dropped ${ev.drop} more ${NAME[CARDS[ev.c].c].toLowerCase()}`, 2400); }
       if (ev.swap) { shout(v === '7' ? 'Swap!' : 'Pass on!', -1); noise('shuffle'); tellT('You two traded hands', 2400); }
@@ -170,11 +186,11 @@ function onState(S, B) {
     if (ev.k === 'pass' && ev.p !== me) tellT(`${names[you]} kept the card`, 1500);
     if (ev.k === 'isa' && ev.p !== me) { shout('Isa!', you); if (!S.call) tellT(`${names[you]} was first: safe`, 1800); }
     if (ev.k === 'catch') { slides(2); shout('Caught!', ev.p, '#ff7b88'); tellT(S.call ? (ev.p === me ? 'You forgot to say Isa: +2 for you' : `${names[you]} forgot to say Isa: +2`) : (ev.p === me ? `${names[you]} tapped Isa! first: +2 for you` : `You were first: ${names[you]} draws 2`), 2600); }
-    if (ev.k === 'deal') { noise('shuffle'); if (S.awa && (!B || !B.awa)) shout('Walang awa!', -1, '#ff4b3a'); const p = ev.p, d = other(p); if (ev.start) setTimeout(() => { if (T.S.v === S.v) tellT({ '+2': `First card is a +2: ${who(p)} take${p === me ? '' : 's'} 2 and miss${p === me ? '' : 'es'} a turn`, skip: `First card is a skip: ${who(d)} start${d === me ? '' : 's'}`, rev: `First card turns it around: ${who(d)} start${d === me ? '' : 's'}`, wild: `First card is a wild: ${who(p)} pick${p === me ? '' : 's'} the color` }[ev.start], 3600); }, 700); }
+    if (ev.k === 'deal') { noise('shuffle'); if (D3) { for (let i = 0; i < 5; i++) setTimeout(() => noise('slide', .55), 900 + i * 165); setTimeout(() => noise('fan', .8), 1780); } if (S.awa && (!B || !B.awa)) shout('Walang awa!', -1, '#ff4b3a'); const p = ev.p, d = other(p); if (ev.start) setTimeout(() => { if (T.S.v === S.v) tellT({ '+2': `First card is a +2: ${who(p)} take${p === me ? '' : 's'} 2 and miss${p === me ? '' : 'es'} a turn`, skip: `First card is a skip: ${who(d)} start${d === me ? '' : 's'}`, rev: `First card turns it around: ${who(d)} start${d === me ? '' : 's'}`, wild: `First card is a wild: ${who(p)} pick${p === me ? '' : 's'} the color` }[ev.start], 3600); }, 700); }
   }
   if (S.ask === me && S.win < 0) setTimeout(() => { if (T.S.v === S.v && T.S.ask === me && asking < 0) pick(-1); }, first ? 0 : 900);
   if (S.win >= 0 && ev.k === 'set' && B && B.win >= 0 && B.g === S.g) {} else if (S.win >= 0) {
-    const w = S.win === me; if (S.out >= 0 && !first) setTimeout(() => { if (T.S.v === S.v) { shout('Walang awa!', -1, '#ff4b3a'); } }, wait - 900); if (S.out >= 0) wait += 900; clearTimeout(endT);
+    const w = S.win === me; if (S.out >= 0 && !first) setTimeout(() => { if (T.S.v === S.v) { shout('Walang awa!', -1, '#ff4b3a'); } }, wait - 900); if (S.out >= 0) wait += 900; clearTimeout(endT); if (D3 && !first) setTimeout(() => { if (T.S.v === S.v) { D3.burst(); noise('fan'); } }, wait - 420);   /* all cards fly off the table, then the end screen */
     endT = setTimeout(() => {
       const Z = T.S; if (Z.win < 0) return; const big = Z.champ >= 0; $('endT').textContent = big ? (w ? 'You won the match!' : `${names[you]} won the match!`) : w ? 'You win!' : `${names[you]} wins!`; $('endT').classList.toggle('long', $('endT').textContent.length > 15);
       const line = (p, end) => `<b></b><s> </s><span class="prog" style="--p:${Math.min(1, Z.score[p] / goal(Z))}"><i></i></span><em>${Z.score[p]}</em><s>${end}</s>`, box = $('endS'), tip = (Z.out >= 0 ? `${who(Z.out)} hit ${LIMIT} cards. ` : '') + (Z.awa ? '' : `+${Z.gain} points. `);
@@ -206,15 +222,17 @@ let ac, bufs = {}, lock;
 async function wake() {
   try { if (!lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } } catch (e) {}
   if (ac) { if (ac.state !== 'running') ac.resume(); return; }
-  try { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); for (const n of ['place', 'slide', 'shuffle']) fetch('snd/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { bufs[n] = b; }).catch(() => {}); } catch (e) {}
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); for (const n of ['place1', 'place2', 'place3', 'slide1', 'slide2', 'slide3', 'slam1', 'slam2', 'fan', 'toss', 'shuffle']) fetch('snd/' + n + '.mp3?2').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { bufs[n] = b; }).catch(() => {}); } catch (e) {}
 }
-function noise(n) { if (!ac || !bufs[n] || mem.get('isa.sound') === '0' || document.hidden) return; const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = bufs[n]; s.playbackRate.value = .94 + Math.random() * .12; v.gain.value = n === 'shuffle' ? .5 : .7; s.connect(v).connect(ac.destination); s.start(); }
+const TAKES = { place: 3, slide: 3, slam: 2 }, lastTake = {};   // several takes of the same sound, never the same one twice in a row
+function noise(n, vol = 1) { if (TAKES[n]) { let i; do i = 1 + Math.floor(Math.random() * TAKES[n]); while (i === lastTake[n]); lastTake[n] = i; n += i; } if (!ac || !bufs[n] || mem.get('isa.sound') === '0' || document.hidden) return; const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = bufs[n]; s.playbackRate.value = .95 + Math.random() * .1; v.gain.value = vol; s.connect(v).connect(ac.destination); s.start(); }
+const buzz = ms => { try { if (navigator.vibrate && mem.get('isa.sound') !== '0') navigator.vibrate(ms); } catch (e) {} };
 
 // ---- start
 async function sit(seat) {
-  me = seat; mem.set('isa.seat.' + secret, String(seat)); $('who').hidden = $('make').hidden = true; $('table').hidden = false; $('themN').textContent = names[other(me)]; $('themN').classList.toggle('long', names[other(me)].length > 9); size();
+  me = seat; mem.set('isa.seat.' + secret, String(seat)); $('who').hidden = $('make').hidden = true; $('table').hidden = false; $('themN').textContent = names[other(me)]; $('themN').classList.toggle('long', names[other(me)].length > 9); if (!D3 && window.TABLE3D && !/[&#]flat=1/.test(location.hash)) D3 = TABLE3D($('table'), { hit: o => { noise(o.heavy ? 'slam' : 'place'); buzz(o.heavy ? 28 : 9); } }); size();
   T = await table(secret, me, { state: onState, event: onEvent, peer: h => { peerHere = h; status(); }, old: o => { if (o !== peerOld) { peerOld = o; status(); } }, stale: () => { stale = true; status(); }, line: u => { if (u !== lineUp) { lineUp = u; lineAt = Date.now(); } status(); } });
-  if (T.S) onState(T.S); else { draw_(null); first = false; } setTimeout(() => { for (const n of ['cards/win.webp', 'cards/lose.webp', 'cards/winA.webp', 'cards/loseA.webp', 'cards/matN.webp', 'nr.jpg', 'ny.jpg', 'ng.jpg', 'nb.jpg', 'nw.jpg', 'nk.jpg']) new Image().src = 'art/' + n; }, 3000); status(); window.isaTest = { T, play, draw, pass, can, some, dare, canDare, canKeep, choose, deal, caught, sayIsa, callOpen, CARDS, COLORS, me };
+  if (T.S) onState(T.S); else { draw_(null); first = false; } setTimeout(() => { for (const n of ['cards/win.webp', 'cards/lose.webp', 'cards/winA.webp', 'cards/loseA.webp', 'cards/matN.webp', 'nr.jpg', 'ny.jpg', 'ng.jpg', 'nb.jpg', 'nw.jpg', 'nk.jpg']) new Image().src = 'art/' + n; }, 3000); status(); window.isaTest = { T, D3, play, draw, pass, can, some, dare, canDare, canKeep, choose, deal, caught, sayIsa, callOpen, CARDS, COLORS, me };
 }
 function start() {
   const css = document.createElement('style'); css.textContent = ':root{--stp:0px;--sbp:0px}'; document.head.append(css); const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; document.body.append(probe); const safe = () => { const c = getComputedStyle(probe); css.textContent = `:root{--stp:${c.paddingTop};--sbp:${c.paddingBottom}}`; }; safe();
