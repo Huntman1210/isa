@@ -37,5 +37,8 @@ const LOOK = (() => {
   // weak internet: a picture that did not come through is asked for again by itself, a little later every time
   const again = i => { if (i.tagName !== 'IMG' || (i.again = (i.again || 0) + 1) > 6) return; const s = i.src; setTimeout(() => { if (i.src !== s) return; i.removeAttribute('src'); i.src = s; }, 700 * i.again); };
   addEventListener('error', e => again(e.target), true); for (const i of document.images) if (i.getAttribute('src') && i.complete && !i.naturalWidth) again(i);   // a picture can fail before this file is here
+  // tablets and computers (wide.css): the same picture once more, large and out of focus, behind the sharp one, so that no side of the screen stays empty; it follows when the sharp one changes
+  const wide = matchMedia('(min-width: 700px) and (min-height: 600px)'), far = () => { if (wide.matches) for (const i of document.querySelectorAll('.tile > .pic > img, .poster > .art > img, .page > img, #end > img')) { if (i.twin || i.classList.contains('far')) continue; const c = i.twin = new Image(), same = () => { if (i.getAttribute('src')) c.src = i.src; }; c.className = 'far'; c.alt = ''; same(); new MutationObserver(same).observe(i, { attributes: true, attributeFilter: ['src'] }); i.after(c); } };
+  wide.addEventListener('change', far); addEventListener('DOMContentLoaded', far);
   return { draw, ico, sheet, reel, roll, calm };
 })();

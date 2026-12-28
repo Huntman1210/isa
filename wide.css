@@ -1,0 +1,41 @@
+/* wide.css  tablets and computers: the whole screen is used. Upright the picture stands above the title; sideways it stands on the left, the title and the buttons on the right. Behind it stands the same picture, large and out of focus (look.js puts it there), so no side stays empty. Phones never see any of this */
+.far { display: none !important; }
+@media (min-width: 700px) and (min-height: 600px) {
+  :root { --xw: min(100%, 62dvh); --xmid: 50%; --xedge2: max(var(--side), calc(50% - 330px)); --xlift: 0px; }
+  #room, #modes, #gal { max-width: none; }
+  :is(.tile > .pic, .poster > .art, #modes .art) > .far, .page > .far, #end > .far { display: block !important; position: absolute; z-index: -1; inset: -7%; width: 114%; height: 114%; max-width: none; object-fit: cover; object-position: 50% 26%; aspect-ratio: auto; translate: none; animation: none; opacity: 1; filter: blur(30px) brightness(.66) saturate(1.2); }
+  :is(.tile > .pic, .poster > .art, #modes .art) > :is(img, video):not(.far), #end > img:not(.far, .bg) { left: calc(var(--xmid) - var(--xw) / 2); right: auto; width: var(--xw); max-width: none; margin: 0; -webkit-mask: linear-gradient(90deg, #0000, #000 12%, #000 88%, #0000); mask: linear-gradient(90deg, #0000, #000 12%, #000 88%, #0000); }
+  .tile > .txt, .poster > .txt, #room > #bar, .dock { left: var(--xedge2); right: var(--xedge2); }
+  .txt h2, .txt .huge, #modes .huge { font-size: 80px; } .txt p, .txt .line, #modes .txt p { font-size: 21px; max-width: 30ch; }
+  #end::before { max-width: none; }
+}
+@media (min-width: 700px) and (min-height: 600px) and (orientation: portrait) {
+  /* the paintings of the puzzles are wide enough for the whole screen, also while they wander */
+  #gal .poster.pic > .art > .far { display: none !important; } #gal .poster.pic > .art > :is(img, video):not(.far) { left: 50%; width: max(calc(100% + 84px), 76.5dvh); -webkit-mask: none; mask: none; }
+}
+@media (min-width: 700px) and (min-height: 600px) and (orientation: landscape) {
+  :root { --xw: min(56%, 82dvh); --xmid: 29%; --xcut: 58%; --xlift: max(0px, calc((100dvh - 640px) * .34)); }
+  .tile > .txt, .poster > .txt, #room > #bar, .dock { left: calc(var(--xcut) + 6px); right: max(var(--side), calc(100% - var(--xcut) - 500px)); }
+  #room > #bar, .dock { margin-bottom: var(--xlift); } .tile > .txt, .poster > .txt { margin-bottom: var(--xlift); }
+  .txt h2, .txt .huge, #modes .huge { font-size: 72px; }
+  :is(.tile > .pic, .poster > .art, #modes .art) > :is(img, video):not(.far) { object-position: 50% 10%; }
+  .tile::after, .poster::after, #modes .poster::after, #end::before { background: linear-gradient(90deg, #05070d00 30%, #05070da6 58%, #05070dd9), linear-gradient(#05070da8, #05070d00 16%, #05070d00 80%, #05070d80); } #modes .txt::before { display: none; }
+  /* a painting is shown whole */
+  #gal .poster.pic > .art > :is(img, video):not(.far) { --xw: min(56%, 76.5dvh); left: calc(var(--xmid) - var(--xw) / 2); translate: none; animation: none; object-position: 50% 50%; }
+  #endBox { max-width: 470px; margin: 0 0 0 calc(var(--xcut) + 6px); padding-left: 0; } #endT::before { display: none; }
+}
+
+/* the race: the start and the end */
+@media (min-width: 700px) and (min-height: 600px) {
+  .page > .bg { -webkit-mask: linear-gradient(90deg, #0000, #000 9%, #000 91%, #0000); mask: linear-gradient(90deg, #0000, #000 9%, #000 91%, #0000); }
+  .page > .far { inset: -4% -17%; width: 134%; height: 108%; object-position: 50% 0; filter: blur(26px) brightness(.9); }   /* only the cloth: the board starts further down in the picture */
+  .panel.low { left: max(10px, calc(50% - 320px)); right: max(10px, calc(50% - 320px)); }
+}
+@media (min-width: 700px) and (min-height: 600px) and (orientation: portrait) {
+  #start > .bg { object-position: 50% 42%; -webkit-mask: none; mask: none; } #who > .bg { object-position: 50% 42%; } .title { font-size: 84px; top: calc(var(--st) + 28px); }
+  .karera #end > .bg, .page#end > .bg { left: calc(50% - 27dvh); right: auto; width: 54dvh; }
+}
+@media (min-width: 700px) and (min-height: 600px) and (orientation: landscape) {
+  .page > .bg { left: 0; right: auto; width: 60%; object-position: 50% 35%; -webkit-mask: linear-gradient(90deg, #000 78%, #0000); mask: linear-gradient(90deg, #000 78%, #0000); } #end.page > .bg { object-position: 50% 0; }
+  .page > .panel.low { left: auto; right: 14px; width: min(40%, 480px); bottom: calc(var(--sb) * .55 + 14px + var(--xlift)); } .title { left: 58%; right: 0; top: calc(var(--st) + 104px); font-size: 84px; }
+}

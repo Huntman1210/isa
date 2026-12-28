@@ -6,7 +6,7 @@
 <title>Karera!</title>
 <meta name="description" content="A race game for two, played on two phones: roll, race your four home, bump each other back">
 <meta name="robots" content="noindex">
-<meta name="isa-build" content="49">
+<meta name="isa-build" content="50">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Laro Natin">
@@ -19,6 +19,7 @@
 <script>{ let gone; addEventListener('error', e => { const t = e.target, n = +(sessionStorage.again || 0); if (!gone && n < 6 && t && !(t.dataset && t.dataset.part) && (t.tagName === 'SCRIPT' || t.rel === 'stylesheet')) { gone = 1; sessionStorage.again = n + 1; setTimeout(() => location.reload(), 500 + 900 * n); } }, true); addEventListener('load', () => setTimeout(() => gone || sessionStorage.removeItem('again'), 4000)); }   // weak internet: when a file of the page did not arrive, the page asks again by itself (the game's own parts are asked for again one by one in kr_app.js)</script>
 <link rel="stylesheet" href="look.css?5">
 <link rel="stylesheet" href="kr_ui.css?3">
+<link rel="stylesheet" href="wide.css?2">
 <script>getComputedStyle(document.documentElement).opacity;   // the glide between two pages needs the styles before the first picture</script>
 </head>
 <body data-mood="karera">
@@ -85,7 +86,7 @@
 <div id="turnit">Turn your phone upright</div>
 <div id="cover"><h1 class="title">Karera!</h1><i class="bar"><u></u></i><button id="retryB" class="b">No connection. Try again</button></div>
 
-<script src="look.js?6"></script>
+<script src="look.js?7"></script>
 <script src="net.js?15"></script>
 <script src="bell.js?3"></script>
 <script src="kr_ui.js?6"></script>
