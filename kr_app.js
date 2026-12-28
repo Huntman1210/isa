@@ -21,8 +21,8 @@ async function sit(i) {
   me = i * 2; you = pair[1 - i]; mem.set('isa.seat.' + secret, String(i)); document.body.classList.toggle('seat1', i === 1); window.bell && bell.start(); let k = .1; const step = x => U.load(k = Math.max(k, x)); step(.15);
   const must = [part('kr_rules.js', 6), part('kr_table.js', 6)], rest = [part('kr_bot.js', 4), part('kr_stage.js'), part('kr_pieces.js'), part('kr_sound.js', 2)]; if ((await Promise.all(must)).includes(false)) { if (tries()) location.reload(); else $('cover').classList.add('lost'); return; }
   $('game').hidden = false; await Promise.all(rest); step(.45); await board(); step(.85); READY = true;
-  await KRT.open({ secret, me: i, names: pair, onTable, onPeer(h) { here = h; far(); idle(); lobby(); }, onLine() {}, onEvent() {}, onStale() { U.note('Getting the newest version of the game', 8000); }, onReady: lobby });
-  if (O.mode === 1 && !(KRT.S && KRT.S.win < 0)) KRT.solo(true); if (KRT.S && !V) onTable(KRT.S, null); if (!V) lobby(); step(1); newest(); sessionStorage.removeItem('kr.again');
+  await KRT.open({ secret, me: i, names: pair, onTable, onPeer(h) { here = h; if (h) KRT.say({ t: 'build', n: BUILD }); far(); idle(); lobby(); }, onLine() {}, onEvent(m) { if (m.t === 'build') { wants(+m.n || 0); if (want && +m.n >= want) urgent = true; renew(); } }, onStale() { urgent = true; newest(true); }, onReady: lobby });
+  if (O.mode === 1 && !(KRT.S && KRT.S.win < 0)) KRT.solo(true); if (KRT.S && !V) onTable(KRT.S, null); if (!V) lobby(); step(1); backAt = Date.now(); newest(); sessionStorage.removeItem('kr.again');
 }
 const far = () => U.live(alone() ? null : here), pads = () => { const c = getComputedStyle($('top')), d = getComputedStyle($('dock')); return { top: parseFloat(c.top) + 66, bottom: parseFloat(d.bottom) + $('dock').offsetHeight + 46, left: 0, right: 0 }; };
 const fit = () => { const r = $('dieB').getBoundingClientRect(); if (window.KRS) KRS.dieAt = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; stage && stage.size(innerWidth, innerHeight, pads()); const a = stage && stage.screen('y' + (me + 1) % 4 + '_0'); $('bots').style.top = pads().top + 'px'; };
@@ -57,7 +57,7 @@ const jump = S => { line = []; off++; running = 0; call('skip'); set(S); }, hurr
 async function run() {
   const my = ++off; running = my; clear(); clearTimeout(auto); quick = false; call('fast', false);
   while (line.length && my === off) { const S = line.shift(); if (S.ev.k === 'new') { fresh(S); await rest(500); if (my !== off) return; continue; } try { await show(S, my); } catch (e) { console.error(e); } if (my !== off) return; V = S; bars(S); }
-  if (my !== off) return; running = 0; quick = false; call('fast', false); set(V, true);
+  if (my !== off) return; running = 0; quick = false; call('fast', false); if (V.ev.s.some(e => e.t === 'turn') && renew(true)) return; set(V, true);
 }
 // everything at once, without movement: after a reload, after being away, and as a check after every move
 function set(S, kept) {
@@ -122,7 +122,7 @@ const opts = () => ({ pieces: O.len ? 4 : 2, easy: O.easy, computers: O.bots, ke
 function begin2() { again = false; if (alone() !== (O.mode === 1)) { V = null; KRT.solo(O.mode === 1); if (V && V.win < 0) return; again = false; } if (!KRT.start(opts())) { again = !!V; lobby(); } }
 function finish(S, moved) {
   if (again) return; U.roll(false); clear(); U.cap(''); if (window.KRA) KRA.music(false); if (moved) { snd(S.win === me ? 'win' : 'lose'); U.banner(S.win === me ? 'You win!' : `${NAME(S.win)} wins!`); }
-  const loser = S.win === me ? opp() : me; setTimeout(() => { if (V !== S || again) return; U.end({ win: S.win, me, names: names(), seats: S.seats, why: S.why === 'left' ? `${loser === me ? 'You' : NAME(loser)} left the race` : `${S.win === me ? 'You brought' : NAME(S.win) + ' brought'} all ${S.pieces === 2 ? 'two' : 'four'} pieces home ${S.keep ? 'before ' + (loser === me ? 'you' : NAME(loser)) : 'first'}`.replace('all two', 'both'), st: S.st.map(s => ({ rolls: s.n, bumps: s.bump, bumped: s.lost, run: s.run })), again() { snd('tap'); KRT.start({ pieces: S.pieces, easy: S.easy, keep: S.keep, computers: S.seats.length > 2 }); }, other() { snd('tap'); O.mode = alone() ? 1 : 0; again = true; lobby(); }, room }); }, moved ? 2300 : 0);
+  const loser = S.win === me ? opp() : me; setTimeout(() => { if (V !== S || again) return; newest(); setTimeout(renew, 1500); U.end({ win: S.win, me, names: names(), seats: S.seats, why: S.why === 'left' ? `${loser === me ? 'You' : NAME(loser)} left the race` : `${S.win === me ? 'You brought' : NAME(S.win) + ' brought'} all ${S.pieces === 2 ? 'two' : 'four'} pieces home ${S.keep ? 'before ' + (loser === me ? 'you' : NAME(loser)) : 'first'}`.replace('all two', 'both'), st: S.st.map(s => ({ rolls: s.n, bumps: s.bump, bumped: s.lost, run: s.run })), again() { snd('tap'); KRT.start({ pieces: S.pieces, easy: S.easy, keep: S.keep, computers: S.seats.length > 2 }); }, other() { snd('tap'); O.mode = alone() ? 1 : 0; again = true; lobby(); }, room }); }, moved ? 2300 : 0);
 }
 const room = () => { location.href = './' + location.hash; };
 
@@ -135,10 +135,18 @@ $('modeB').onclick = () => { snd('tap'); $('menu').hidden = true; O.mode = alone
 $('toRoomB').onclick = $('homeB').onclick = room;
 let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { if (!stage) return; fit(); if (stage !== FLAT && pieces === FLAT) FLAT.lay(); idle(); }, 120); });
 let wl; const awake = async () => { try { if (!document.hidden && navigator.wakeLock) wl = await navigator.wakeLock.request('screen'); } catch (e) {} }; awake();
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; awake(); newest(); if (READY && window.KRT && KRT.S && (running || V !== KRT.S)) jump(KRT.S); });
-const BUILD = +(document.querySelector('meta[name="isa-build"]') || {}).content || 0; let askedAt = 0; function newest() { if (Date.now() - askedAt < 300000) return; askedAt = Date.now(); fetch('./?b=' + askedAt, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /name="isa-build" content="(\d+)"/.exec(t), n = m ? +m[1] : 0, have = +(/[?&]u=(\d+)/.exec(location.search) || [])[1] || 0; if (n > BUILD && n > have) location.replace(location.pathname + '?u=' + n + location.hash); }).catch(() => {}); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; backAt = Date.now(); awake(); newest(); renew(); if (READY && window.KRT && KRT.S && (running || V !== KRT.S)) jump(KRT.S); });
+const BUILD = +(document.querySelector('meta[name="isa-build"]') || {}).content || 0;
+// ---- a newer build. Never in the middle of a race: only on the Start and end screens, right after opening the page or coming back to it (nothing touched yet), or, when the other phone already has it, at the moment a turn passes
+let askedAt = 0, want = 0, urgent = false, backAt = 0, leaving = false; const wants = n => { const have = +(/[?&]u=(\d+)(?:[&#]|$)/.exec(location.search) || [])[1] || 0; if (n > BUILD && n > have && n > want) want = n; };
+function newest(now) { if (!now && Date.now() - askedAt < 300000) return; askedAt = Date.now(); fetch('./?b=' + askedAt, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /name="isa-build" content="(\d+)"/.exec(t); wants(m ? +m[1] : 0); renew(); }).catch(() => {}); }
+function renew(passed) {
+  if (!want || leaving || !READY || document.hidden || running || held) return false; const quiet = !$('start').hidden || !$('end').hidden; if (!quiet && !(backAt && Date.now() - backAt < 3000) && !(passed && urgent)) return false;
+  leaving = true; READY = false; clearTimeout(auto); const e = U.el('div', '', 'Updating…'); e.id = 'upd'; e.style.cssText = 'position:absolute;z-index:95;inset:0;display:grid;place-items:center;font-size:24px;font-weight:700;color:#fff;background:rgba(4,26,31,.78)'; document.body.append(e); e.animate([{ opacity: 0 }, { opacity: 1 }], 250); setTimeout(() => location.replace(location.pathname + '?u=' + want + location.hash), 1000); return true;
+}
+addEventListener('pointerdown', () => { backAt = 0; }, true);
 addEventListener('hashchange', () => location.reload());
-window.krTest = { get V() { return V; }, get still() { return READY && !running && !!V && V === KRT.S; }, get me() { return me; }, get can() { return CAN(); }, get stage() { return stage && (stage.flat ? 'flat' : '3d'); }, get pieces() { return pieces && (pieces.flat ? 'flat' : '3d'); }, at: i => stage.screen(KR.where(V, me, i)), pick: (x, y) => pieces.pick(x, y), FLAT };
+window.krTest = { get V() { return V; }, get still() { return READY && !running && !!V && V === KRT.S; }, get me() { return me; }, get can() { return CAN(); }, get stage() { return stage && (stage.flat ? 'flat' : '3d'); }, get pieces() { return pieces && (pieces.flat ? 'flat' : '3d'); }, newest, get want() { return want; }, at: i => stage.screen(KR.where(V, me, i)), pick: (x, y) => pieces.pick(x, y), FLAT };
 $('retryB').onclick = () => { sessionStorage.removeItem('kr.again'); location.reload(); };
 begin();
 })();
