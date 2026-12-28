@@ -35,6 +35,7 @@ const LOOK = (() => {
   // a new number or word rolls in from below
   const roll = (e, t) => { t = String(t); if (e.textContent === t) return; const first = !e.textContent; e.textContent = t; if (!first && !calm.matches && e.animate) e.animate([{ transform: 'translateY(55%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.22,.8,.3,1)' }); };
   // weak internet: a picture that did not come through is asked for again by itself, a little later every time
-  addEventListener('error', e => { const i = e.target; if (i.tagName !== 'IMG' || (i.again = (i.again || 0) + 1) > 6) return; const s = i.src; setTimeout(() => { if (i.src !== s) return; i.removeAttribute('src'); i.src = s; }, 700 * i.again); }, true);
+  const again = i => { if (i.tagName !== 'IMG' || (i.again = (i.again || 0) + 1) > 6) return; const s = i.src; setTimeout(() => { if (i.src !== s) return; i.removeAttribute('src'); i.src = s; }, 700 * i.again); };
+  addEventListener('error', e => again(e.target), true); for (const i of document.images) if (i.getAttribute('src') && i.complete && !i.naturalWidth) again(i);   // a picture can fail before this file is here
   return { draw, ico, sheet, reel, roll, calm };
 })();
