@@ -5,7 +5,10 @@ const READY = { buo: true, tahanan: true, akin: false, cards: true, karera: true
 let secret = '', names = ['', ''], me = 0;
 
 function room() {
-  if (KID) document.querySelectorAll('.tile[data-g="tahanan"], .tile[data-g="akin"]').forEach(t => t.remove());
+  if (KID) {   // a friend room: without the life game and Akin!, and with "Mo or Toad!" as its first game
+    document.querySelectorAll('.tile[data-g="tahanan"], .tile[data-g="akin"]').forEach(t => t.remove()); READY.mo = true; LABEL.mo = 'Mo or Toad!';
+    $('reel').insertAdjacentHTML('afterbegin', '<section class="tile" data-g="mo"><div class="pic"><img src="art/hub/p_mo.webp?57" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Mo or Toad!</h2><p>Shoot, drive, pick a card. Is it Mo?</p></div></section>');
+  }
   const you = names[1 - me], T = [...document.querySelectorAll('.tile')], reel = $('reel'), at = {}; let now = -1, touched = false; const nr = g => T.findIndex(t => t.dataset.g === g);
   $('make').hidden = $('who').hidden = true; $('room').hidden = false; $('us').textContent = names[0] + ' & ' + names[1]; $('swapT').textContent = `This is ${names[me]}'s phone`; $('swapS').textContent = `Tap here if ${you} is holding this phone`; $('whereT').textContent = `Looking for ${you}`;
   for (const t of T) { const b = document.createElement('button'), i = new Image(); i.src = t.querySelector('img').src; i.alt = ''; b.ariaLabel = LABEL[t.dataset.g]; b.append(i); b.onclick = () => { touched = true; glide(T.indexOf(t)); }; $('strip').append(b); t.classList.toggle('soon', !READY[t.dataset.g]); }
@@ -16,14 +19,14 @@ function room() {
   // the pictures that are films: only the one on the screen is loaded and runs; the still picture stays below it, so a slow line or a phone in low power mode just shows that
   const film = () => T.forEach((t, k) => { let v = t.querySelector('video'); if (k === now && t.dataset.film && !document.hidden && !LOOK.calm.matches && !(navigator.connection || {}).saveData) { if (!v) { v = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.onplaying = () => v.classList.add('on'); v.src = t.dataset.film; t.querySelector('.pic').append(v); } v.play().catch(() => {}); } else if (v) v.pause(); }); document.addEventListener('visibilitychange', film);
   let wait = 0; reel.addEventListener('scroll', () => { if (!wait) wait = requestAnimationFrame(() => { wait = 0; move(); }); }, { passive: true }); reel.addEventListener('pointerdown', () => { touched = true; }, { passive: true }); addEventListener('resize', () => { glide(now, true); move(); });
-  glide(Math.max(0, nr(mem.get('hub.last'))), true); move();
+  glide(Math.max(0, KID && !mem.get('hub.mo') ? 0 : nr(mem.get('hub.last'))), true); move(); if (KID) mem.set('hub.mo', '1');   // a friend room shows its new game once, then the game that was open last
   const seen = to => {   // where the other phone is right now
     for (const k of ['hub', ...Object.keys(LABEL)]) at[k] = to[k]; const g = Object.keys(LABEL).find(k => at[k]), here = !!g || !!at.hub; $('where').classList.remove('wait'); $('where').classList.toggle('on', here); LOOK.roll($('whereT'), g ? `${you} is playing ${LABEL[g]}` : here ? `${you} is online` : `${you} is away`);
     T.forEach((t, i) => { const e = t.querySelector('em'), k = t.dataset.g; e.hidden = !at[k] && READY[k]; e.innerHTML = at[k] ? '<i class="dot"></i>' : ''; e.append(at[k] ? `${you} is here` : 'Coming soon'); S[i].querySelector('.dot')?.remove(); if (at[k]) S[i].insertAdjacentHTML('beforeend', '<i class="dot"></i>'); }); button();
     if (g && !touched) glide(nr(g));   /* they are in a game: that one comes to the front, as long as nobody has chosen another here */
-  }, L = lobby(secret, me, seen, { cards: '', buo: 'buo', akin: 'akin2', tahanan: 'tahanan', karera: 'karera' }, bell.note);
+  }, L = lobby(secret, me, seen, { cards: '', buo: 'buo', akin: 'akin2', tahanan: 'tahanan', karera: 'karera', ...(KID && { mo: 'mo' }) }, bell.note);
   T.forEach(t => { const e = t.querySelector('em'); e.hidden = READY[t.dataset.g]; e.textContent = 'Coming soon'; }); ring(you, L);
-  const fresh = (document.querySelector('meta[name="isa-new"]') || {}).content; if (fresh && +mem.get('isa.saw') < BUILD) { mem.set('isa.saw', BUILD); const p = document.createElement('p'); p.id = 'news'; p.textContent = 'New: ' + fresh; $('room').append(p); setTimeout(() => p.remove(), 6500); }
+  const fresh = (document.querySelector('meta[name="isa-new"]') || {}).content; if (fresh && (KID || !/Mo or Toad/.test(fresh)) && +mem.get('isa.saw') < BUILD) { mem.set('isa.saw', BUILD); const p = document.createElement('p'); p.id = 'news'; p.textContent = 'New: ' + fresh; $('room').append(p); setTimeout(() => p.remove(), 6500); }
   window.hubTest = { me, names, READY, seen, glide: i => { touched = true; glide(i, true); move(); } };
 }
 // the bell: a pop-up when the other one comes to the games
