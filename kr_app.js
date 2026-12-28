@@ -2,7 +2,7 @@
 // KR rules, KRT the table on two phones, KRS the 3D board, KRP pawns and die, KRA sound, KRU the screens. A part that is missing or cannot run gets a simple stand-in (FLAT)
 (() => {
 const U = KRU, $ = U.$, nap = ms => new Promise(r => setTimeout(r, ms)), mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-let secret = '', pair = ['', ''], me = 0, you = '', V = null, here = false, again = false, stage = null, pieces = null, READY = false, O = { mode: 0, len: 0, easy: true, bots: false }; try { Object.assign(O, JSON.parse(mem.get('karera.o'))); } catch (e) {}
+let secret = '', pair = ['', ''], me = 0, you = '', V = null, here = false, again = false, stage = null, pieces = null, READY = false, O = { mode: 0, len: 0, easy: true, bots: true }; try { Object.assign(O, JSON.parse(mem.get('karera.o'))); } catch (e) {}
 const snd = (n, x) => { try { window.KRA && KRA.play(n, x); } catch (e) {} }, buzz = ms => { try { if (navigator.vibrate && mem.get('isa.sound') !== '0') navigator.vibrate(ms); } catch (e) {} }, names = () => KRT.names.map((n, q) => alone() && q === opp() ? 'Computer' : n), NAME = q => names()[q], N = q => q === me ? 'You' : U.safe(NAME(q)), M = q => q === me ? 'you' : U.safe(NAME(q)), alone = () => !!KRT.isSolo, opp = () => (me + 2) % 4;
 
 // ---- who is holding this phone: the same link and the same memory as every game in the room
@@ -79,7 +79,8 @@ async function show(S, my) {
       case 'hop': await limit(call('hop', q, e.piece, e.ids), 2600); break;
       case 'bump': { if (S.ev.s.find(b => b.t === 'bump') !== e) { add(` and ${M(q)}!`); break; } const c = stage.screen(e.at); U.pop(c.x, c.y - 30, 'Bump!'); add(`, bumped ${M(q)}!`); if (!pieces.flat) stage.shake(1); await limit(Promise.all(S.ev.s.filter(b => b.t === 'bump').map(b => call('bump', b.seat, b.piece, b.at))), 1500); break; }
       case 'safe': snd('safe'); break;
-      case 'home': final = e.count === S.pieces; call('home', q, e.piece); U.home(q, e.count); add(`, ${e.count === S.pieces ? 'all pieces are' : e.count === 1 ? 'one piece is' : e.count + ' pieces are'} home`); await rest(650); break;
+      case 'home': final = S.win >= 0; call('home', q, e.piece); U.home(q, e.count); add(`, ${e.count === S.pieces ? 'all pieces are' : e.count === 1 ? 'one piece is' : e.count + ' pieces are'} home`); await rest(650); break;
+      case 'done': add('. The race goes on'); await rest(700); break;
       case 'again': add(`. ${I ? 'Roll' : 'Rolls'} again`); await rest(120); break;
       case 'turn': U.turn(q); stage.turn(q); if (I) { snd('turn'); buzz(10); } await rest(60); break;
       case 'leave': say(`${N(q)} left the race`); await rest(600); break;
@@ -92,7 +93,7 @@ const middle = () => { const a = stage.screen('h0'), b = stage.screen('h2'); ret
 let auto = 0; const CAN = () => V && V.win < 0 && !running && V === KRT.S ? KR.can(V, me) : [], send = m => { if (running) return; clearTimeout(auto); clear(); KRT.send(m); };
 function idle() {
   if (!V || running || V.win >= 0 || again) return; clearTimeout(auto); clear(); const C = CAN(), t = V.turn; U.turn(t); stage.turn(t);
-  if (t !== me) { U.roll(false); const cpu = V.cpu[t], w = cpu || alone() || here ? '' : `${U.safe(you)} is away. The race waits`; U.cap(w || story || `${U.safe(NAME(t))}’s turn`); if (V.cpu[t]) KRT.cpu(); return; }
+  if (t !== me) { U.roll(false); const cpu = V.cpu[t], w = cpu || alone() || here ? '' : `${U.safe(you)} is away. The race waits`; U.cap(w || (V.ev.seat === t && story) || `${U.safe(NAME(t))}’s turn`); if (V.cpu[t]) KRT.cpu(); return; }
   if (!C.length) return; if (C[0].t === 'roll') { U.roll(true, V.die || undefined); const mine = V.ev.seat === me && V.ev.s.some(e => e.t === 'again'); U.cap(mine ? story : (story && V.ev.seat !== me ? story + '. ' : '') + '<b>Your turn</b>, tap the die'); return; }
   U.roll(false, V.die); const one = KR.only(V, me); trail(one); if (one) { call('can', [{ seat: me, piece: one.piece }]); auto = setTimeout(() => send(one), 420); return; }
   call('can', C.map(m => ({ seat: me, piece: m.piece }))); U.cap(`You rolled <b>${V.die}</b>. Tap a piece to move it`);
@@ -114,14 +115,14 @@ let flick = null; const throwIt = () => { const C = CAN(); if (C.length && C[0].
 const keep = () => mem.set('karera.o', JSON.stringify(O));
 function lobby() {
   if (!READY || !window.KRT || running || (V && !again)) return; const go = f => v => { snd('tap'); f(v); keep(); lobby(); };
-  U.start({ modes: [[`With ${U.safe(you)}`, here ? 'is here now' : 'is away now'], ['The computer', 'just you']], mode: O.mode, setMode: go(i => { O.mode = i; }), lens: [['Quick', 'two pieces each'], ['Normal', 'four pieces each']], len: O.len, setLen: go(i => { O.len = i; }), easy: O.easy, easyT: 'One piece is already on its way', setEasy: go(() => { O.easy = !O.easy; }), bots: O.bots, setBots: go(() => { O.bots = !O.bots; }), ready: O.mode === 1 || KRT.ready !== false,
+  U.start({ modes: [[`With ${U.safe(you)}`, here ? 'is here now' : 'is away now'], ['The computer', 'just you']], mode: O.mode, setMode: go(i => { O.mode = i; }), lens: [['Quick', 'two pieces each'], ['Normal', 'four pieces each']], len: O.len, setLen: go(i => { O.len = i; }), easy: O.easy, easyT: 'One piece is already on its way', setEasy: go(() => { O.easy = !O.easy; }), bots: O.bots, botsT: O.mode ? 'All four colours race' : 'More bumps. Only you two can win', setBots: go(() => { O.bots = !O.bots; }), ready: O.mode === 1 || KRT.ready !== false,
     start() { snd('tap'); begin2(); } }); $('end').hidden = true;
 }
-const opts = () => ({ pieces: O.len ? 4 : 2, easy: O.easy, computers: O.bots });
+const opts = () => ({ pieces: O.len ? 4 : 2, easy: O.easy, computers: O.bots, keep: O.bots && O.mode === 0 });
 function begin2() { again = false; if (alone() !== (O.mode === 1)) { V = null; KRT.solo(O.mode === 1); if (V && V.win < 0) return; again = false; } if (!KRT.start(opts())) { again = !!V; lobby(); } }
 function finish(S, moved) {
   if (again) return; U.roll(false); clear(); U.cap(''); if (window.KRA) KRA.music(false); if (moved) { snd(S.win === me ? 'win' : 'lose'); U.banner(S.win === me ? 'You win!' : `${NAME(S.win)} wins!`); }
-  const loser = S.win === me ? opp() : me; setTimeout(() => { if (V !== S || again) return; U.end({ win: S.win, me, names: names(), seats: S.seats, why: S.why === 'left' ? `${loser === me ? 'You' : NAME(loser)} left the race` : `${S.win === me ? 'You brought' : NAME(S.win) + ' brought'} all ${S.pieces === 2 ? 'two' : 'four'} pieces home first`.replace('all two', 'both'), st: S.st.map(s => ({ rolls: s.n, bumps: s.bump, bumped: s.lost, run: s.run })), again() { snd('tap'); KRT.start({ pieces: S.pieces, easy: S.easy, computers: S.seats.length > 2 }); }, other() { snd('tap'); O.mode = alone() ? 1 : 0; again = true; lobby(); }, room }); }, moved ? 2300 : 0);
+  const loser = S.win === me ? opp() : me; setTimeout(() => { if (V !== S || again) return; U.end({ win: S.win, me, names: names(), seats: S.seats, why: S.why === 'left' ? `${loser === me ? 'You' : NAME(loser)} left the race` : `${S.win === me ? 'You brought' : NAME(S.win) + ' brought'} all ${S.pieces === 2 ? 'two' : 'four'} pieces home ${S.keep ? 'before ' + (loser === me ? 'you' : NAME(loser)) : 'first'}`.replace('all two', 'both'), st: S.st.map(s => ({ rolls: s.n, bumps: s.bump, bumped: s.lost, run: s.run })), again() { snd('tap'); KRT.start({ pieces: S.pieces, easy: S.easy, keep: S.keep, computers: S.seats.length > 2 }); }, other() { snd('tap'); O.mode = alone() ? 1 : 0; again = true; lobby(); }, room }); }, moved ? 2300 : 0);
 }
 const room = () => { location.href = './' + location.hash; };
 
