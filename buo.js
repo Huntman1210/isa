@@ -3,7 +3,6 @@
 const $ = id => document.getElementById(id), mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const B = BUO, W = B.W, H = B.H, ART = 'art/buo/', COLOR = ['#7fe6ff', '#ffbd66'], now = () => Date.now();
 const PICS = { balloons: ['Balloon village', 'balloon'], reef: ['Under the sea', 'bubble'], train: ['The blue train', 'butterfly'], lotus: ['Moonlight lake', 'glow'], aurora: ['Northern lights', 'snow'] };
-const HEARTS = ['❤️', '😘', '🥰', '😍', '💋', '💕', '😂', '🤣', '😜', '🙄', '😴', '👀', '👏', '🎉', '😎', '💪', '🙏', '🤗', '😭', '😡', '🤬', '😱', '💀', '🥺', '😏', '😉', '😈', '🔥', '🥵', '🤤', '🍑', '🍆', '👅', '💦', '🍒', '💃'];
 let secret = '', names = ['', ''], me = 0, you = '', T = null, up = true, seq = Date.now();   // seq: the order of our messages, also after a reload
 const Z = {}, far = { here: false, at: null, k: null, O: null, to: null, seen: 0, c: 0 };   // Z: every puzzle as this phone knows it   far: what the other one is doing
 const copy = B.copy, say = m => { if (T) T.say(m); }, room = {}, boxes = (id, n) => room[id + n] = room[id + n] || B.boxes(B.cuts(n, B.num(id + n)), n);   // boxes: the room every piece of a picture takes up
@@ -21,7 +20,6 @@ function save() {
 }
 function event(m) {
   if (m.t === 'at') { far.at = PICS[m.q] ? m.q : null; if (far.at !== cur) farGone(); return where(); }
-  if (m.t === 'em') return HEARTS.includes(m.e) ? floats(m.e, 1) : 0;
   const d = Z[m.q]; if (!d || d.g !== m.g || m.c < far.c) return; far.c = m.c;
   if (m.t === 'mv') {   // a part in the other one's hand
     if (far.at !== m.q) { far.at = m.q; where(); } if (m.q !== cur || !V || living || !V.of[m.k] || typeof m.x !== 'number' || typeof m.y !== 'number') return;
@@ -76,7 +74,7 @@ function open(id) {
   if (!Z[id]) return ask(id); cur = id; mem.set('buo.last', id); $('gal').hidden = true; $('play').hidden = false; $('name').textContent = PICS[id][0]; history.pushState({ q: id }, '', location.href); say({ t: 'at', q: id }); gallery(); count(); awake();
   hello(id); build();
 }
-function close() { if (cur === null) return; const cur_ = cur; letgo(); save(); calm(); far.k = null; job++; cur = null; big = V = null; const was = ID.indexOf(cur_); $('play').hidden = true; $('gal').hidden = false; reel.glide(was, true); empty(); $('size').hidden = $('love').hidden = $('peek').hidden = true; say({ t: 'at', q: null }); where(); }
+function close() { if (cur === null) return; const cur_ = cur; letgo(); save(); calm(); far.k = null; job++; cur = null; big = V = null; const was = ID.indexOf(cur_); $('play').hidden = true; $('gal').hidden = false; reel.glide(was, true); empty(); $('size').hidden = $('peek').hidden = true; say({ t: 'at', q: null }); where(); }
 addEventListener('popstate', close); $('backB').onclick = () => history.back(); $('nextB').onclick = () => history.back(); $('againB').onclick = $('overB').onclick = () => ask(cur); $('roomB').onclick = () => { save(); location.href = './' + location.hash; };
 // Android sometimes swallows the click of a quick tap right after a drag: then a button at the table gets it from us, once
 { let b = null, id = 0, t0 = 0, x0 = 0, y0 = 0, t = 0, own = null, ownT = 0; const over = e => { const q = document.elementFromPoint(e.clientX, e.clientY); return q && q.closest('button'); };
@@ -208,11 +206,11 @@ function stage(bare) {   // the finished picture: it fills the screen behind the
   const st = parseFloat(getComputedStyle($('play')).paddingTop) || 0; wide = Math.max(innerWidth, innerHeight * .8 * W / H); $('board').style.width = wide + 'px'; $('board').style.height = wide * H / W + 'px'; const w = bare ? Math.min(innerWidth, (innerHeight - st) * W / H) : wide; return [(innerWidth - w) / 2 - box.l, (bare ? Math.max(st, (innerHeight - w * H / W) / 2) : 0) - box.t, w];
 }
 function alive(fresh) {
-  living = true; letgo(); far.k = null; $('tag').hidden = true; const id = cur, v = $('live'), p = $('play'), d = Z[id]; $('love').hidden = $('size').hidden = $('peek').hidden = true; p.style.setProperty('--shot', `url("${ART + id}_s.webp?2")`);
+  living = true; letgo(); far.k = null; $('tag').hidden = true; const id = cur, v = $('live'), p = $('play'), d = Z[id]; $('size').hidden = $('peek').hidden = true; p.style.setProperty('--shot', `url("${ART + id}_s.webp?2")`);
   const go = () => { if (cur !== id || !living) return; $('board').offsetWidth; p.classList.add('alive'); $('clean').classList.add('on', 'drift'); lay(...stage($('end').classList.contains('bare') && !fresh)); if (!v.src) v.src = ART + id + '.mp4'; v.muted = true; v.currentTime = 0; v.onplaying = () => { if (living) v.classList.add('on'); $('wake').hidden = true; }; const t = v.play(); if (t) t.catch(() => { if (cur === id && living && !v.error) { $('end').hidden = false; $('wake').hidden = false; } }); air(PICS[id][1]); ambience(id); };
   const m = B.took(d) / 60000, len = m < 1.5 ? 'about a minute' : m < 90 ? Math.round(m) + ' minutes' : m < 2160 ? Math.round(m / 60) + ' hours' : Math.round(m / 1440) + ' days', s = B.score(d); $('endS').textContent = (s[0] && s[1] ? `You built it together in ${len}. ` : `Built in ${len}. `) + share(d) + '.'; $('end').classList.remove('bare');
   clearTimeout(endT); endT = setTimeout(() => { if (cur === id && living) $('end').hidden = false; }, fresh ? 5400 : 700); const at = stage(false); $('board').hidden = false; if (!fresh) { lay(...at); return go(); }
-  setTimeout(() => { if (cur !== id || !living || !V) return; const { O, r } = V.parts[0], z = zs(); lay(left() + O[0] * z, over() + O[1] * z, W * z, r); $('board').offsetWidth; $('clean').classList.add('on'); $('sweep').classList.remove('go'); $('sweep').offsetWidth; $('sweep').classList.add('go'); noise('win', .8); for (let i = 0; i < 12; i++) setTimeout(() => floats(['✨', '💙', '🌟', '🦋'][i % 4]), i * 130); }, 420); setTimeout(go, 1500);
+  setTimeout(() => { if (cur !== id || !living || !V) return; const { O, r } = V.parts[0], z = zs(); lay(left() + O[0] * z, over() + O[1] * z, W * z, r); $('board').offsetWidth; $('clean').classList.add('on'); $('sweep').classList.remove('go'); $('sweep').offsetWidth; $('sweep').classList.add('go'); noise('win', .8); }, 420); setTimeout(go, 1500);
 }
 function calm() { living = false; clearTimeout(endT); quietAir(); const v = $('live'); v.pause(); v.onplaying = null; v.classList.remove('on'); v.removeAttribute('src'); v.load(); $('clean').classList.remove('on', 'drift'); $('sweep').classList.remove('go'); $('play').classList.remove('alive'); $('end').hidden = $('wake').hidden = $('board').hidden = true; $('end').classList.remove('bare'); }
 $('wake').onclick = () => { wakeSound(); $('live').play().catch(() => {}); $('wake').hidden = true; };
@@ -237,9 +235,6 @@ function air(kind) {
 }
 function quietAir() { $('air').classList.remove('on'); hush(); }
 // ---- small things: reactions, sound, awake screen, newest page
-function floats(e, from) { const s = document.createElement('span'); s.textContent = e; s.style.left = 8 + Math.random() * 78 + '%'; s.style.bottom = (from ? 22 : 16) + Math.random() * 10 + '%'; if (from) s.style.fontSize = '58px'; $('fx').append(s); setTimeout(() => s.remove(), 2700); }
-for (const e of HEARTS) { const b = document.createElement('button'); b.textContent = e; b.onclick = () => { say({ t: 'em', e }); floats(e, 1); }; $('love').append(b); }
-$('loveB').onclick = e => { e.stopPropagation(); $('love').hidden = !$('love').hidden; }; addEventListener('pointerdown', e => { if (!$('love').hidden && !e.target.closest('#love, #loveB')) $('love').hidden = true; });
 let ac = null, amb = null; const bufs = {}, get = n => fetch('snd/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => bufs[n] = b);
 function wakeSound() { if (ac) { if (ac.state !== 'running') ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); for (const n of ['click', 'win']) get(n).catch(() => {}); } catch (e) {} }
 const soundOn = () => mem.get('isa.sound') !== '0';

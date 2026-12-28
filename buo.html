@@ -6,7 +6,7 @@
 <title>Buo!</title>
 <meta name="description" content="Jigsaw puzzles for two, built together on two phones.">
 <meta name="robots" content="noindex">
-<meta name="isa-build" content="48">
+<meta name="isa-build" content="49">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Laro Natin">
@@ -17,7 +17,7 @@
 <link rel="preload" href="art/look/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <script>{ let gone; addEventListener('error', e => { const t = e.target, n = +(sessionStorage.again || 0); if (!gone && n < 6 && t && (t.tagName === 'SCRIPT' || t.rel === 'stylesheet')) { gone = 1; sessionStorage.again = n + 1; setTimeout(() => location.reload(), 500 + 900 * n); } }, true); addEventListener('load', () => setTimeout(() => gone || sessionStorage.removeItem('again'), 4000)); }   // weak internet: when a file of the page did not arrive, the page asks again by itself</script>
 <link rel="stylesheet" href="look.css?5">
-<link rel="stylesheet" href="buo.css?7">
+<link rel="stylesheet" href="buo.css?8">
 <script>getComputedStyle(document.documentElement).opacity;   // the glide between two pages needs the styles before the first picture</script>
 </head>
 <body data-mood="buo">
@@ -32,7 +32,6 @@
   <header>
     <button id="backB" class="ic" aria-label="All puzzles"><svg data-i="back" width="24" height="24"></svg></button>
     <div id="ttl"><b id="name"></b><span id="cnt"></span><i id="fill"></i></div>
-    <button id="loveB" class="ic" aria-label="Send a reaction"><svg data-i="heart" width="23" height="23"></svg></button>
   </header>
   <div id="area"><canvas id="table"></canvas><div id="tag" hidden></div><div id="board" hidden><img id="clean" alt=""><video id="live" muted loop playsinline webkit-playsinline preload="none"></video><div id="sweep"></div></div></div>
   <div id="tools">
@@ -43,7 +42,6 @@
     <button id="overB"><svg data-i="again" width="23" height="23"></svg><span>Start over</span></button>
   </div>
   <canvas id="air"></canvas>
-  <div id="love" hidden></div>
 </section>
 
 <section id="end" hidden>
@@ -72,11 +70,10 @@
 
 <div id="peek" hidden><img id="peekI" alt=""><span>Tap to go back to the table</span></div>
 <p id="tip" class="tip" role="status" hidden></p>
-<div id="fx"></div>
 <script src="look.js?6"></script>
-<script src="net.js?14"></script>
+<script src="net.js?15"></script>
 <script src="bell.js?3"></script>
 <script src="buo_core.js?5"></script>
-<script src="buo.js?11"></script>
+<script src="buo.js?12"></script>
 </body>
 </html>

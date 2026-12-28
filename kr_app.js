@@ -10,7 +10,7 @@ function begin() {
   if (location.hash.length < 4 && mem.get('isa.link')) history.replaceState(null, '', '#' + mem.get('isa.link'));
   const q = new URLSearchParams(location.hash.slice(1)); secret = q.get('t') || ''; pair = [q.get('a') || 'Player one', q.get('b') || 'Player two'].map(s => s.slice(0, 14));
   if (secret.length < 12) return location.replace('./' + location.hash);
-  mem.set('isa.link', location.hash.slice(1)); const s = mem.get('isa.seat.' + secret) ?? (q.get('ask') ? null : WHOSE); if (s === '0' || s === '1') return sit(+s);
+  if (!KID || !mem.get('isa.link')) mem.set('isa.link', location.hash.slice(1)); const s = mem.get('isa.seat.' + secret) ?? (q.get('ask') ? null : WHOSE); if (s === '0' || s === '1') return sit(+s);
   $('cover').classList.add('gone'); for (const i of [0, 1]) { const b = $('p' + i); b.innerHTML = `<span class="tok s${i * 2}">${U.safe(pair[i][0])}</span><span>${U.safe(pair[i])}</span>`; b.onclick = () => { $('who').hidden = true; $('cover').classList.remove('gone'); sit(i); }; } $('who').hidden = false;
 }
 

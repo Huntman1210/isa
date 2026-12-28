@@ -6,7 +6,7 @@
 <title>Isa!</title>
 <meta name="description" content="Isa! A card game for two, played on two phones.">
 <meta name="robots" content="noindex">
-<meta name="isa-build" content="48">
+<meta name="isa-build" content="49">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Laro Natin">
@@ -17,7 +17,7 @@
 <link rel="preload" href="art/look/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <script>{ let gone; addEventListener('error', e => { const t = e.target, n = +(sessionStorage.again || 0); if (!gone && n < 6 && t && (t.tagName === 'SCRIPT' || t.rel === 'stylesheet')) { gone = 1; sessionStorage.again = n + 1; setTimeout(() => location.reload(), 500 + 900 * n); } }, true); addEventListener('load', () => setTimeout(() => gone || sessionStorage.removeItem('again'), 4000)); }   // weak internet: when a file of the page did not arrive, the page asks again by itself</script>
 <link rel="stylesheet" href="look.css?5">
-<link rel="stylesheet" href="style.css?18">
+<link rel="stylesheet" href="style.css?19">
 <script>getComputedStyle(document.documentElement).opacity;   // the glide between two pages needs the styles before the first picture</script>
 </head>
 <body data-mood="cards">
@@ -61,7 +61,6 @@
   <div id="count"></div>
   <p id="msg" aria-live="polite"></p>
   <div id="bar">
-    <button id="loveB" class="ic" aria-label="Send a reaction"><svg data-i="heart" width="25" height="25"></svg></button>
     <span id="cntMe" class="cnt" hidden></span>
     <button id="passB" class="btn over" hidden>Keep it</button>
     <button id="dareB" class="btn main bad" hidden>Challenge</button>
@@ -79,10 +78,9 @@
       <button id="callS" class="row callT" aria-pressed="false"><svg data-i="call" width="22" height="22"></svg><span>We are on a call<small id="callN"></small></span><i class="sw"></i></button>
       <div id="deals"><button id="m0" class="btn main wide"><svg data-i="play" width="19" height="19"></svg>Deal the cards</button><button id="m1" class="btn main wide awa"><svg data-i="play" width="19" height="19"></svg>Deal the cards</button><button id="m2" class="btn main wide puro"><svg data-i="play" width="19" height="19"></svg>Deal the cards</button></div>
       <nav id="thumbs" class="strip" aria-label="Pick a game"></nav>
-      <div class="two"><button id="loveT" class="ic soft" aria-label="Send a reaction"><svg data-i="heart" width="23" height="23"></svg></button><button id="menuT" class="ic soft" aria-label="Menu"><svg data-i="more" width="24" height="24"></svg></button></div>
+      <div class="two"><button id="menuT" class="ic soft" aria-label="Menu"><svg data-i="more" width="24" height="24"></svg></button></div>
     </div>
   </div>
-  <div id="love" hidden></div>
 </section>
 
 <div id="pick" class="veil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickT"><header><h2 id="pickT">Pick a color</h2><button id="pickNo" class="ic soft" aria-label="Go back"><svg data-i="close" width="22" height="22"></svg></button></header><p id="pickS" class="lead" hidden></p><div id="swatches"></div><div id="trade" hidden><button class="btn main wide" id="tradeY">Trade hands</button><button class="btn wide" id="tradeN">Keep mine</button></div></div></div>
@@ -168,9 +166,9 @@
 <script src="look.js?6"></script>
 <script src="rules.js?5"></script>
 <script src="wins.js?2"></script>
-<script src="net.js?14"></script>
+<script src="net.js?15"></script>
 <script src="bell.js?3"></script>
 <script src="table3d.js?3"></script>
-<script src="app.js?19"></script>
+<script src="app.js?20"></script>
 </body>
 </html>

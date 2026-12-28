@@ -1,6 +1,10 @@
 // net.js  connects the two phones. Every message is locked with a key made from the secret in the link, then passed on by free public relays (MQTT). Three at once, so one can fail.
 const RELAYS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://public.cloud.shiftr.io:443/mqtt'];
 const VERSION = 9;   // raise it when old pages cannot understand the table any more: they reload by themselves
+// a link for a child: &kid=1 = the same games without the life game and with friendly reactions, and it never replaces the link this device already knows; &me=1 or &me=2 says who holds this device (an iPad calls itself a Mac)
+const KID = (() => { try { const h = location.hash.length < 4 ? localStorage.getItem('isa.link') || '' : location.hash.slice(1), q = new URLSearchParams(h), t = q.get('t'), m = q.get('me'); if (t && (m === '1' || m === '2')) localStorage.setItem('isa.seat.' + t, String(m - 1)); return q.get('kid') === '1'; } catch (e) { return false; } })();
+if (KID && /tahanan|akin/.test(location.pathname)) location.replace('./' + location.hash);
+const LINK = () => location.href.replace(/([&#]me=)([12])/, (_, k, m) => k + (m === '1' ? 2 : 1));   // the link to give away: the other one's
 const WHOSE = /iPhone|iPad|iPod/.test(navigator.userAgent) ? '0' : /Android/.test(navigator.userAgent) ? '1' : /^America\//.test(Intl.DateTimeFormat().resolvedOptions().timeZone) ? '0' : '1';   // nobody has to say who they are: an iPhone or a computer in America is the first name in the link, an Android phone or any other computer the second. "Wrong name?" in the menu changes it for good, &ask=1 in the link brings the question back
 const utf = new TextEncoder(), unutf = new TextDecoder(), PEER = { here: false, line: 0 };   // is the other phone here, and since when do we have a line
 const hash = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', utf.encode(s)));

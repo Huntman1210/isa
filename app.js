@@ -1,6 +1,6 @@
 // app.js  what you see and what a tap does
 {
-const $ = id => document.getElementById(id), NAME = { r: 'Red', y: 'Yellow', g: 'Green', b: 'Blue' }, HEX = { r: '#cf1c27', y: '#f0ac14', g: '#0c8a4b', b: '#1568d8' }, GLOW = { r: '#ff2f3c', y: '#ffb514', g: '#16c56c', b: '#2a86ff' }, HEARTS = ['❤️', '😘', '🥰', '😍', '💋', '💕', '😂', '🤣', '😜', '🙄', '😴', '👀', '👏', '🎉', '😎', '💪', '🙏', '🤗', '😭', '😡', '🤬', '😱', '💀', '🥺', '😏', '😉', '😈', '🔥', '🥵', '🤤', '🍑', '🍆', '👅', '💦', '🍒', '💃'];
+const $ = id => document.getElementById(id), NAME = { r: 'Red', y: 'Yellow', g: 'Green', b: 'Blue' }, HEX = { r: '#cf1c27', y: '#f0ac14', g: '#0c8a4b', b: '#1568d8' }, GLOW = { r: '#ff2f3c', y: '#ffb514', g: '#16c56c', b: '#2a86ff' };
 const mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const SKIP = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M6 18 18 6"/></svg>', TURN = '<svg viewBox="0 0 24 24"><path d="M4 9h13l-4-4M20 15H7l4 4"/></svg>', EVERY = '<svg viewBox="0 0 33 24"><circle cx="12" cy="12" r="8.500"/><path d="M6 18 18 6M20.800 4.200a8.500 8.500 0 1 1-2.600 14.900M20.500 18 28 6.700"/></svg>', ALL = '<svg viewBox="0 0 24 24"><rect x="2.800" y="8.800" width="9.800" height="12.600" rx="1.900"/><path d="M7.600 5.600h7a2 2 0 0 1 2 2v9.800M12.300 2.400h7a2 2 0 0 1 2 2v9.800"/></svg>', WHEEL = '<u></u>', AIM = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.700"/><path d="M12 .9v1.700M12 21.400v1.700M.9 12h1.700M21.400 12h1.700"/></svg>', TRADE = '<svg viewBox="0 0 24 24"><rect x="2.600" y="9" width="7.600" height="11.600" rx="1.700"/><rect x="13.800" y="3.400" width="7.600" height="11.600" rx="1.700"/><path d="M5.200 6.300C5.600 4 7.400 2.900 10.500 3M8.900 1l2.100 2-2 2.100M18.800 17.700c-.4 2.300-2.200 3.400-5.300 3.300M15.100 23l-2.100-2 2-2.100"/></svg>', SIGN = { skip: SKIP, rev: TURN, every: EVERY, all: ALL, wild: WHEEL, roul: WHEEL, r4: TURN + '<span>+4</span>', skip2: EVERY, t2: '+2', swap: TRADE };
 const GAMES = ['Classic', 'Walang Awa', 'Puro Wild'], skin = k => { const c = CARDS[k]; return c.c + (c.awa ? ' n' : c.c === 'a' ? ' p' + (c.v === 'wild' ? k % 4 : 1 + 'skip skip2 t2 swap'.split(' ').includes(c.v)) : ''); };   // the paint of a card: a plain wild of Puro Wild has one of four, the signs lie in the two with the widest window
@@ -127,9 +127,6 @@ $('isaB').onclick = () => {
 const unpick = () => { if (asking >= 0) { $('pick').hidden = true; if (D3) D3.let(asking, 0, 0); asking = -1; } }; LOOK.sheet($('pick'), unpick); $('pickNo').onclick = unpick;
 $('swatches').append(...COLORS.map(c => { const b = document.createElement('button'); b.innerHTML = NAME[c] + '<small></small>'; b.className = c; b.onclick = () => { $('pick').hidden = true; if (asking >= 0) go(asking, c); else if (T.S.ask === me) T.put(choose(T.S, me, c)); asking = -1; }; return b; }));
 for (const [id, yes] of [['tradeY', true], ['tradeN', false]]) $(id).onclick = () => { const k = asking; $('pick').hidden = true; asking = -1; if (k >= 0) go(k, undefined, yes); };
-$('love').append(...HEARTS.map(h => { const b = document.createElement('button'); b.textContent = h; b.onclick = () => { $('love').hidden = true; T.say({ t: 're', e: h }); fly(h, true); }; return b; }));
-$('loveB').onclick = $('loveT').onclick = () => { $('love').hidden = !$('love').hidden; wake(); }; addEventListener('click', e => { if ($('love').hidden || e.target.closest('#love, #loveB, #loveT')) return; $('love').hidden = true; if (!e.target.closest('#isaB')) { e.stopPropagation(); e.preventDefault(); } }, true);   // a tap beside the hearts only closes them; the Isa! button always counts
-function fly(h, mine) { const e = document.createElement('div'); e.className = 'fly'; e.textContent = h; e.style.left = mine ? '18%' : '50%'; e.style.top = (mine ? G.H * .72 : G.st + 150) + 'px'; $('table').append(e); setTimeout(() => e.remove(), 2600); }
 $('againB').onclick = () => { $('end').hidden = true; start_(modeOf(T.S)); }; $('otherB').onclick = () => { $('end').hidden = true; start_((modeOf(T.S) + 1) % 3); };
 $('menuB').onclick = $('menuT').onclick = () => { menu(); how(false); $('menu').hidden = false; }; const unmenu = () => { $('menu').hidden = true; }; $('menuX').onclick = unmenu; LOOK.sheet($('menu'), unmenu); $('howB').onclick = () => how(true); $('howX').onclick = () => how(false);
 function how(on) {   // the rules take the place of the menu, in a sheet of the same height, and the arrow brings the menu back
@@ -152,7 +149,7 @@ function set_(what, on) { const S = T.S; wish = { what, on }; if (!S) return; if
 $('stackB').onclick = () => { if (!T.S) return; const on = !T.S.stack; set_('stack', on); $('stackB').setAttribute('aria-pressed', on); };
 $('callB').onclick = $('callS').onclick = $('callE').onclick = () => { wake(); const S = T.S; if (!callOpen(S)) return tell('Locked for this round', 2400); const on = !onCall(S); mem.set('isa.call', on ? '1' : '0'); if (S) set_('call', on); else isa(null); };
 $('soundB').onclick = () => { mem.set('isa.sound', mem.get('isa.sound') === '0' ? '1' : '0'); menu(); noise('place'); };
-$('linkB').onclick = async () => { try { await navigator.clipboard.writeText(location.href); $('linkS').textContent = 'Copied'; } catch (e) { $('linkS').textContent = 'Copy it from the address bar'; } };
+$('linkB').onclick = async () => { try { await navigator.clipboard.writeText(LINK()); $('linkS').textContent = 'Copied'; } catch (e) { $('linkS').textContent = 'Copy it from the address bar'; } };
 // on the Home Screen: Android installs it as an app (manifest), the iPhone keeps the page's own address, table included, so it gets no manifest
 const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), INSTALLED = matchMedia('(display-mode: standalone)').matches || navigator.standalone; let ask;
 if (!APPLE) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'app.webmanifest'; document.head.append(l); }
@@ -166,7 +163,7 @@ const film = () => [...$('reel').children].forEach((p, n) => { let v = p.querySe
 $('homeB').onclick = async () => { if (ask) { ask.prompt(); ask = null; return; } const t = $('homeS'); t.hidden = !t.hidden; t.textContent = APPLE ? 'In Safari, tap Share (the square with the arrow), then "Add to Home Screen", then Add.' : /SamsungBrowser/.test(navigator.userAgent) ? 'Tap the three lines at the bottom, then "Add to" or "Add page to", then "Home screen".' : 'In Chrome, tap the three dots at the top, then "Add to Home screen".'; };
 $('newB').onclick = () => { if (!T.S) return; if (!sure) { sure = 1; $('newS').textContent = 'Tap again to start over'; return; } $('menu').hidden = true; start_(modeOf(T.S)); };
 $('roomB').onclick = $('roomT').onclick = () => { location.href = './' + location.hash; };
-$('swapB').onclick = () => { mem.set('isa.seat.' + secret, String(other(me))); location.reload(); };
+$('swapB').hidden = KID; $('swapB').onclick = () => { mem.set('isa.seat.' + secret, String(other(me))); location.reload(); };
 
 // ---- the list of our wins (wins.js): kept on both phones, joined when they meet
 let log = [], stamp = '', agreed = '', toldAt = 0, gap = 4000, allAt = 0, shown = 0, tab = 'D'; const TILE = ['art/cards/kC.webp', 'art/cards/kA.webp?3', 'art/cards/kP.webp?2'];
@@ -240,7 +237,6 @@ let endT; const PIC = (awa, won) => `art/cards/${won ? 'win' : 'lose'}${awa ? 'A
 function onEvent(m) {
   const S = T.S, you = other(me);
   if (m.t === 'wins') return gotWins(m);
-  if (m.t === 're' && HEARTS.includes(m.e)) fly(m.e, false);
   if (!S || S.turn !== me) return;
   if (m.t === 'isa' && S.risk[you]) T.put(sayIsa(S, you));
   if (m.t === 'catch' && S.risk[me] && iSaid !== S.g + '.' + S.v) T.put(caught(S, me));
@@ -277,7 +273,7 @@ function start() {
   if (location.hash.length < 4 && mem.get('isa.link')) history.replaceState(null, '', '#' + mem.get('isa.link'));
   const q = new URLSearchParams(location.hash.slice(1)); secret = q.get('t') || ''; names = [q.get('a') || 'Player one', q.get('b') || 'Player two'].map(s => s.slice(0, 14));
   if (secret.length < 12) { $('make').hidden = false; return; }
-  mem.set('isa.link', location.hash.slice(1)); const s = mem.get('isa.seat.' + secret) ?? (q.get('ask') ? null : WHOSE); if (s === '0' || s === '1') return sit(+s);
+  if (!KID || !mem.get('isa.link')) mem.set('isa.link', location.hash.slice(1)); const s = mem.get('isa.seat.' + secret) ?? (q.get('ask') ? null : WHOSE); if (s === '0' || s === '1') return sit(+s);
   $('p0').textContent = names[0]; $('p1').textContent = names[1]; $('p0').onclick = () => { wake(); sit(0); }; $('p1').onclick = () => { wake(); sit(1); }; $('who').hidden = false;
 }
 $('makeform').onsubmit = e => { e.preventDefault(); const a = $('n0').value.trim(), b = $('n1').value.trim(); if (!a || !b) return; secret = [...crypto.getRandomValues(new Uint8Array(20))].map(x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); names = [a, b]; const h = new URLSearchParams({ t: secret, a, b }).toString(); history.replaceState(null, '', '#' + h); mem.set('isa.link', h); wake(); sit(0); };

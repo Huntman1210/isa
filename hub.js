@@ -5,6 +5,7 @@ const READY = { buo: true, tahanan: true, akin: false, cards: true, karera: true
 let secret = '', names = ['', ''], me = 0;
 
 function room() {
+  if (KID) document.querySelectorAll('.tile[data-g="tahanan"], .tile[data-g="akin"]').forEach(t => t.remove()); if (KID) document.title = document.querySelector('meta[name="apple-mobile-web-app-title"]').content = names[1 - me] + ' & me';   // so the second icon on a Home Screen has its own name
   const you = names[1 - me], T = [...document.querySelectorAll('.tile')], reel = $('reel'), at = {}; let now = -1, touched = false; const nr = g => T.findIndex(t => t.dataset.g === g);
   $('make').hidden = $('who').hidden = true; $('room').hidden = false; $('us').textContent = names[0] + ' & ' + names[1]; $('swapT').textContent = `This is ${names[me]}'s phone`; $('swapS').textContent = `Tap here if ${you} is holding this phone`; $('whereT').textContent = `Looking for ${you}`;
   for (const t of T) { const b = document.createElement('button'), i = new Image(); i.src = t.querySelector('img').src; i.alt = ''; b.ariaLabel = LABEL[t.dataset.g]; b.append(i); b.onclick = () => { touched = true; glide(T.indexOf(t)); }; $('strip').append(b); t.classList.toggle('soon', !READY[t.dataset.g]); }
@@ -26,7 +27,7 @@ function room() {
   window.hubTest = { me, names, READY, seen, glide: i => { touched = true; glide(i, true); move(); } };
 }
 // the bell: a pop-up when the other one comes to the games
-function ring(you, L) {
+function ring(you, L) { if (KID) return;
   bell.start(); const b = $('bellB'), t = $('bellT'), s = $('bellS'), tip = $('bellTip'); let gone = 0;
   const say = (x, ms) => { clearTimeout(gone); t.textContent = x; s.textContent = ''; tip.hidden = !x; if (ms) gone = setTimeout(() => { tip.hidden = true; }, ms); };
   const show = () => { const k = bell.state(); b.hidden = k === 'none' || (k === 'cannot' && (!APPLE || INSTALLED)); b.ariaChecked = String(k === 'on'); b.ariaLabel = k === 'on' ? `Pop-ups are on` : `Tell me when ${you} is online`; if (!b.classList.contains('busy')) LOOK.draw(b.firstElementChild, k === 'on' ? 'bellon' : k === 'blocked' ? 'belloff' : 'bell'); };
@@ -44,7 +45,7 @@ function start() {
   if (location.hash.length < 4 && mem.get('isa.link')) history.replaceState(null, '', '#' + mem.get('isa.link'));
   const q = new URLSearchParams(location.hash.slice(1)); secret = q.get('t') || ''; names = [q.get('a') || 'Player one', q.get('b') || 'Player two'].map(s => s.slice(0, 14));
   if (secret.length < 12) { $('make').hidden = false; return; }
-  mem.set('isa.link', location.hash.slice(1)); const s = mem.get('isa.seat.' + secret) ?? (q.get('ask') ? null : WHOSE); if (s === '0' || s === '1') return sit(+s);
+  if (!KID || !mem.get('isa.link')) mem.set('isa.link', location.hash.slice(1)); const s = mem.get('isa.seat.' + secret) ?? (q.get('ask') ? null : WHOSE); if (s === '0' || s === '1') return sit(+s);
   for (const i of [0, 1]) { const b = $('p' + i); b.innerHTML = `<i aria-hidden="true"></i><span></span>` + LOOK.ico('next', 22); b.children[0].dataset.c = names[i][0]; b.children[1].textContent = names[i]; b.dataset.mood = i ? 'cards' : 'buo'; b.onclick = () => sit(i); } $('who').hidden = false;
 }
 $('makeform').onsubmit = e => { e.preventDefault(); const a = $('n0').value.trim(), b = $('n1').value.trim(); if (!a || !b) return; secret = [...crypto.getRandomValues(new Uint8Array(20))].map(x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); names = [a, b]; const h = new URLSearchParams({ t: secret, a, b }).toString(); history.replaceState(null, '', '#' + h); mem.set('isa.link', h); sit(0); };
@@ -52,14 +53,14 @@ $('haveB').onclick = () => { $('haveB').hidden = true; $('makeform').hidden = tr
 $('haveform').onsubmit = e => { e.preventDefault(); const h = $('have').value.split('#')[1]; if (h && new URLSearchParams(h).get('t')) { location.hash = h; } else $('have').value = ''; };
 addEventListener('hashchange', () => location.reload());
 $('setB').onclick = () => { $('set').hidden = false; }; $('setX').onclick = () => { $('set').hidden = true; }; LOOK.sheet($('set'), () => { $('set').hidden = true; });
-$('linkB').onclick = async () => { const ok = await navigator.clipboard.writeText(location.href).then(() => 1, () => 0); $('linkS').textContent = ok ? 'Copied. Keep it private: whoever has it can play in your room' : 'Copy it from the address bar'; if (ok) LOOK.draw($('linkB').firstElementChild, 'check'); };
+$('linkB').onclick = async () => { const ok = await navigator.clipboard.writeText(LINK()).then(() => 1, () => 0); $('linkS').textContent = ok ? 'Copied. Keep it private: whoever has it can play in your room' : 'Copy it from the address bar'; if (ok) LOOK.draw($('linkB').firstElementChild, 'check'); };
 // on the Home Screen: Android installs it as an app (manifest), the iPhone keeps the page's own address, link included, so it gets no manifest
 const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), INSTALLED = matchMedia('(display-mode: standalone)').matches || navigator.standalone; let ask;
 if (!APPLE) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'app.webmanifest'; document.head.append(l); }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
 $('homeB').hidden = !!INSTALLED;
 $('homeB').onclick = () => { if (ask) { ask.prompt(); ask = null; return; } $('homeS').textContent = APPLE ? 'In Safari, tap Share (the square with the arrow), then "Add to Home Screen", then Add.' : /SamsungBrowser/.test(navigator.userAgent) ? 'Tap the three lines at the bottom, then "Add to" or "Add page to", then "Home screen".' : 'In Chrome, tap the three dots at the top, then "Add to Home screen".'; };
-$('swapB').onclick = () => { mem.set('isa.seat.' + secret, String(1 - me)); location.reload(); };
+$('swapB').hidden = KID; $('swapB').onclick = () => { mem.set('isa.seat.' + secret, String(1 - me)); location.reload(); };
 // the newest page: ask the site itself which build is online, and load it if this page is older (at most once per build)
 const BUILD = +(document.querySelector('meta[name="isa-build"]') || {}).content || 0; let askedAt = 0; const born = Date.now();
 function newest() { if (Date.now() - askedAt < (Date.now() - born < 3600000 ? 18000 : 300000)) return; askedAt = Date.now(); fetch('./?b=' + askedAt, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /name="isa-build" content="(\d+)"/.exec(t), n = m ? +m[1] : 0, have = +(/[?&]u=(\d+)/.exec(location.search) || [])[1] || 0; if (n > BUILD && n > have) location.replace(location.pathname + '?u=' + n + location.hash); }).catch(() => {}); }
