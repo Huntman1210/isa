@@ -20,6 +20,7 @@
 
 /* it comes in from below, once */
 #room:not([hidden]) #top, #room:not([hidden]) #bar, .low { animation: up .6s var(--out) both; } #room:not([hidden]) #top { animation-name: down; } @keyframes up { from { opacity: 0; transform: translateY(26px); } } @keyframes down { from { opacity: 0; transform: translateY(-16px); } } .tile > .pic { animation: near 1.4s var(--out) backwards; } @keyframes near { from { scale: 1.07; } }
+@media (min-aspect-ratio: 1/2) and (max-width: 699px) { .pic > *, .first > img { object-position: 50% 42%; } }   /* short screens: the pictures move up, so that the titles stand below them */
 @media (max-height: 700px) { .txt h2 { font-size: 56px; } .first h1 { font-size: 46px; } } @media (min-width: 700px) { #room, .first > img, .first::after { max-width: max(430px, 62dvh); margin: 0 auto; } }
 #bar { view-transition-name: bar; } #top { view-transition-name: top; }
 
