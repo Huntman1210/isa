@@ -84,7 +84,7 @@ async function show(S, my) {
       case 'again': add(`. ${I ? 'Roll' : 'Rolls'} again`); await rest(120); break;
       case 'turn': U.turn(q); stage.turn(q); if (I) { snd('turn'); buzz(10); } await rest(60); break;
       case 'leave': say(`${N(q)} left the race`); await rest(600); break;
-      case 'over': if (e.win >= 0 && e.why !== 'left') call('cheer', e.win); break;
+      case 'over': if (e.win >= 0 && e.why !== 'left') { snd(e.win === me ? 'win' : 'lose'); U.banner(title(S), 2600); await limit(call('cheer', e.win), 2600); } break;
     } }
 }
 const middle = () => { const a = stage.screen('h0'), b = stage.screen('h2'); return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
@@ -120,9 +120,10 @@ function lobby() {
 }
 const opts = () => ({ pieces: O.len ? 4 : 2, easy: O.easy, computers: O.bots, keep: O.bots && O.mode === 0 });
 function begin2() { again = false; if (alone() !== (O.mode === 1)) { V = null; KRT.solo(O.mode === 1); if (V && V.win < 0) return; again = false; } if (!KRT.start(opts())) { again = !!V; lobby(); } }
+const title = S => S.win === me ? 'You win!' : `${NAME(S.win)} wins!`;
 function finish(S, moved) {
-  if (again) return; U.roll(false); clear(); U.cap(''); if (window.KRA) KRA.music(false); if (moved) { snd(S.win === me ? 'win' : 'lose'); U.banner(S.win === me ? 'You win!' : `${NAME(S.win)} wins!`); }
-  const loser = S.win === me ? opp() : me; setTimeout(() => { if (V !== S || again) return; newest(); setTimeout(renew, 1500); U.end({ win: S.win, me, names: names(), seats: S.seats, why: S.why === 'left' ? `${loser === me ? 'You' : NAME(loser)} left the race` : `${S.win === me ? 'You brought' : NAME(S.win) + ' brought'} all ${S.pieces === 2 ? 'two' : 'four'} pieces home ${S.keep ? 'before ' + (loser === me ? 'you' : NAME(loser)) : 'first'}`.replace('all two', 'both'), st: S.st.map(s => ({ rolls: s.n, bumps: s.bump, bumped: s.lost, run: s.run })), again() { snd('tap'); KRT.start({ pieces: S.pieces, easy: S.easy, keep: S.keep, computers: S.seats.length > 2 }); }, other() { snd('tap'); O.mode = alone() ? 1 : 0; again = true; lobby(); }, room }); }, moved ? 2300 : 0);
+  if (again) return; U.roll(false); clear(); U.cap(''); if (window.KRA) KRA.music(false); if (moved && S.why === 'left') { snd(S.win === me ? 'win' : 'lose'); U.banner(title(S)); }
+  const loser = S.win === me ? opp() : me; setTimeout(() => { if (V !== S || again) return; newest(); setTimeout(renew, 1500); U.end({ win: S.win, me, names: names(), seats: S.seats, why: S.why === 'left' ? `${loser === me ? 'You' : NAME(loser)} left the race` : `${S.win === me ? 'You brought' : NAME(S.win) + ' brought'} all ${S.pieces === 2 ? 'two' : 'four'} pieces home ${S.keep ? 'before ' + (loser === me ? 'you' : NAME(loser)) : 'first'}`.replace('all two', 'both'), st: S.st.map(s => ({ rolls: s.n, bumps: s.bump, bumped: s.lost, run: s.run })), again() { snd('tap'); KRT.start({ pieces: S.pieces, easy: S.easy, keep: S.keep, computers: S.seats.length > 2 }); }, other() { snd('tap'); O.mode = alone() ? 1 : 0; again = true; lobby(); }, room }); }, moved ? S.why === 'left' ? 1600 : 300 : 0);
 }
 const room = () => { location.href = './' + location.hash; };
 

@@ -24,8 +24,9 @@ const KRU = (() => {
   const cap = h => { const c = $('cap'); if (c.dataset.h === h) return; c.dataset.h = h; c.innerHTML = h; };
   function roll(can, n) { const b = $('dieB'); b.classList.toggle('can', !!can); b.disabled = !can; if (!n && !$('dieC').dataset.n) n = 6; if (n && $('dieC').dataset.n !== String(n)) die($('dieC'), n); } const thrown = on => $('dieB').classList.toggle('thrown', on);
   let gone; const note = (t, ms = 2600) => { const n = $('note'); n.textContent = t; n.hidden = !t; clearTimeout(gone); if (t) gone = setTimeout(() => { n.hidden = true; }, ms); };
-  const banner = t => { const b = $('banner'); b.textContent = t; b.classList.remove('go'); b.offsetWidth; b.classList.add('go'); };
-  function pop(x, y, t) { const e = el('span', 'fxn', t); e.style.left = Math.max(44, Math.min(innerWidth - 44, x)) + 'px'; e.style.top = y + 'px'; $('game').append(e); e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.18)', opacity: 1, offset: .22 }, { transform: 'scale(1)', opacity: 1, offset: .65 }, { transform: 'translateY(-34px)', opacity: 0 }], { duration: 850, easing: 'ease-out' }); setTimeout(() => e.remove(), 850); }
+  const banner = (t, ms = 1150) => { const b = $('banner'); b.textContent = t; b.style.animationDuration = ms + 'ms'; b.style.top = ms > 2000 ? '30%' : '';   // a win: the words stand above the dancing pieces
+    b.classList.remove('go'); b.offsetWidth; b.classList.add('go'); };
+  function pop(x, y, t) { const e = el('span', 'fxn', t); e.style.top = y + 'px'; $('game').append(e); const w = e.offsetWidth * .59 + 12; e.style.left = Math.max(w, Math.min(innerWidth - w, x)) + 'px'; e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.18)', opacity: 1, offset: .22 }, { transform: 'scale(1)', opacity: 1, offset: .65 }, { transform: 'translateY(-34px)', opacity: 0 }], { duration: 850, easing: 'ease-out' }); setTimeout(() => e.remove(), 850); }
 
   const SH = ['menu', 'how']; for (const id of SH) { const v = $(id), off = () => { v.hidden = true; }; LOOK.sheet(v, off); v.querySelector('.x').onclick = off; }
   const close = () => { for (const id of SH) $(id).hidden = true; };
