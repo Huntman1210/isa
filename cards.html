@@ -6,7 +6,7 @@
 <title>Isa!</title>
 <meta name="description" content="Isa! A card game for two, played on two phones.">
 <meta name="robots" content="noindex">
-<meta name="isa-build" content="54">
+<meta name="isa-build" content="55">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Laro Natin">
@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="look.css?5">
 <link rel="stylesheet" href="style.css?19">
 <link rel="stylesheet" href="wide.css?3">
+<link rel="stylesheet" href="pw.css?2">
 <script>getComputedStyle(document.documentElement).opacity;   // the glide between two pages needs the styles before the first picture</script>
 </head>
 <body data-mood="cards">
@@ -72,12 +73,13 @@
       <section class="poster" data-film="art/hub/v_isa.mp4?3"><div class="art"><img src="art/hub/p_isa.webp?27" width="860" height="1864" alt=""></div><div class="txt"><b class="huge">Classic</b><p>The one everybody knows. First to 500.</p></div></section>
       <section class="poster" data-film="art/cards/v_awa.mp4?2"><div class="art"><img src="art/cards/awa.webp?3" width="860" height="1864" alt=""></div><div class="txt"><b class="huge">Walang Awa</b><p>No mercy: draw cards pile up, and with 25 cards you are out. First to 1,000.</p></div></section>
       <section class="poster" data-film="art/cards/v_puro.mp4?2"><div class="art"><img src="art/cards/puro.webp?2" width="860" height="1864" alt=""></div><div class="txt"><b class="huge">Puro Wild</b><p>Every card is wild: anything goes on anything. First to 500.</p></div></section>
+      <section class="poster" data-g="power"><div class="art"><img src="art/power/poster.webp?2" width="860" height="1864" alt=""></div><div class="txt"><b class="huge">Superpowers</b><p>Everyone gets a power. Charge it, tap it, watch what happens. First to 500.<small class="by"></small></p></div></section>
     </div>
     <div class="upper"><div><span id="where" class="chip wait"><i></i><span id="whereT"></span></span></div><div class="home"><button id="roomT" class="ic" aria-label="Back to our games"><svg data-i="back" width="24" height="24"></svg></button><h1>Isa!</h1></div></div>
     <button id="scoreT" class="chip"><svg class="ico" viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M7.500 4.200h9v5.600a4.500 4.500 0 0 1-9 0zM7.500 5.800H4.300c0 3 1.200 4.900 3.600 5.200M16.500 5.800h3.200c0 3-1.200 4.900-3.600 5.200M12 14.300v3.200M8.300 20.200c0-1.700 1.300-2.700 3.700-2.700s3.700 1 3.700 2.700z"/></svg>Score</button>
     <div class="dock">
       <button id="callS" class="row callT" aria-pressed="false"><svg data-i="call" width="22" height="22"></svg><span>We are on a call<small id="callN"></small></span><i class="sw"></i></button>
-      <div id="deals"><button id="m0" class="btn main wide"><svg data-i="play" width="19" height="19"></svg>Deal the cards</button><button id="m1" class="btn main wide awa"><svg data-i="play" width="19" height="19"></svg>Deal the cards</button><button id="m2" class="btn main wide puro"><svg data-i="play" width="19" height="19"></svg>Deal the cards</button></div>
+      <div id="deals"><button id="m0" class="btn main wide"><svg data-i="play" width="19" height="19"></svg>Deal the cards</button><button id="m1" class="btn main wide awa"><svg data-i="play" width="19" height="19"></svg>Deal the cards</button><button id="m2" class="btn main wide puro"><svg data-i="play" width="19" height="19"></svg>Deal the cards</button><button id="m3" class="btn main wide power"><svg data-i="play" width="19" height="19"></svg>Deal the cards</button></div>
       <nav id="thumbs" class="strip" aria-label="Pick a game"></nav>
       <div class="two"><button id="menuT" class="ic soft" aria-label="Menu"><svg data-i="more" width="24" height="24"></svg></button></div>
     </div>
@@ -102,7 +104,7 @@
 
 <div id="menu" class="veil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="menuT_">
   <header><button id="howX" class="ic soft" aria-label="Back to the menu" hidden><svg data-i="back" width="22" height="22"></svg></button><h2 id="menuT_">Isa!</h2><button id="menuX" class="ic soft" aria-label="Back to the table"><svg data-i="close" width="22" height="22"></svg></button></header>
-  <div id="kind"><button id="goC"><img src="art/cards/kC.webp" width="640" height="484" alt=""><b>Classic</b><small>First to 500</small><small id="goS" role="status"></small></button><button id="goA" class="awa"><img src="art/cards/kA.webp?3" width="640" height="484" alt=""><b>Walang Awa</b><small>First to 1,000</small></button><button id="goP" class="puro"><img src="art/cards/kP.webp?2" width="640" height="484" alt=""><b>Puro Wild</b><small>First to 500</small></button></div>
+  <div id="kind"><button id="goC"><img src="art/cards/kC.webp" width="640" height="484" alt=""><b>Classic</b><small>First to 500</small><small id="goS" role="status"></small></button><button id="goA" class="awa"><img src="art/cards/kA.webp?3" width="640" height="484" alt=""><b>Walang Awa</b><small>First to 1,000</small></button><button id="goP" class="puro"><img src="art/cards/kP.webp?2" width="640" height="484" alt=""><b>Puro Wild</b><small>First to 500</small></button><button id="goW" class="power"><img src="art/power/k.webp?2" width="640" height="484" alt=""><b>Superpowers</b><small>First to 500</small></button></div>
   <div class="rows half">
     <button class="row" id="howB"><svg data-i="book" width="22" height="22"></svg><span>How to play</span></button>
     <button class="row" id="scoreB"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7.500 4.200h9v5.600a4.500 4.500 0 0 1-9 0zM7.500 5.800H4.300c0 3 1.200 4.900 3.600 5.200M16.500 5.800h3.200c0 3-1.200 4.900-3.600 5.200M12 14.300v3.200M8.300 20.200c0-1.700 1.300-2.700 3.700-2.700s3.700 1 3.700 2.700z"/></svg><span>Score</span></button>
@@ -154,6 +156,15 @@
         <li><span class="fan"><svg data-i="call" width="22" height="22"></svg></span><div><b>On a call?</b><p>Turn on the phone sign before the first card, then you say Isa out loud. It stays locked until the round is over.</p></div></li>
         <li><span class="fan"><i class="pts">500</i></span><div><b>Points</b><p>The winner gets the points still in the other hand: plain wilds 20, cards with a sign 50. First to 500 wins the match.</p></div></li>
       </ul>
+      <ul id="rulesW" hidden>
+        <li class="who_"><p class="by"></p></li>
+        <li data-c="r5 r9"><div><b>Classic, and one power each</b><p>Classic cards, Classic rules. Pick your power when the round starts.</p></div></li>
+        <li data-c="b3 gskip"><div><b>Light it up</b><p>Every card you play turns on a light, a sign or a wild turns on two, and getting hit gives you one.</p></div></li>
+        <li id="rulesU"><span class="fan"></span><div><b>Use it</b><p>All lights on? On your turn, before you play or draw, tap your power. Then play as always. Your last card must be played.</p></div></li>
+        <li data-c="b7" class="one"><div><b>One card left</b><p>An <b>Isa!</b> button pops up on both phones. Whoever taps it first wins: the one with one card is safe, or the other one makes them draw two.</p></div></li>
+        <li><span class="fan"><svg data-i="call" width="22" height="22"></svg></span><div><b>On a call?</b><p>Turn on the phone sign before the first card, then you say Isa out loud. It stays locked until the round is over.</p></div></li>
+        <li><span class="fan"><i class="pts">500</i></span><div><b>Points</b><p>The winner gets the points still in the other hand: numbers count as they are, signs 20, wilds 50. First to 500 wins the match.</p></div></li>
+      </ul>
     </div>
 </div></div>
 
@@ -166,10 +177,13 @@
 
 <script src="look.js?7"></script>
 <script src="rules.js?5"></script>
-<script src="wins.js?2"></script>
-<script src="net.js?18"></script>
+<script src="wins.js?4"></script>
+<script src="net.js?19"></script>
 <script src="bell.js?3"></script>
-<script src="table3d.js?3"></script>
-<script src="app.js?20"></script>
+<script src="pw_rules.js?2"></script>
+<script src="pw_fx.js?2"></script>
+<script src="pw_ui.js?2"></script>
+<script src="table3d.js?5"></script>
+<script src="app.js?22"></script>
 </body>
 </html>
