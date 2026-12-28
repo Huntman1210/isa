@@ -23,7 +23,7 @@ function size() {
 }
 function draw_(S, before) {
   const you = other(me), mine = S && S.turn === me && S.win < 0, want = [], { W, H, w, h } = G, deckHot = !S || (mine && S.ask < 0 && S.drew < 0 && (S.pend || !some(S, me)));
-  $('table').classList.toggle('mine', !!mine); $('table').classList.toggle('awa', !!S && S.awa); if ($('modes').hidden === !S) { $('modes').hidden = !!S; if (!S) reel().move(); }
+  $('table').classList.toggle('mine', !!mine); $('table').classList.toggle('awa', !!S && S.awa); if ($('modes').hidden === !S) { $('modes').hidden = !!S; if (!S) reel().move(); film(); }
   const n = S ? S.hands[me].length : 7; let s = .80, room = Math.max(1, Math.floor((W - 26 - w * s) / 34) + 1); if (n > room * 2) { s = .66; room = Math.max(1, Math.floor((W - 26 - w * s) / 31) + 1); }
   const rows = Math.max(1, Math.ceil(n / room)), per = Math.ceil(n / rows), cw = w * s, ch = h * s, y0 = H - G.sb - 84 - ch / 2; G.handTop = y0 - (rows - 1) * ch * .5 - ch / 2;
   const free = G.handTop - (G.st + 66 + h * .40 + 6) - 94, ds = Math.max(.5, Math.min(1, free / h)), mid1 = Math.min(G.mid0, G.handTop - 94 - h * ds / 2), midY = mid1; G.midY = midY;   // deck and pile make room for a big hand
@@ -37,7 +37,7 @@ function draw_(S, before) {
     const P = S.pile.slice(-5); P.forEach((k, i) => { const e = go(k, G.pileX + ((k * 37) % 9 - 4), midY + ((k * 53) % 9 - 4), ds, (k * 71) % 23 - 11, 20 + i, true); e.classList.remove('no', 'tap'); });
     const O = S.hands[you], os = .40, ow = w * os, ost = Math.min(ow * .62, (W * .84 - ow) / Math.max(1, O.length - 1)); O.forEach((k, i) => { const d = i - (O.length - 1) / 2, e = go(k, W / 2 + d * ost, G.st + 70 + h * os / 2 - (2 * d / O.length) ** 2 * 7, os, -d * Math.min(3, 26 / O.length), 5 + i * .001 + i, false); e.classList.remove('tap', 'no'); });
     const M = [...S.hands[me]].sort((a, b) => rank(a) - rank(b));
-    M.forEach((k, i) => { const r = Math.floor(i / per), m = Math.min(per, n - r * per), j = i % per, d = j - (m - 1) / 2, st = Math.min(cw * .84, (W - 26 - cw) / Math.max(1, m - 1)), dx = d * st, ok = mine && can(S, me, k), e = go(k, W / 2 + dx, y0 - (rows - 1 - r) * ch * .5 + (dx / W) * (dx / W) * 60 - (ok ? ch * .10 : 0), s, d * Math.min(3, 20 / m), 100 + r * 30 + j, true); e.classList.toggle('no', !!mine && !ok); e.classList.add('tap'); });
+    M.forEach((k, i) => { const r = Math.floor(i / per), m = Math.min(per, n - r * per), j = i % per, d = j - (m - 1) / 2, st = Math.min(cw * .84, (W - 26 - cw) / Math.max(1, m - 1)), dx = d * st, ok = mine && can(S, me, k), e = go(k, W / 2 + dx, y0 - (rows - 1 - r) * ch * .5 + (dx / W) * (dx / W) * 60 - (ok ? ch * (rows > 1 ? .11 : .16) : 0), s, d * Math.min(3, 20 / m), 100 + r * 30 + j, true); e.classList.toggle('no', !!mine && !ok); e.classList.add('tap'); });
   }
   for (const [q, e] of els) if (!want.includes(q)) { e.remove(); els.delete(q); }
   const tag = $('colorTag'), low = midY + h * ds / 2; tag.hidden = !S || !S.color; if (S && S.color) { tag.textContent = NAME[S.color]; tag.style.setProperty('--c', HEX[S.color]); tag.style.color = S.color === 'y' ? '#2e1c00' : ''; tag.style.left = G.pileX + 'px'; tag.style.top = low + 14 + 'px'; }
@@ -135,7 +135,11 @@ const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platfor
 if (!APPLE) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'app.webmanifest'; document.head.append(l); }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
 $('homeB').hidden = !!INSTALLED;
-let R; const reel = () => R || (R = LOOK.reel($('reel'), $('thumbs'), n => { $('m0').classList.toggle('away', n !== 0); $('m1').classList.toggle('away', n !== 1); $('thumbs').children[0].setAttribute('aria-label', 'Classic'); $('thumbs').children[1].setAttribute('aria-label', 'Walang Awa'); }));   // Classic and Walang Awa, side by side
+let R; const reel = () => R || (R = LOOK.reel($('reel'), $('thumbs'), n => { $('m0').classList.toggle('away', n !== 0); $('m1').classList.toggle('away', n !== 1); $('thumbs').children[0].setAttribute('aria-label', 'Classic'); $('thumbs').children[1].setAttribute('aria-label', 'Walang Awa'); if (R) film(); }));   // Classic and Walang Awa, side by side
+// the start screen moves: the film of the game you look at plays over its own first picture, only while it can be seen (the same file as on the start page, so it is loaded once)
+const film = () => [...$('reel').children].forEach((p, n) => { let v = p.querySelector('video'); const go = p.dataset.film && !$('modes').hidden && n === reel().now && !document.hidden && !LOOK.calm.matches && !(navigator.connection || {}).saveData;
+  if (go && !v) { v = document.createElement('video'); v.muted = v.loop = v.playsInline = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.onplaying = () => v.classList.add('on'); v.src = p.dataset.film; p.firstElementChild.append(v); }
+  if (go) v.play().catch(() => {}); else if (v) { v.pause(); if ($('modes').hidden) setTimeout(() => { if ($('modes').hidden) { v.removeAttribute('src'); v.load(); v.remove(); } }, 700); } });
 $('homeB').onclick = async () => { if (ask) { ask.prompt(); ask = null; return; } const t = $('homeS'); t.hidden = !t.hidden; t.textContent = APPLE ? 'In Safari, tap Share (the square with the arrow), then "Add to Home Screen", then Add.' : /SamsungBrowser/.test(navigator.userAgent) ? 'Tap the three lines at the bottom, then "Add to" or "Add page to", then "Home screen".' : 'In Chrome, tap the three dots at the top, then "Add to Home screen".'; };
 $('newB').onclick = () => { if (!T.S) return; if (!sure) { sure = 1; $('newS').textContent = 'Tap again to start over'; return; } $('menu').hidden = true; start_(T.S.awa); };
 $('roomB').onclick = $('roomT').onclick = () => { location.href = './' + location.hash; };
@@ -218,7 +222,7 @@ function start() {
   if (location.hash.length < 4 && mem.get('isa.link')) history.replaceState(null, '', '#' + mem.get('isa.link'));
   const q = new URLSearchParams(location.hash.slice(1)); secret = q.get('t') || ''; names = [q.get('a') || 'Player one', q.get('b') || 'Player two'].map(s => s.slice(0, 14));
   if (secret.length < 12) { $('make').hidden = false; return; }
-  mem.set('isa.link', location.hash.slice(1)); const s = mem.get('isa.seat.' + secret); if (s === '0' || s === '1') return sit(+s);
+  mem.set('isa.link', location.hash.slice(1)); const s = mem.get('isa.seat.' + secret) ?? (q.get('ask') ? null : WHOSE); if (s === '0' || s === '1') return sit(+s);
   $('p0').textContent = names[0]; $('p1').textContent = names[1]; $('p0').onclick = () => { wake(); sit(0); }; $('p1').onclick = () => { wake(); sit(1); }; $('who').hidden = false;
 }
 $('makeform').onsubmit = e => { e.preventDefault(); const a = $('n0').value.trim(), b = $('n1').value.trim(); if (!a || !b) return; secret = [...crypto.getRandomValues(new Uint8Array(20))].map(x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); names = [a, b]; const h = new URLSearchParams({ t: secret, a, b }).toString(); history.replaceState(null, '', '#' + h); mem.set('isa.link', h); wake(); sit(0); };
@@ -228,6 +232,6 @@ addEventListener('hashchange', () => location.reload());
 // the newest page: ask the site itself (not a stored copy) which build is live, and load it if this page is older. At most once per build, so it can never loop
 const BUILD = +(document.querySelector('meta[name="isa-build"]') || {}).content || 0; let askedAt = 0;
 function newest() { if (Date.now() - askedAt < 300000) return; askedAt = Date.now(); fetch('./?b=' + askedAt, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /name="isa-build" content="(\d+)"/.exec(t), n = m ? +m[1] : 0, have = +(/[?&]u=(\d+)/.exec(location.search) || [])[1] || 0; if (n > BUILD && n > have) location.replace(location.pathname + '?u=' + n + location.hash); }).catch(() => {}); }
-newest(); document.addEventListener('visibilitychange', () => { if (!document.hidden) newest(); });
+newest(); document.addEventListener('visibilitychange', () => { if (!document.hidden) newest(); if (R) film(); });
 start();
 }

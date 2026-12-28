@@ -6,14 +6,14 @@
 <title>Isa!</title>
 <meta name="description" content="Isa! A card game for two, played on two phones.">
 <meta name="robots" content="noindex">
-<meta name="isa-build" content="31">
+<meta name="isa-build" content="32">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Laro Natin">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#05070d">
-<link rel="icon" href="logo192.png?2">
-<link rel="apple-touch-icon" href="logo180.png?2">
+<link rel="icon" href="logo192.png?3">
+<link rel="apple-touch-icon" href="logo180.png?3">
 <link rel="preload" href="art/look/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="look.css?3">
 <link rel="stylesheet" href="style.css?13">
@@ -22,7 +22,7 @@
 <body data-mood="cards">
 
 <section id="make" class="first" hidden>
-  <img src="art/hub/p_isa.webp?24" width="860" height="1864" alt="">
+  <img src="art/hub/p_isa.webp?27" width="860" height="1864" alt="">
   <div class="low">
     <h1>Isa!</h1>
     <p class="lead">A card game for two, on two phones. "Isa" means one.</p>
@@ -37,7 +37,7 @@
 </section>
 
 <section id="who" class="first" hidden>
-  <img src="art/hub/p_isa.webp?24" width="860" height="1864" alt="">
+  <img src="art/hub/p_isa.webp?27" width="860" height="1864" alt="">
   <div class="low">
     <h1>Isa!</h1>
     <p class="lead">Who is holding this phone?</p>
@@ -68,7 +68,7 @@
   </div>
   <div id="modes" hidden>
     <div id="reel" class="reel">
-      <section class="poster"><div class="art"><img src="art/hub/p_isa.webp?24" width="860" height="1864" alt=""></div><div class="txt"><b class="huge">Classic</b><p>The one everybody knows. First to 500.</p></div></section>
+      <section class="poster" data-film="art/hub/v_isa.mp4?3"><div class="art"><img src="art/hub/p_isa.webp?27" width="860" height="1864" alt=""></div><div class="txt"><b class="huge">Classic</b><p>The one everybody knows. First to 500.</p></div></section>
       <section class="poster"><div class="art"><img src="art/cards/awa.webp" width="860" height="1864" alt=""></div><div class="txt"><b class="huge">Walang Awa</b><p>No mercy: draw cards pile up, and with 25 cards you are out. First to 1,000.</p></div></section>
     </div>
     <div class="upper"><div><span id="where" class="chip wait"><i></i><span id="whereT"></span></span></div><div class="home"><button id="roomT" class="ic" aria-label="Back to our games"><svg data-i="back" width="24" height="24"></svg></button><h1>Isa!</h1></div></div>
@@ -99,7 +99,7 @@
 
 <div id="menu" class="veil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="menuT_">
   <header><h2 id="menuT_">Isa!</h2><button id="menuX" class="ic soft" aria-label="Back to the table"><svg data-i="close" width="22" height="22"></svg></button></header>
-  <div id="kind"><button id="goC"><img src="art/hub/p_isa.webp?24" width="860" height="1864" alt=""><b>Classic</b><small>First to 500</small></button><button id="goA" class="awa"><img src="art/cards/awa.webp" width="860" height="1864" alt=""><b>Walang Awa</b><small>First to 1,000</small></button></div>
+  <div id="kind"><button id="goC"><img src="art/cards/kC.webp" width="640" height="484" alt=""><b>Classic</b><small>First to 500</small></button><button id="goA" class="awa"><img src="art/cards/kA.webp" width="640" height="484" alt=""><b>Walang Awa</b><small>First to 1,000</small></button></div>
   <p class="lead" id="goS" role="status"></p>
   <button class="row" id="howB" aria-expanded="false"><svg data-i="book" width="22" height="22"></svg><span>How to play</span><svg data-i="next" width="20" height="20" class="go"></svg></button>
   <div id="rules" hidden>
@@ -133,9 +133,9 @@
   <button class="row" id="swapB"><svg data-i="person" width="22" height="22"></svg><span id="swapT"></span></button>
 </div></div>
 
-<script src="look.js?3"></script>
+<script src="look.js?4"></script>
 <script src="rules.js?4"></script>
-<script src="net.js?12"></script>
+<script src="net.js?13"></script>
 <script src="bell.js?3"></script>
 <script src="app.js?14"></script>
 </body>

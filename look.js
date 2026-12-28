@@ -18,7 +18,7 @@ const LOOK = (() => {
   // a sheet goes away when you tap beside it, press Escape or pull it down by its title
   function sheet(veil, away) {
     const s = veil.querySelector('.sheet'), g = s.querySelector('header') || s; let y0 = 0, t0 = 0, dy = 0, on = false;
-    let came = 0; new MutationObserver(() => { if (!veil.hidden) came = performance.now(); }).observe(veil, { attributeFilter: ['hidden'] }); veil.addEventListener('click', e => { if (e.detail && performance.now() - came < 350) { e.stopPropagation(); e.preventDefault(); } }, true);   // the second tap of a quick double tap must not hit something on the sheet that is just coming up
+    let came = 0; new MutationObserver(() => { if (!veil.hidden) came = performance.now(); }).observe(veil, { attributeFilter: ['hidden'] }); veil.addEventListener('click', e => { if (e.detail && e.timeStamp - came < 350) { e.stopPropagation(); e.preventDefault(); } }, true);   // the second tap of a quick double tap must not hit something on the sheet that is just coming up
     veil.addEventListener('click', e => { if (e.target === veil) away(); }); addEventListener('keydown', e => { if (e.key === 'Escape' && !veil.hidden) away(); });
     g.onpointerdown = e => { if (e.target.closest('button')) return; on = true; y0 = e.clientY; t0 = e.timeStamp; dy = 0; g.setPointerCapture(e.pointerId); s.classList.add('held'); };
     g.onpointermove = e => { if (!on) return; dy = e.clientY - y0; s.style.transform = `translateY(${dy > 0 ? dy : dy / 6}px)`; };

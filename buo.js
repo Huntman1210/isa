@@ -255,7 +255,7 @@ function newest() { if (now() - askedAt < 300000) return; askedAt = now(); fetch
 
 (function start() {   // who we are comes from the link and from the game room
   if (location.hash.length < 4 && mem.get('isa.link')) history.replaceState(null, '', '#' + mem.get('isa.link'));
-  const q = new URLSearchParams(location.hash.slice(1)); secret = q.get('t') || ''; names = [q.get('a') || 'Player one', q.get('b') || 'Player two'].map(s => s.slice(0, 14)); const seat = mem.get('isa.seat.' + secret);
+  const q = new URLSearchParams(location.hash.slice(1)); secret = q.get('t') || ''; names = [q.get('a') || 'Player one', q.get('b') || 'Player two'].map(s => s.slice(0, 14)); const seat = mem.get('isa.seat.' + secret) ?? WHOSE;
   if (secret.length < 12 || (seat !== '0' && seat !== '1')) return location.replace('./' + location.hash); me = +seat; you = names[1 - me]; reel.glide(Math.max(0, ID.indexOf(mem.get('buo.last'))), true); $('tag').textContent = you; $('tag').style.setProperty('--c', COLOR[1 - me]); where(); newest();
   table(secret, me, { state: take, event, peer(h) { far.here = h; if (h) say({ t: 'at', q: cur }); else { far.at = null; farGone(); } where(); }, line(ok) { up = ok; where(); }, old() {}, stale() { tip('Getting the newest version of the game', 8000); } }, { space: 'buo', ok: m => m.buo === 1 && !!m.z && typeof m.z === 'object', fix: m => m }).then(t => { T = t; if (t.S) take(t.S); say({ t: 'at', q: cur }); where(); });
   setInterval(() => { if (!document.hidden) say({ t: 'at', q: cur }); }, 9000);

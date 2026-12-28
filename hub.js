@@ -44,7 +44,7 @@ function start() {
   if (location.hash.length < 4 && mem.get('isa.link')) history.replaceState(null, '', '#' + mem.get('isa.link'));
   const q = new URLSearchParams(location.hash.slice(1)); secret = q.get('t') || ''; names = [q.get('a') || 'Player one', q.get('b') || 'Player two'].map(s => s.slice(0, 14));
   if (secret.length < 12) { $('make').hidden = false; return; }
-  mem.set('isa.link', location.hash.slice(1)); const s = mem.get('isa.seat.' + secret); if (s === '0' || s === '1') return sit(+s);
+  mem.set('isa.link', location.hash.slice(1)); const s = mem.get('isa.seat.' + secret) ?? (q.get('ask') ? null : WHOSE); if (s === '0' || s === '1') return sit(+s);
   for (const i of [0, 1]) { const b = $('p' + i); b.innerHTML = `<i aria-hidden="true"></i><span></span>` + LOOK.ico('next', 22); b.children[0].dataset.c = names[i][0]; b.children[1].textContent = names[i]; b.dataset.mood = i ? 'cards' : 'buo'; b.onclick = () => sit(i); } $('who').hidden = false;
 }
 $('makeform').onsubmit = e => { e.preventDefault(); const a = $('n0').value.trim(), b = $('n1').value.trim(); if (!a || !b) return; secret = [...crypto.getRandomValues(new Uint8Array(20))].map(x => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join(''); names = [a, b]; const h = new URLSearchParams({ t: secret, a, b }).toString(); history.replaceState(null, '', '#' + h); mem.set('isa.link', h); sit(0); };
