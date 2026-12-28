@@ -14,8 +14,8 @@ function begin() {
   $('cover').classList.add('gone'); for (const i of [0, 1]) { const b = $('p' + i); b.innerHTML = `<span class="tok s${i * 2}">${U.safe(pair[i][0])}</span><span>${U.safe(pair[i])}</span>`; b.onclick = () => { $('who').hidden = true; $('cover').classList.remove('gone'); sit(i); }; } $('who').hidden = false;
 }
 
-// ---- loading. Rules and table must come; everything else may be missing
-const part = (f, tries = 3) => new Promise(done => { const go = n => { const s = document.createElement('script'); s.dataset.part = 1; s.async = false; s.src = f + '?' + (window.KR_V || 1) + (n ? '.' + n : ''); s.onload = () => done(true); s.onerror = () => { s.remove(); if (n + 1 < tries) setTimeout(() => go(n + 1), 350 * (n + 1)); else done(false); }; document.head.append(s); }; go(0); });
+// ---- loading. Rules and table must come; everything else may be missing. Asked for with the page's build number, so a phone never plays with parts of an older build
+const part = (f, tries = 3) => new Promise(done => { const go = n => { const s = document.createElement('script'); s.dataset.part = 1; s.async = false; s.src = f + '?' + BUILD + (n ? '.' + n : ''); s.onload = () => done(true); s.onerror = () => { s.remove(); if (n + 1 < tries) setTimeout(() => go(n + 1), 350 * (n + 1)); else done(false); }; document.head.append(s); }; go(0); });
 const tries = () => { const n = +(sessionStorage.getItem('kr.again') || 0); sessionStorage.setItem('kr.again', n + 1); return n < 4; };   // weak internet: ask for the page again a few times, then say so
 async function sit(i) {
   me = i * 2; you = pair[1 - i]; mem.set('isa.seat.' + secret, String(i)); document.body.classList.toggle('seat1', i === 1); window.bell && bell.start(); let k = .1; const step = x => U.load(k = Math.max(k, x)); step(.15);
@@ -27,7 +27,7 @@ async function sit(i) {
 const far = () => U.live(alone() ? null : here), pads = () => { const c = getComputedStyle($('top')), d = getComputedStyle($('dock')); return { top: parseFloat(c.top) + 66, bottom: parseFloat(d.bottom) + $('dock').offsetHeight + 46, left: 0, right: 0 }; };
 const fit = () => { const r = $('dieB').getBoundingClientRect(); if (window.KRS) KRS.dieAt = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; stage && stage.size(innerWidth, innerHeight, pads()); const a = stage && stage.screen('y' + (me + 1) % 4 + '_0'); $('bots').style.top = pads().top + 'px'; };
 async function board() {
-  try { if (!window.KRS || /[&#]flat=1/.test(location.hash)) throw new Error('no stage'); try { KRS.size(innerWidth, innerHeight, pads()); } catch (e) {} await KRS.init($('sea')); stage = KRS; } catch (e) { if (window.KRS) console.log('stage: ' + e.message); stage = FLAT; FLAT.show(); }
+  try { if (!window.KRS || /[&#]flat=1/.test(location.hash)) throw new Error('no stage'); KRS.PV = BUILD; try { KRS.size(innerWidth, innerHeight, pads()); } catch (e) {} await KRS.init($('sea')); stage = KRS; } catch (e) { if (window.KRS) console.log('stage: ' + e.message); stage = FLAT; FLAT.show(); }
   fit(); stage.view(me); try { if (!window.KRP || stage === FLAT) throw new Error('no pieces'); KRP.on = moment; await KRP.init(KRS); pieces = KRP; } catch (e) { if (window.KRP && stage !== FLAT) console.log('pieces: ' + e.message); pieces = FLAT; FLAT.show(); }
 }
 let final = false; const moment = (n, x) => { if (n !== 'home' || !final) snd(n, x); if (n === 'bump') buzz([14, 30, 22]); else if (n === 'home') buzz(18); };
