@@ -1,7 +1,7 @@
 // hub.js  the game room. The link says who we are (#t=secret&a=name&b=name); this page sets that up once and then shows our games
 {
 const $ = id => document.getElementById(id), mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-const READY = { buo: true, tahanan: true, akin: false, cards: true }, LABEL = { buo: 'Buo!', tahanan: 'Tahanan', akin: 'Akin!', cards: 'Isa!' };   // a game's tile opens once the game is online
+const READY = { buo: true, tahanan: true, akin: false, cards: true, karera: true }, LABEL = { buo: 'Buo!', tahanan: 'Tahanan', akin: 'Akin!', cards: 'Isa!', karera: 'Karera!' };   // a game's tile opens once the game is online
 let secret = '', names = ['', ''], me = 0;
 
 function room() {
@@ -20,7 +20,7 @@ function room() {
     for (const k of ['hub', ...Object.keys(LABEL)]) at[k] = to[k]; const g = Object.keys(LABEL).find(k => at[k]), here = !!g || !!at.hub; $('where').classList.remove('wait'); $('where').classList.toggle('on', here); LOOK.roll($('whereT'), g ? `${you} is playing ${LABEL[g]}` : here ? `${you} is online` : `${you} is away`);
     T.forEach((t, i) => { const e = t.querySelector('em'), k = t.dataset.g; e.hidden = !at[k] && READY[k]; e.innerHTML = at[k] ? '<i class="dot"></i>' : ''; e.append(at[k] ? `${you} is here` : 'Coming soon'); S[i].querySelector('.dot')?.remove(); if (at[k]) S[i].insertAdjacentHTML('beforeend', '<i class="dot"></i>'); }); button();
     if (g && !touched) glide(nr(g));   /* they are in a game: that one comes to the front, as long as nobody has chosen another here */
-  }, L = lobby(secret, me, seen, { cards: '', buo: 'buo', akin: 'akin', tahanan: 'tahanan' }, bell.note);
+  }, L = lobby(secret, me, seen, { cards: '', buo: 'buo', akin: 'akin2', tahanan: 'tahanan', karera: 'karera' }, bell.note);
   T.forEach(t => { const e = t.querySelector('em'); e.hidden = READY[t.dataset.g]; e.textContent = 'Coming soon'; }); ring(you, L);
   const fresh = (document.querySelector('meta[name="isa-new"]') || {}).content; if (fresh && +mem.get('isa.saw') < BUILD) { mem.set('isa.saw', BUILD); const p = document.createElement('p'); p.id = 'news'; p.textContent = 'New: ' + fresh; $('room').append(p); setTimeout(() => p.remove(), 6500); }
   window.hubTest = { me, names, READY, seen, glide: i => { touched = true; glide(i, true); move(); } };
