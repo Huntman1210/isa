@@ -1,0 +1,91 @@
+// ta_life.js  one person living in the house: walking, sitting, lying down, doing things; and little ideas of their own when nobody tells them what to do
+import * as T from './ta_three.js'; import { hips, couple } from './ta_people.js'; import { STEP } from './ta_plans.js'; import { GOODS } from './ta_goods.js';
+const SPEED = 1.12, NATURAL = .88, wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; }, ease = t => t * t * (3 - 2 * t);
+export function actor(V, i, P) {
+  const A = { i, P, x: 0, z: 0, l: 0, y: 0, r: 0, st: 'stand', way: null, k: 0, then: null, seat: null, slide: null, idle: 4 + Math.random() * 5, moved: true, away: false, sleeps: false, tall: 1, sx: 0, sz: 0, pair: null };
+  P.play('idle'); P.armOut = .07; const v = new T.Vector3();
+  const lift = P.lift, sit = P.hip;   // the hips stand this high
+  A.lift = lift; A.head = o => { P.head.getWorldPosition(o); return o; };
+  const slideTo = (x, z, y, r, time, then) => { A.slide = { x0: A.x, z0: A.z, y0: A.y, r0: A.r, x, z, y, r: A.r + wrap(r - A.r), t: 0, time, then }; };
+  A.stop = () => { A.way = null; A.then = null; };
+  // get up from the sofa or the bed, then go on
+  const up = next => { if (!A.seat) return next(); const s = A.seat; A.seat = null; P.asleep = false; P.noHead = false; P.mood = { smile: .25 }; A.st = 'up'; const f = s.out || V.ways.near(s.x + Math.sin(s.r) * .6, s.z + Math.cos(s.r) * .6, s.l) || { x: s.x, z: s.z }; if (s.lie) { P.play('wakeup', { again: 1, fade: .1, speed: .9, done: () => { A.st = 'stand'; P.play('idle'); next(); } }); slideTo(f.x, f.z, s.floor, s.r + s.side * 1.2, 1.4); } else { P.play('situp', { fade: .15, done: () => { A.st = 'stand'; P.play('idle'); next(); } }); slideTo(f.x, f.z, s.floor, s.r, 1); } V.chair && V.chair(s.id, false); };
+  // the two let go of each other: whoever is not on the way somewhere else stands (or sits) quietly again, a small step apart
+  A.leave = () => { const q = A.pair; if (!q || q.setup) return; for (const X of [q.A, q.B]) X.pair = null; for (const X of [q.A, q.B]) X.freed(q); q.then && q.then(false); };
+  A.freed = q => { P.talking = false; A.idle = 6 + Math.random() * 8; if (A.st !== 'pair') { if (A.way) { A.stop(); A.st = 'stand'; P.play('idle'); } return; } P.mood = { smile: .4 }; if (A.seat) { A.st = 'sit'; P.play('sit', { fade: .5 }); return; } A.st = 'stand'; const b = q.back && q.back[A.i]; if (b && V.ways.free(b.x, b.z, A.l)) A.step(b, () => P.play('idle', { fade: .3 }), -1); else P.play('idle', { fade: .5 }); };
+  // one or two small steps without turning: dir 1 forward, -1 backward
+  A.step = (p, then, dir = 1) => { const d = Math.hypot(p.x - A.x, p.z - A.z); P.play('walk', { again: 1, at: dir < 0 ? 400 : 0, speed: .75 * dir / A.tall, fade: .25 }); slideTo(p.x, p.z, A.y, p.r ?? A.r, .3 + d / .62, then); };
+  A.up = next => { A.leave(); up(next || (() => {})); };
+  A.go = (x, z, l, then, run) => { A.leave(); A.idle = 7 + Math.random() * 9; up(() => { A.slide = null; const p = V.ways.path({ x: A.x, z: A.z, l: A.l }, { x, z, l }, (V.people || []).filter(B => B && B !== A && !B.away).map(B => B.way ? B.way[B.way.length - 1] : B)); if (!p) { A.st = 'stand'; P.play('idle'); then && then(false); return; } let len = 0; for (let k = 1; k < p.length; k++) len += Math.hypot(p[k].x - p[k - 1].x, p[k].z - p[k - 1].z); A.way = p; A.k = 1; A.then = then; A.st = 'walk'; A.run = run || len > 13; if (p.length < 2) return arrive(); P.play(A.run ? 'jog' : 'walk', { speed: A.run ? .82 : SPEED / NATURAL / A.tall, fade: .22 }); }); };
+  const arrive = () => { A.way = null; A.st = 'stand'; P.play('idle', { fade: .25 }); const f = A.then; A.then = null; f && f(true); };
+  A.face = (r, then) => { const d = Math.abs(wrap(r - A.r)); if (d < .08) { then && then(); return; } slideTo(A.x, A.z, A.y, r, .12 + d * .16, then); };
+  // s: { x, z, h, r, l, id, n } from the view
+  A.sit = (s, then) => { if (!s) return; A.leave(); const f = s.front || V.ways.near(s.x + Math.sin(s.r) * .62, s.z + Math.cos(s.r) * .62, s.l); if (!f) return; A.seat && A.seat.id === s.id && A.seat.n === s.n ? then && then() : A.go(f.x, f.z, f.l, ok => { if (ok === false) return; const k = A.tall, back = -hips('sit', 0)[2] * sit(), rx = s.x + Math.sin(s.r) * back, rz = s.z + Math.cos(s.r) * back; V.chair && V.chair(s.id, true); A.face(s.r, () => { A.st = 'down'; A.seat = { ...s, floor: A.y, out: { x: f.x, z: f.z } }; P.play('sitdown', { fade: .15, done: () => { P.play('sit', { fade: .3 }); A.st = 'sit'; A.idle = 14 + Math.random() * 26; then && then(); } }); slideTo(rx, rz, A.y + Math.max(-.03, s.h - .425 * k), s.r, 1.05); }); }); };
+  // lie on the bed: head at the pillow
+  A.lie = (s, asleep, then) => { const f = s.front; if (!f) return; A.go(f.x, f.z, f.l, ok => { if (ok === false) return; const h = hips('wakeup', 0), hp = sit(), rx = s.x - Math.sin(s.r) * h[2] * hp, rz = s.z - Math.cos(s.r) * h[2] * hp; A.face(s.r + s.side * .9, () => { A.st = 'down'; A.seat = { ...s, lie: 1, floor: A.y, out: { x: f.x, z: f.z } }; P.play('wakeup', { again: 1, at: 0, speed: 1e-6, fade: 1.1 }); P.noHead = true; slideTo(rx, rz, A.y + s.h - .035 + (P.thick || 0), s.r, 1.15, () => { A.st = 'lie'; P.asleep = !!asleep; P.mood = asleep ? { smile: .12 } : { smile: .3 }; A.idle = 40 + Math.random() * 30; then && then(); }); }); }); };
+  // do something for a while: q = { x, z, l, r, clip, time, mood, then }
+  A.act = q => { A.leave(); const go = () => { const f = () => { A.st = 'act'; A.until = q.time || 5; A.done = q.then; P.play(q.clip, { fade: .3, speed: q.speed || 1 }); if (q.mood) P.mood = q.mood; P.talking = !!q.talk; }; q.r === undefined ? f() : A.face(q.r, f); }; q.x === undefined ? up(go) : A.go(q.x, q.z, q.l, ok => ok !== false ? go() : q.then && q.then(false)); };
+  const endAct = () => { A.st = 'stand'; P.talking = false; P.mood = { smile: .25 }; P.play('idle', { fade: .35 }); const f = A.done; A.done = null; A.idle = 5 + Math.random() * 8; f && f(); };
+  A.aside = p => { A.leave(); if (A.st !== 'stand' && A.st !== 'act') return; A.st = 'stand'; P.play('walk', { speed: .8, fade: .15 }); slideTo(p.x, p.z, V.ways.y(p.x, p.z, p.l), A.r, .35 + Math.hypot(p.x - A.x, p.z - A.z) / 1.4, () => P.play('idle', { fade: .25 })); };   // something was put where this one stood
+  A.put = (x, z, l, r = 0) => { A.leave(); A.x = x; A.z = z; A.l = l; A.r = r; A.y = V.ways.y(x, z, l); A.way = null; A.slide = null; A.seat = null; A.st = 'stand'; P.asleep = false; P.noHead = false; P.play('idle', { again: 1, fade: .01 }); A.moved = true; };
+  // sit or lie at once, without walking there (when the page opens)
+  A.at = (s, lie, asleep) => { A.leave(); const h = hips(lie ? 'wakeup' : 'sit', 0), hp = sit(); A.l = s.l; A.r = s.r; A.x = s.x - Math.sin(s.r) * h[2] * hp; A.z = s.z - Math.cos(s.r) * h[2] * hp; const fl = V.ways.y(s.x, s.z, s.l); A.y = fl + (lie ? s.h - .035 + (P.thick || 0) : Math.max(-.03, s.h - .425 * A.tall)); A.seat = { ...s, lie: lie ? 1 : 0, floor: fl, out: s.front }; A.st = lie ? 'lie' : 'sit'; A.way = A.slide = null; P.asleep = !!asleep; P.noHead = !!lie; P.play(lie ? 'wakeup' : 'sit', { again: 1, at: 0, speed: lie ? 1e-6 : 1, fade: .01 }); A.idle = 20 + Math.random() * 20; A.moved = true; if (!lie && V.chair) V.chair(s.id, true); };
+  A.tick = dt => {
+    const ox = A.x, oz = A.z, oy = A.y, or = A.r;
+    if (A.slide) { const s = A.slide; s.t = Math.min(1, s.t + dt / s.time); const k = ease(s.t); A.x = s.x0 + (s.x - s.x0) * k; A.z = s.z0 + (s.z - s.z0) * k; A.y = s.y0 + (s.y - s.y0) * k; A.r = s.r0 + (s.r - s.r0) * k; if (s.t >= 1) { A.slide = null; s.then && s.then(); } }
+    else if (A.way) { let left = dt * (A.run ? 2.35 : SPEED); while (left > 0 && A.way) { const q = A.way[A.k], dx = q.x - A.x, dz = q.z - A.z, d = Math.hypot(dx, dz), want = d > .01 ? Math.atan2(dx, dz) : A.r, slow = q.st ? .72 : 1, turn = Math.abs(wrap(want - A.r)); A.r += wrap(want - A.r) * (1 - Math.exp(-dt * 11)); const st = left * slow * (turn > 1.2 ? .35 : 1); if (st >= d) { A.x = q.x; A.z = q.z; left -= d / slow; if (q.st) A.l = q.l; A.k++; if (A.k >= A.way.length) { A.onStair = false; arrive(); break; } A.onStair = !!A.way[A.k].st; } else { A.x += dx / d * st; A.z += dz / d * st; left = 0; } }
+      const y = A.onStair ? V.ways.climb(A.z) : V.ways.y(A.x, A.z, A.l); A.y += (y - A.y) * (A.onStair ? 1 : 1 - Math.exp(-dt * 14)); }
+    if (A.way && V.step && P.stride) { const h = Math.floor(P.stride() * 2); if (h !== A.foot) { A.foot = h; V.step(A); } }   // a foot touches the floor
+    if (A.st === 'act') { A.until -= dt; if (A.until <= 0) endAct(); }
+    if (A.pair && A.pair.A === A) { const q = A.pair, w = q.late; if (w && (w.t -= dt) <= 0) { q.late = null; w.go(); } q.left -= dt; if (q.left <= 0) A.leave(); }
+    // two who meet while walking step a little to the side, each to the own right
+    { let sx = 0, sz = 0; if (A.way && !A.onStair) for (const B of V.people || []) { if (!B || B === A || B.away || B.l !== A.l || !B.way) continue; const dx = A.x - B.x, dz = A.z - B.z, d = Math.hypot(dx, dz); if (d > 1.3) continue; const rx = -Math.cos(A.r), rz = Math.sin(A.r), side = dx * rx + dz * rz < -.2 ? -1 : 1, k = Math.min(1, (1.3 - d) / .7) * .27 * side; if (V.ways.free(A.x + rx * k, A.z + rz * k, A.l)) { sx = rx * k; sz = rz * k; } } const q = 1 - Math.exp(-dt * 6); A.sx += (sx - A.sx) * q; A.sz += (sz - A.sz) * q; if (Math.abs(A.sx) + Math.abs(A.sz) < .001) A.sx = A.sz = 0; }
+    A.r = wrap(A.r); A.moved = A.moved || Math.abs(A.x - ox) + Math.abs(A.z - oz) + Math.abs(A.y - oy) > .0005 || A.r !== or; P.g.position.set(A.x + A.sx, A.y + lift(), A.z + A.sz); P.g.rotation.y = A.r; P.g.visible = !A.away; if (!A.away) P.tick(dt);
+  };
+  A.free = () => !A.pair && !A.way && !A.slide && (A.st === 'stand' || A.st === 'sit');
+  return A;
+}
+// orders: the few things one can tell a person. They are small, so the other phone can get them too:
+// { k: 'go', x, z, l } { k: 'sit', id, n } { k: 'lie', id, n, zz } { k: 'use', id, s } { k: 'act', c, s, m } { k: 'up' } { k: 'meet' } { k: 'talk' }
+// { k: 'pair', c, l, at: [place of 0, place of 1], go: [where they walk to first], id, n: [seats], s }: for both of them. Gives false when it cannot be done
+export function perform(V, A, B, m, then) {
+  if (m.k === 'go') { const p = V.ways.near(m.x, m.z, m.l || 0); if (!p) return false; A.go(p.x, p.z, p.l, then, m.run); return true; }
+  if (m.k === 'sit') { const s = V.free(m.id, m.n, A) && V.seat(m.id, m.n); if (!s) return false; A.sit(s, then); return true; }
+  if (m.k === 'lie') { const s = V.beds(A).find(b => b.id === m.id && b.n === m.n); if (!s) return false; A.lie(s, m.zz, then); return true; }
+  if (m.k === 'use') { const q = V.things().find(o => o.id === m.id), u = q && USE[q.g], s = u && V.spotAt(q, u.d); if (!s) return false; A.act({ ...s, clip: u.clip, time: m.s || u.s, mood: u.mood, then }); return true; }
+  if (m.k === 'act') { A.act({ x: m.x, z: m.z, l: m.l, r: m.r, clip: m.c, time: m.s || 5, mood: m.m, then }); return true; }
+  if (m.k === 'up') { A.up(then); return true; }
+  if (m.k === 'pair') { if (!B || B.away || B.sleeps) return false; return pairUp(V, A, B, m, then); }
+  if (m.k === 'meet') { if (!B || B.away || B.sleeps || B.pair) return false; meet(V, A, B, then); return true; }
+  if (m.k === 'talk') { if (!B || B.away || B.sleeps) return false; talk(A, B); return true; }
+  return false;
+}
+// both walk to their places, take the last small steps towards each other, then the pose for two begins. then(true) = it began, then(false) = it is over (or did not work)
+function pairUp(V, A, B, m, then) {
+  const two = [A, B]; for (const X of two) X.leave(); const q = { c: m.c, A, B, setup: true, on: 0, left: 40, back: m.go, then }; let here = 0; const mine = X => X.pair === q, fail = () => A.pair === q && A.leave();
+  const begin = () => { if (!mine(A) || !mine(B)) return; A.talks = B.talks = null; for (const X of two) { X.st = 'pair'; X.P.talking = false; X.P.mood = { smile: .75 }; X.moved = true; } couple(m.c, A.P, B.P, { fade: .55 }); q.on = 1; q.left = q.long = m.s || 20; then && then(true); };
+  const come = () => { if (++here === 2) { if (m.c === 'cozy') return begin(); let n = 0; for (const X of two) X.step(m.at[X.i], () => { if (++n === 2) begin(); else if (mine(X)) X.P.play('idle', { fade: .25 }); }); } };
+  for (const X of two) X.pair = q;
+  for (const X of two) X.idle = 30;
+  const start = X => { const ok = f => () => mine(X) && f(); if (m.c === 'cozy') { const s = V.seat(m.id, m.n[X.i]); if (!s) return fail(); X.sit(s, ok(come)); } else { const g = m.go[X.i], t = m.at[X.i]; X.go(g.x, g.z, m.l, r => { if (!mine(X)) return; if (r === false) return fail(); X.face(t.r, ok(come)); }); } };
+  if (m.c === 'cozy' && two.some(X => !V.seat(m.id, m.n[X.i]))) { for (const X of two) X.pair = null; return false; }
+  const w = m.w || [0, 0]; for (const X of two) if (!w[X.i]) start(X); q.setup = false; for (const X of two) if (w[X.i]) q.late = { X, t: w[X.i], go() { q.setup = true; start(X); q.setup = false; } }; return true;
+}
+// an idea of their own: what a person could do right now. Gives one order, or nothing
+export function idea(V, A, other, traits = []) {
+  const has = q => traits.includes(q), o = [], here = q => (q.l || 0) === A.l || Math.random() < .25, add = (w, m) => o.push([w, m]), any = a => a[Math.floor(Math.random() * a.length)];
+  if (A.st === 'sit') { add(3, { k: 'up' }); add(has('cozy') ? 3 : 1.2, null); if (other && !other.away && other.st === 'sit' && Math.hypot(other.x - A.x, other.z - A.z) < 2.6) add(4, { k: 'talk' }); }
+  else {
+    const seats = V.seats(A); if (seats.length) { const s = any(seats); add(has('cozy') ? 4 : 2.4, { k: 'sit', id: s.id, n: s.n }); }
+    const p = V.somewhere(A), g = !V.dark() && V.garden(); if (p) add(1.6, { k: 'go', ...p }); if (g) add(has('nature') ? 1.9 : .4, { k: 'go', ...g });
+    if (other && !other.away && !other.sleeps && !other.way && other.st !== 'lie') add(has('social') || has('funny') ? 3.4 : 1.8, { k: 'meet' });
+    for (const q of V.things()) { if (!here(q)) continue; const u = USE[q.g]; if (u && V.spotAt(q, u.d)) add(u.w * (u.t && u.t.some(has) ? 2.4 : 1), { k: 'use', id: q.id, s: Math.round((u.s + Math.random() * 3) * 10) / 10 }); }
+    add(.5, { k: 'act', c: 'phone', s: 6, m: { smile: .35 } }); add(.25, { k: 'act', c: 'arms', s: 4 });
+  }
+  let s = o.reduce((a, q) => a + q[0], 0) * Math.random(); for (const [w, m] of o) { s -= w; if (s <= 0) return m; } return null;
+}
+export const USE = {   // what one can do at a thing: clip, seconds, distance, how often, who likes it, the word on the button
+  stove: { clip: 'use', s: 7, d: .42, w: 1.1, t: ['foodie'], say: 'Cook something', mood: { smile: .4 } }, sinkc: { clip: 'use', s: 5, d: .42, w: .7, t: ['neat'], say: 'Wash the dishes' }, fridge: { clip: 'use', s: 3, d: .46, w: .6, t: ['foodie'], say: 'Look for a snack', mood: { browUpL: .5, browUpR: .5, smile: .3 } }, coffeem: { clip: 'use', s: 4, d: .5, w: .6, say: 'Make a coffee' }, bookcase: { clip: 'use', s: 4, d: .40, w: .7, t: ['curious'], say: 'Pick a book' }, shelf_low: { clip: 'pick', s: 2.4, d: .42, w: .35, t: ['curious', 'neat'], say: 'Look through it' }, plant_big: { clip: 'water', s: 5, d: .46, w: .7, t: ['nature'], say: 'Water it' }, plant_mon: { clip: 'water', s: 5, d: .5, w: .7, t: ['nature'], say: 'Water it' }, radio: { clip: 'dance', s: 9, d: .8, w: .9, t: ['active', 'creative', 'funny'], say: 'Dance', mood: { smile: .8, open: .12 } }, easel: { clip: 'use', s: 9, d: .52, w: 1.2, t: ['creative'], say: 'Paint' }, mirror_r: { clip: 'arms', s: 4, d: .55, w: .25, say: 'Look in the mirror', mood: { smile: .7 } }, mirrorf: { clip: 'arms', s: 4, d: .75, w: .4, say: 'Look in the mirror', mood: { smile: .7 } }, fireplace: { clip: 'idle', s: 7, d: .8, w: .6, t: ['calm', 'romantic', 'cozy'], say: 'Warm up', mood: { smile: .5, squintL: .3, squintR: .3 } }, art1: { clip: 'idle', s: 5, d: 1.0, w: .25, t: ['creative'], say: 'Look at it', mood: { browUpL: .5, browUpR: .5, smile: .35 } }, vanitys: { clip: 'use', s: 4, d: .42, w: .3, say: 'Wash your hands' }, washer: { clip: 'pick', s: 4, d: .45, w: .4, t: ['neat'], say: 'Do the laundry' }, globe: { clip: 'use', s: 3, d: .5, w: .3, t: ['curious'], say: 'Spin it' }, grill: { clip: 'use', s: 7, d: .5, w: .5, t: ['foodie'], say: 'Grill something', mood: { smile: .5 } }, flowerbed: { clip: 'water', s: 5, d: .45, w: .5, t: ['nature'], say: 'Water the flowers' }, birdbath: { clip: 'idle', s: 5, d: .6, w: .3, t: ['nature', 'calm'], say: 'Watch the birds', mood: { smile: .6 } }, firepit: { clip: 'idle', s: 7, d: .8, w: .3, t: ['romantic'], say: 'Watch the fire', mood: { smile: .5 } }, dresser: { clip: 'pick', s: 3, d: .42, w: .3, t: ['neat'], say: 'Fold clothes' }, wardrobe: { clip: 'use', s: 3, d: .45, w: .3, say: 'Look at the clothes' }
+};
+export function talk(A, B, time = 8) { const turn = (X, Y, on) => { X.P.talking = on; X.P.mood = on ? { smile: .45, browUpL: .25, browUpR: .25 } : { smile: .6 }; const c = X.st === 'sit' ? (on ? 'sittalk' : 'sit') : on ? 'talk' : 'idle'; X.P.play(c, { fade: .35 }); }; let n = 0; const id = {}; A.talks = B.talks = id; const step = () => { if (A.talks !== id || B.talks !== id || A.pair || B.pair) return; if (A.way || B.way || A.slide || B.slide || n > time / 2.2) { for (const X of [A, B]) if (X.talks === id) { X.talks = null; X.P.talking = false; X.P.mood = { smile: .3 }; if (!X.way && !X.slide) X.P.play(X.st === 'sit' ? 'sit' : 'idle', { fade: .35 }); X.idle = 6 + Math.random() * 8; } return; } turn(n % 2 ? B : A, n % 2 ? A : B, true); turn(n % 2 ? A : B, n % 2 ? B : A, false); n++; setTimeout(step, 1900 + Math.random() * 700); }; A.idle = B.idle = 30; step(); }
+export function meet(V, A, B, then) { if (B.st === 'sit' || B.st === 'stand') { const a = B.st === 'sit' ? B.r : Math.atan2(A.x - B.x, A.z - B.z), d = B.st === 'sit' ? 1.15 : .95, p = V.ways.near(B.x + Math.sin(a) * d, B.z + Math.cos(a) * d, B.l); if (!p) return; B.idle = 25; A.go(p.x, p.z, p.l, ok => { if (ok === false || B.way) return; A.face(Math.atan2(B.x - A.x, B.z - A.z)); if (B.st === 'stand') B.face(Math.atan2(A.x - B.x, A.z - B.z)); setTimeout(() => { talk(A, B); then && then(); }, 450); }); } }

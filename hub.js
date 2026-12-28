@@ -1,7 +1,7 @@
 // hub.js  the game room. The link says who we are (#t=secret&a=name&b=name); this page sets that up once and then shows our games
 {
 const $ = id => document.getElementById(id), mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-const READY = { buo: true, tahanan: false, akin: false, cards: true }, LABEL = { buo: 'Buo!', tahanan: 'Tahanan', akin: 'Akin!', cards: 'Isa!' };   // a game's tile opens once the game is online
+const READY = { buo: true, tahanan: true, akin: false, cards: true }, LABEL = { buo: 'Buo!', tahanan: 'Tahanan', akin: 'Akin!', cards: 'Isa!' };   // a game's tile opens once the game is online
 let secret = '', names = ['', ''], me = 0;
 
 function room() {
