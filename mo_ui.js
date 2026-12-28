@@ -77,7 +77,7 @@ function confetti(box, n = 70, from) { const w = innerWidth, h = innerHeight; fo
 const cover = $('cover'); let loaded = false, slow = 0;
 const logo = (box, one) => { const a = word('Mo', 'fur'), b = word('or', 'white', 2), c = word('Toad!', 'toad', 4); const l = el('span', 'word'); b.style.fontSize = '.62em'; b.style.margin = '0 .22em'; l.append(a, b); if (one) { l.append(c); box.append(l); } else box.append(l, c); return box; };
 if (cover) { const h = cover.querySelector('.logo'); h.textContent = ''; logo(h, true); h.classList.add('hop'); const again = $('retryB'), late = () => { clearTimeout(slow); slow = setTimeout(() => { if (!loaded && again) again.hidden = false; }, 30000); }; late(); if (again) again.onclick = () => location.reload(); cover.late = late; }
-function load(p) { p = clamp(+p || 0, 0, 1); if (loaded || !cover) return; cover.querySelector('u').style.transform = `translateX(${(p * 94 - 94).toFixed(1)}%)`; $('retryB').hidden = true; cover.late(); if (p >= 1) { loaded = true; clearTimeout(slow); setTimeout(() => cover.classList.add('off'), 260); setTimeout(() => cover.remove(), 900); } }
+function load(p) { p = clamp(+p || 0, 0, 1); if (loaded || !cover) return; cover.querySelector('u').style.transform = `translateX(${(p * 94 - 94).toFixed(1)}%)`; $('retryB').hidden = true; cover.late(); if (p >= 1) { loaded = true; clearTimeout(slow); for (const k in ART) { const i = new Image(); i.src = ART[k]; if (i.decode) i.decode().catch(() => {}); KEEP.push(i); } setTimeout(() => cover.classList.add('off'), 260); setTimeout(() => cover.remove(), 900); } }
 
 let S = null;
 function start(o) {
@@ -148,7 +148,7 @@ function slime(ms) {
 }
 
 /* ---------- the three cards ---------- */
-const ART = { mo: 'art/mo/ui/mo.webp?1', toad: 'art/mo/ui/toad.webp?1', back: 'art/mo/ui/back.webp?1' };
+const ART = { mo: 'art/mo/ui/mo.webp?1', toad: 'art/mo/ui/toad.webp?1', back: 'art/mo/ui/back.webp?1' }, KEEP = [];   // KEEP: the three pictures wait in memory, so no card ever turns before its picture is there
 const art = k => `<img src="${ART[k]}" alt="" draggable="false" onerror="this.remove()">`;
 const cardHTML = face => `<span class="turn"><span class="side back"><span class="art">${art('back')}<span class="q">?</span></span></span>${face ? `<span class="side face ${face}"><span class="art">${ico(face)}${art(face)}</span><span class="tag">${word(face === 'mo' ? 'MO' : 'TOAD', face === 'mo' ? 'fur' : 'toad').outerHTML}</span></span>` : ''}</span>`;
 let C = null;

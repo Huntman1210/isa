@@ -1,23 +1,18 @@
-// Mo or Toad: the three worlds. Pictures and colors that belong together.
-// Sky pictures are full 360 degree pictures: set texture.mapping = EquirectangularReflectionMapping and use them as scene.background.
-// Middle of the picture = direction +X, quarter = -Z, three quarters = +Z. sun.dir points TO the sun (it fits the light in the picture).
+// mo_worlds.js  the three places of "Mo or Toad": pictures and colors that belong together.
+// Sky pictures: 360 degrees, 2048 x 1024, horizon in the middle row, edges fit. They are made for a ball seen from inside (three.js SphereGeometry, BackSide):
+// gate: castle toward +z, red mountains toward -z, two moons toward +x+z | road: low sun toward +x-z (sun.dir points there), castle toward -z | tower: castle with lit windows and the Earth toward -z, lava mountains toward +z
+// Grounds: 1024, repeat without a seam every `tile` metres; ground_n = relief for the light (normalMap, 512), ground_glow = only the glowing cracks (emissiveMap with a white emissive, 512). Both are extras: everything works without them
 window.MOW = {
   gate: {
-    name: 'Castle Gate', sky: 'art/mo/sky_gate.webp', ground: 'art/mo/ground_gate.webp', tile: 6,
-    sand: '#d9703f', fog: ['#f3b58d', 28, 130],
-    sun: { dir: [0.55, 0.72, 0.42], color: '#ffe0b0', power: 2.6 },
-    sky_light: ['#ffd9c4', '#c8693f', 1.25], glow: '#ff9a4a'
+    name: 'The old gate', sky: 'art/mo/sky_gate.webp', ground: 'art/mo/ground_gate.webp', ground_n: 'art/mo/ground_gate_n.webp', tile: 6, sand: '#d5764a', fog: ['#edb78c', 40, 175],
+    sun: { dir: [0.5, 0.7, 0.55], color: '#ffe6bd', power: 2.9 }, sky_light: ['#ffd9c0', '#c9694a', 1.1], glow: '#ff9a4a'
   },
   road: {
-    name: 'Dragon Road', sky: 'art/mo/sky_road.webp', ground: 'art/mo/ground_road.webp', tile: 6,
-    sand: '#6a2f45', fog: ['#c9566a', 26, 120],
-    sun: { dir: [0.93, 0.34, 0.12], color: '#ffa85c', power: 2.5 },
-    sky_light: ['#b97ad0', '#7a3440', 1.15], glow: '#ff7a2a'
+    name: 'The sunset road', sky: 'art/mo/sky_road.webp', ground: 'art/mo/ground_road.webp', ground_n: 'art/mo/ground_road_n.webp', tile: 6, sand: '#a34d3d', fog: ['#ff9b57', 40, 200],
+    sun: { dir: [0.75, 0.42, -0.66], color: '#ffb274', power: 3 }, sky_light: ['#c794d6', '#94434a', 1.15], glow: '#ff7a2a'
   },
   tower: {
-    name: "Dragon's Tower", sky: 'art/mo/sky_tower.webp', ground: 'art/mo/ground_tower.webp', tile: 6,
-    sand: '#2a1626', fog: ['#4a1f3c', 22, 95],
-    sun: { dir: [-0.45, 0.78, 0.43], color: '#a9bcff', power: 1.5 },
-    sky_light: ['#6f78d8', '#d2502a', 1.2], glow: '#ff5a1f'
+    name: 'The lava tower', sky: 'art/mo/sky_tower.webp', ground: 'art/mo/ground_tower.webp', ground_n: 'art/mo/ground_tower_n.webp', ground_glow: 'art/mo/ground_tower_glow.webp', tile: 6, sand: '#8a3440', fog: ['#9e4b61', 45, 170],
+    sun: { dir: [-0.5, 0.75, -0.6], color: '#b9c6ff', power: 1.7 }, sky_light: ['#7780dc', '#e0562e', 1.3], glow: '#ff5a1f'
   }
 };

@@ -35,7 +35,7 @@ const struck = () => { snd('hit_you', { vol: .6 }); U.shout('HIT!', { color: COL
 
 // ---- the start screen over the living castle
 function home() {
-  run++; waiting = false; solo = false; F.want = ''; P.on = false; P.freeze(); G.close(); P.mode = 'show'; P.pvp = false; U.wait(null); U.clock(null); U.cross({ on: false }); U.mission(null); U.heat(0); U.hud({ mode: 'none' }); if (S.world_ !== 'gate') { S.world_ = 'gate'; S.world('gate'); } S.portal(false); pose(); P.cam = view; if (P.you) { P.gone(P.you); P.you = null; } if (here) guest(); tell(); music('menu');
+  run++; waiting = false; solo = false; F.want = ''; P.on = false; P.freeze(); G.close(); P.mode = 'show'; P.pvp = false; U.wait(null); U.clock(null); U.cross({ on: false }); U.mission(null); U.heat(0); U.hud({ mode: 'none' }); if (S.world_ !== 'gate') { S.world_ = 'gate'; S.world('gate'); } S.portal(false); pose(); MoPeople.lift(.03); P.cam = view; if (P.you) { P.gone(P.you); P.you = null; } if (here) guest(); tell(); music('menu');
   U.start({ me: name(), you: pair[1 - seat], here, invented: KID ? pair[1] : '', heroes: MoPeople.HEROES, hero, onHero, onFriend, onRobot }); start();
 }
 const pose = () => { P.stand(P.me, P.you ? (S.tall ? .55 : .75) : 0, 9.2, P.you ? -.12 : 0); P.me.hide = false; const c = G.crew; if (c.mo) { c.mo.g.visible = true; c.mo.g.position.set(S.tall ? 1.05 : 1.75, 0, S.tall ? 7.6 : 8.3); c.mo.g.scale.setScalar(1.15); c.mo.g.rotation.y = -.2; } if (P.you) P.stand(P.you, S.tall ? -.55 : -.75, 9.2, .12); };
