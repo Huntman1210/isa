@@ -28,11 +28,12 @@ function shuffle(a) {
   for (let i = a.length - 1; i > 0; i--) { const j = r[i] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
   return a;
 }
+// gid = the name of this game for the list of wins (wins.js), at = when it ended, tz = whose clock says when a new day begins
 // set = { m, stack, call }  (awa: true still means m 1); another game starts a new match
 function deal(old, first, set = {}, deck) {
   const m = set.m !== undefined ? +set.m : set.awa !== undefined ? +!!set.awa : modeOf(old), o = { stack: false, call: false, ...(old ? { stack: old.stack, call: old.call } : {}), ...set, m, awa: m === 1 }, on = old && modeOf(old) === m && old.champ < 0; o.stack = !!o.stack; o.call = !!o.call; deck = deck || shuffle([...DECK[m]]);
   const hands = [[], []], pile = []; for (let i = 0; i < 7; i++) { hands[first].push(deck.pop()); hands[other(first)].push(deck.pop()); }
-  const S = { v: (old ? old.v : 0) + 1, g: (old ? old.g : 0) + 1, n: 0, deck, pile, hands, turn: first, color: '', pend: 0, drew: -1, ask: -1, why: '', said: [false, false], risk: [false, false], win: -1, out: -1, score: on ? old.score : [0, 0], won: old ? old.won : [0, 0], champ: -1, gain: 0, bluff: false, ...o, ev: { k: 'deal', p: first } };
+  const S = { v: (old ? old.v : 0) + 1, g: (old ? old.g : 0) + 1, n: 0, deck, pile, hands, turn: first, color: '', pend: 0, drew: -1, ask: -1, why: '', said: [false, false], risk: [false, false], win: -1, out: -1, score: on ? old.score : [0, 0], won: old ? old.won : [0, 0], champ: -1, gain: 0, bluff: false, gid: Math.random().toString(36).slice(2, 10).padEnd(8, '0'), tz: old && Number.isFinite(old.tz) ? old.tz : -new Date().getTimezoneOffset(), ...o, ev: { k: 'deal', p: first } };
   if (m === 2) { pile.push(deck.pop()); return S; }   // every card wild: the first card is only turned over, a sign on it does nothing
   if (o.awa) { do pile.push(deck.pop()); while (!number(CARDS[topCard(S)].v)); S.color = CARDS[topCard(S)].c; return S; }   // No Mercy: an action card is ignored, the next one is turned over
   let i = deck.length - 1; while (CARDS[deck[i]].v === '+4') i--; const t = deck.splice(i, 1)[0], v = CARDS[t].v; pile.push(t); S.color = CARDS[t].c;   // classic: a wild +4 goes back, every other action card counts at once
@@ -53,7 +54,7 @@ function give(S, p, n) {   // n cards from the deck; at 25 a No Mercy player is 
   return got;
 }
 function finish(S, p, out) {   // p wins the round, by going out or because the other one reached 25 cards
-  const q = other(p); S.win = p; S.out = out ? q : -1; S.pend = 0; S.ask = -1; S.drew = -1; S.risk = [false, false];
+  const q = other(p); S.win = p; S.at = Date.now(); S.out = out ? q : -1; S.pend = 0; S.ask = -1; S.drew = -1; S.risk = [false, false];
   S.gain = out ? 250 : S.hands[q].reduce((n, x) => n + worth(x), 0); S.score = [...S.score]; S.score[p] += S.gain; if (S.score[p] >= goal(S)) { S.champ = p; S.won = [...S.won]; S.won[p]++; } return S;
 }
 const mercy = S => { for (const p of [0, 1]) if (S.awa && S.win < 0 && S.hands[p].length >= LIMIT) finish(S, other(p), true); return S; };
@@ -67,27 +68,28 @@ function can(S, p, k) {
 }
 const some = (S, p) => S.hands[p].some(k => can(S, p, k));
 const next = S => { S = copy(S); S.v++; S.n++; S.drew = -1; S.risk = [false, false]; return S; };   // a move begins: from now on nobody can be caught for the last one
-function playWild(S, p, c, said) {   // every card wild. With two players a skip or a turn-around is another turn, and "the next two players" are the other one and you
+const trades = (S, k) => { const v = CARDS[k].v; return S.m === 2 ? v === 'swap' : !!S.awa && (v === '7' || v === '0'); };   // cards that may trade the two hands. There is only one other hand to choose, so the choice is: trade, or keep your own
+function playWild(S, p, c, said, trade) {   // every card wild. With two players a skip, a skip two or a turn-around is another turn
   const q = other(p), n = c.v === '+2' || c.v === 't2' ? 2 : c.v === '+4' ? 4 : 0;
   if (n) { S.ev.took = give(S, q, n).length; S.ev.who = q; }   // drawn before the win is counted, like a last +2 in the classic game
   if (!S.hands[p].length) return finish(S, p, false);
-  if (['skip', 'rev', '+2', '+4'].includes(c.v)) S.turn = p;   // the aimed +2 leaves them their turn
-  if (c.v === 'swap') { S.hands.reverse(); S.ev.swap = true; S.said = [false, false]; }
+  if (['skip', 'skip2', 'rev', '+2', '+4'].includes(c.v)) S.turn = p;   // the aimed +2 leaves them their turn
+  if (c.v === 'swap') swapHands(S, trade);
   for (const r of [p, q]) if (S.hands[r].length === 1 && (r === p || S.ev.swap)) { S.said[r] = r === p && !!said; S.risk[r] = !S.said[r]; } else if (S.hands[r].length > 1) S.said[r] = false;
   return S;
 }
-function play(S, p, k, color, said) {
+const swapHands = (S, trade) => { if (trade === false) { S.ev.kept = true; return; } S.hands.reverse(); S.ev.swap = true; S.said = [false, false]; };
+function play(S, p, k, color, said, trade) {   // trade: false = keep my own hand, for a card that may trade
   if (!can(S, p, k)) return null; const c = CARDS[k], q = other(p); if (c.c === 'w' && c.v !== 'roul' && S.hands[p].length > 1 && !COLORS.includes(color)) return null;
   S = next(S); S.hands[p].splice(S.hands[p].indexOf(k), 1); S.pile.push(k); S.turn = q; S.ev = { k: 'play', p, c: k };
-  if (S.m === 2) return playWild(S, p, c, said);
+  if (S.m === 2) return playWild(S, p, c, said, trade);
   if (!S.awa && c.v === '+4') S.bluff = S.hands[p].some(x => CARDS[x].c === S.color);
   if (c.v !== 'roul') S.color = c.c === 'w' ? color || S.color : c.c;
   if (['skip', 'rev', 'every'].includes(c.v)) S.turn = p;
-  if (c.v === '+2') S.pend += 2; if (c.v === '+4' || c.v === 'r4') S.pend += 4; if (c.v === '+6') S.pend += 6; if (c.v === '+10') S.pend += 10;
+  if (c.v === '+2') S.pend += 2; if (c.v === '+4' || c.v === 'r4') S.pend += 4; if (c.v === '+6') S.pend += 6; if (c.v === '+10') S.pend += 10;   // both ways around the table sits the other one, so a turn-around +4 is always for them
   if (c.v === 'all') { const d = S.hands[p].filter(x => CARDS[x].c === c.c); S.hands[p] = S.hands[p].filter(x => CARDS[x].c !== c.c); S.pile.splice(-1, 0, ...d); S.ev.drop = d.length; }
   if (!S.hands[p].length) { if (S.pend && !S.awa) S.ev.took = give(S, q, S.pend).length; return finish(S, p, false); }   // out! In the classic game the other one still draws for a last +2 or +4 before the points are counted
-  if (c.v === 'r4') S.turn = p;   // turning around with two players skips the other one: the cards are for whoever played it
-  if (S.awa && (c.v === '7' || c.v === '0')) { S.hands.reverse(); S.ev.swap = true; S.said = [false, false]; }   // with two players, "swap with someone" and "everybody passes on" are the same
+  if (trades(S, k)) swapHands(S, trade);   // with two players, "swap with someone" and "everybody passes on" are the same
   if (c.v === 'roul') { S.ask = q; S.why = 'roul'; }
   if (S.pend && !some(S, S.turn) && !canDare(S, S.turn)) { const w = S.turn; S.ev.who = w; S.ev.took = give(S, w, S.pend).length; S.pend = 0; S.turn = other(w); }   // nothing to answer with: the cards are drawn and the turn is lost
   for (const r of [p, q]) if (S.hands[r].length === 1 && (r === p || S.ev.swap)) { S.said[r] = r === p && !!said; S.risk[r] = !S.said[r]; } else if (S.hands[r].length > 1) S.said[r] = false;
@@ -126,4 +128,4 @@ function change(S, what, on) { if (what === 'call' && !callOpen(S)) return S; S 
 function modern(S) {   // a table saved by the first version
   if (S && !Array.isArray(S.risk)) { S.risk = [S.risk === 0, S.risk === 1]; S.awa = false; S.call = false; S.ask = -1; S.why = ''; S.out = -1; } if (S && S.m === undefined) S.m = S.awa ? 1 : 0; return S;
 }
-if (typeof module !== 'undefined') module.exports = { COLORS, CARDS, DECK, AWA, WILD, LIMIT, modeOf, other, copy, topCard, deal, give, can, some, play, draw, choose, pass, canKeep, sayIsa, caught, change, callOpen, modern, dare, canDare, worth, goal, shuffle };
+if (typeof module !== 'undefined') module.exports = { COLORS, CARDS, DECK, AWA, WILD, LIMIT, modeOf, other, copy, topCard, deal, give, can, some, trades, play, draw, choose, pass, canKeep, sayIsa, caught, change, callOpen, modern, dare, canDare, worth, goal, shuffle };

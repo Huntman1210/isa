@@ -6,7 +6,7 @@
 <title>Isa!</title>
 <meta name="description" content="Isa! A card game for two, played on two phones.">
 <meta name="robots" content="noindex">
-<meta name="isa-build" content="38">
+<meta name="isa-build" content="39">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Laro Natin">
@@ -17,7 +17,7 @@
 <link rel="preload" href="art/look/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <script>{ let gone; addEventListener('error', e => { const t = e.target, n = +(sessionStorage.again || 0); if (!gone && n < 6 && t && (t.tagName === 'SCRIPT' || t.rel === 'stylesheet')) { gone = 1; sessionStorage.again = n + 1; setTimeout(() => location.reload(), 500 + 900 * n); } }, true); addEventListener('load', () => setTimeout(() => gone || sessionStorage.removeItem('again'), 4000)); }   // weak internet: when a file of the page did not arrive, the page asks again by itself</script>
 <link rel="stylesheet" href="look.css?5">
-<link rel="stylesheet" href="style.css?17">
+<link rel="stylesheet" href="style.css?18">
 <script>getComputedStyle(document.documentElement).opacity;   // the glide between two pages needs the styles before the first picture</script>
 </head>
 <body data-mood="cards">
@@ -74,6 +74,7 @@
       <section class="poster" data-film="art/cards/v_puro.mp4?2"><div class="art"><img src="art/cards/puro.webp?2" width="860" height="1864" alt=""></div><div class="txt"><b class="huge">Puro Wild</b><p>Every card is wild: anything goes on anything. First to 500.</p></div></section>
     </div>
     <div class="upper"><div><span id="where" class="chip wait"><i></i><span id="whereT"></span></span></div><div class="home"><button id="roomT" class="ic" aria-label="Back to our games"><svg data-i="back" width="24" height="24"></svg></button><h1>Isa!</h1></div></div>
+    <button id="scoreT" class="chip"><svg class="ico" viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M7.500 4.200h9v5.600a4.500 4.500 0 0 1-9 0zM7.500 5.800H4.300c0 3 1.200 4.900 3.600 5.200M16.500 5.800h3.200c0 3-1.200 4.900-3.600 5.200M12 14.300v3.200M8.300 20.200c0-1.700 1.300-2.700 3.700-2.700s3.700 1 3.700 2.700z"/></svg>Score</button>
     <div class="dock">
       <button id="callS" class="row callT" aria-pressed="false"><svg data-i="call" width="22" height="22"></svg><span>We are on a call<small id="callN"></small></span><i class="sw"></i></button>
       <div id="deals"><button id="m0" class="btn main wide"><svg data-i="play" width="19" height="19"></svg>Deal the cards</button><button id="m1" class="btn main wide awa"><svg data-i="play" width="19" height="19"></svg>Deal the cards</button><button id="m2" class="btn main wide puro"><svg data-i="play" width="19" height="19"></svg>Deal the cards</button></div>
@@ -84,7 +85,7 @@
   <div id="love" hidden></div>
 </section>
 
-<div id="pick" class="veil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickT"><header><h2 id="pickT">Pick a color</h2><button id="pickNo" class="ic soft" aria-label="Go back"><svg data-i="close" width="22" height="22"></svg></button></header><p id="pickS" class="lead" hidden></p><div id="swatches"></div></div></div>
+<div id="pick" class="veil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="pickT"><header><h2 id="pickT">Pick a color</h2><button id="pickNo" class="ic soft" aria-label="Go back"><svg data-i="close" width="22" height="22"></svg></button></header><p id="pickS" class="lead" hidden></p><div id="swatches"></div><div id="trade" hidden><button class="btn main wide" id="tradeY">Trade hands</button><button class="btn wide" id="tradeN">Keep mine</button></div></div></div>
 
 <section id="end" hidden>
   <img id="endI" width="860" height="1864" alt="">
@@ -93,6 +94,7 @@
     <b id="endP" class="tag" hidden></b>
     <h2 id="endT" class="huge"></h2>
     <p id="endS"></p>
+    <button id="todayB" hidden></button>
     <button class="btn main wide" id="againB">Deal again</button>
     <button class="btn wide" id="otherB"></button>
     <button class="row callT" id="callE" aria-pressed="false"><svg data-i="call" width="22" height="22"></svg><span>We are on a call</span><i class="sw"></i></button>
@@ -102,8 +104,9 @@
 <div id="menu" class="veil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="menuT_">
   <header><button id="howX" class="ic soft" aria-label="Back to the menu" hidden><svg data-i="back" width="22" height="22"></svg></button><h2 id="menuT_">Isa!</h2><button id="menuX" class="ic soft" aria-label="Back to the table"><svg data-i="close" width="22" height="22"></svg></button></header>
   <div id="kind"><button id="goC"><img src="art/cards/kC.webp" width="640" height="484" alt=""><b>Classic</b><small>First to 500</small><small id="goS" role="status"></small></button><button id="goA" class="awa"><img src="art/cards/kA.webp?3" width="640" height="484" alt=""><b>Walang Awa</b><small>First to 1,000</small></button><button id="goP" class="puro"><img src="art/cards/kP.webp?2" width="640" height="484" alt=""><b>Puro Wild</b><small>First to 500</small></button></div>
-  <div class="rows">
-    <button class="row" id="howB"><svg data-i="book" width="22" height="22"></svg><span>How to play</span><svg data-i="next" width="20" height="20" class="go"></svg></button>
+  <div class="rows half">
+    <button class="row" id="howB"><svg data-i="book" width="22" height="22"></svg><span>How to play</span></button>
+    <button class="row" id="scoreB"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7.500 4.200h9v5.600a4.500 4.500 0 0 1-9 0zM7.500 5.800H4.300c0 3 1.200 4.900 3.600 5.200M16.500 5.800h3.200c0 3-1.200 4.900-3.600 5.200M12 14.300v3.200M8.300 20.200c0-1.700 1.300-2.700 3.700-2.700s3.700 1 3.700 2.700z"/></svg><span>Score</span></button>
   </div>
   <div class="rows">
     <button class="row" id="stackB" aria-pressed="false"><svg data-i="cards" width="22" height="22"></svg><span>Answer a +2 or +4 with another one</span><i class="sw"></i></button>
@@ -133,10 +136,10 @@
         <li data-c="r5 r9"><div><b>Match the card</b><p>Same color, same number or same sign. No match? <b>Keep drawing</b> until a card fits, and that one has to be played.</p></div></li>
         <li data-c="back back back"><div><b>25 cards and you are out</b><p>The other one wins the round.</p></div></li>
         <li data-c="y+2 w+10"><div><b>Stacking</b><p>Answer a draw card with one that is as high or higher, in any color. It all adds up, and whoever cannot answer takes the pile and misses a turn.</p></div></li>
-        <li data-c="b7 g0"><div><b>Seven and zero</b><p><b>7</b>: you two trade hands. <b>0</b>: hands are passed on, so with two players you trade too.</p></div></li>
+        <li data-c="b7 g0"><div><b>Seven and zero</b><p>You choose: trade hands with the other one, or keep your own. With two players both cards do the same.</p></div></li>
         <li data-c="gskip yevery"><div><b>Skip, turn around, skip everyone</b><p>You get another turn.</p></div></li>
         <li data-c="rall"><div><b>Discard all</b><p>Throws away every card you have of its color.</p></div></li>
-        <li data-c="wr4"><div><b>Wild turn around +4</b><p>With two players it turns back on <b>you</b>. Stack on it to send it over, or take it.</p></div></li>
+        <li data-c="wr4"><div><b>Wild turn around +4</b><p>You pick the color. The other one takes four and misses a turn, or stacks a +4 or higher on it.</p></div></li>
         <li data-c="wroul"><div><b>Color roulette</b><p>The other one picks a color, then takes cards from the deck until it comes up.</p></div></li>
         <li data-c="b3" class="one"><div><b>One card left</b><p>An <b>Isa!</b> button pops up on both phones. Whoever taps it first wins: the one with one card is safe, or the other one makes them draw two.</p></div></li>
         <li><span class="fan"><svg data-i="call" width="22" height="22"></svg></span><div><b>On a call?</b><p>Turn on the phone sign before the first card, then you say Isa out loud. It stays locked until the round is over.</p></div></li>
@@ -144,11 +147,10 @@
       </ul>
       <ul id="rulesP" hidden>
         <li data-c="awild"><div><b>Every card is wild</b><p>You can always play, anything goes on anything. You may also draw one card first.</p></div></li>
-        <li data-c="askip arev"><div><b>Skip and turn around</b><p>You get another turn.</p></div></li>
+        <li data-c="askip arev askip2"><div><b>Skip, turn around, skip two</b><p>You get another turn. With two players all three do the same.</p></div></li>
         <li data-c="a+2 a+4"><div><b>Draw two, draw four</b><p>The other one draws them and misses a turn, so you go again.</p></div></li>
         <li data-c="at2"><div><b>+2, no skip</b><p>The other one draws two, but then it is their turn.</p></div></li>
-        <li data-c="askip2"><div><b>Skip two</b><p>Skips them and you, so they are next.</p></div></li>
-        <li data-c="aswap"><div><b>Trade hands</b><p>You two swap all your cards.</p></div></li>
+        <li data-c="aswap"><div><b>Trade hands</b><p>You choose: swap all your cards with the other one, or keep your own.</p></div></li>
         <li data-c="awild" class="one"><div><b>One card left</b><p>An <b>Isa!</b> button pops up on both phones. Whoever taps it first wins: the one with one card is safe, or the other one makes them draw two.</p></div></li>
         <li><span class="fan"><svg data-i="call" width="22" height="22"></svg></span><div><b>On a call?</b><p>Turn on the phone sign before the first card, then you say Isa out loud. It stays locked until the round is over.</p></div></li>
         <li><span class="fan"><i class="pts">500</i></span><div><b>Points</b><p>The winner gets the points still in the other hand: plain wilds 20, cards with a sign 50. First to 500 wins the match.</p></div></li>
@@ -156,11 +158,19 @@
     </div>
 </div></div>
 
+<div id="scores" class="veil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scoresT">
+  <header><h2 id="scoresT">Score</h2><button id="scoresX" class="ic soft" aria-label="Close"><svg data-i="close" width="22" height="22"></svg></button></header>
+  <div id="tabs"><button id="tabD"></button><button id="tabA"></button></div>
+  <div id="wins"></div>
+  <p id="flipS" class="note"></p>
+</div></div>
+
 <script src="look.js?6"></script>
-<script src="rules.js?4"></script>
+<script src="rules.js?5"></script>
+<script src="wins.js?2"></script>
 <script src="net.js?14"></script>
 <script src="bell.js?3"></script>
 <script src="table3d.js?3"></script>
-<script src="app.js?18"></script>
+<script src="app.js?19"></script>
 </body>
 </html>
