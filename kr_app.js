@@ -75,9 +75,9 @@ async function show(S, my) {
       case 'roll': { if (I) U.thrown(true); say(`${N(q)} rolled…`); await limit(call('roll', q, e.n), 2200); if (!live()) return; if (I) { U.die($('dieC'), e.n); U.thrown(false); } else U.last(q, e.n); if (e.n === 6 && pieces.flat) snd('six'); const c = middle(); U.pop(c.x, c.y, e.n); say(`${N(q)} rolled <b>${e.n}</b>`); await rest(e.n === 6 ? 200 : 90); break; }
       case 'three': add('. Three sixes in a row, the turn passes'); await rest(1000); break;
       case 'pass': add(I ? '. No move with that' : ', no move'); snd('pass'); await rest(620); break;
-      case 'out': await limit(call('hop', q, e.piece, e.ids), 1500); if (pieces.flat) snd('out'); add(', brought a piece out'); break;
-      case 'hop': await limit(call('hop', q, e.piece, e.ids), 2600); break;
-      case 'bump': { if (S.ev.s.find(b => b.t === 'bump') !== e) { add(` and ${M(q)}!`); break; } const c = stage.screen(e.at); U.pop(c.x, c.y - 30, 'Bump!'); add(`, bumped ${M(q)}!`); if (!pieces.flat) stage.shake(1); await limit(Promise.all(S.ev.s.filter(b => b.t === 'bump').map(b => call('bump', b.seat, b.piece, b.at))), 1500); break; }
+      case 'out': await limit(call('hop', q, e.piece, e.ids), 1500); if (pieces.flat) snd('out'); add(story ? ', brought a piece out' : `${N(q)} brought a piece out`); break;
+      case 'hop': if (!story) say(`${N(q)} rolled <b>${e.ids.length}</b>`); await limit(call('hop', q, e.piece, e.ids), 2600); break;
+      case 'bump': { const L = S.ev.s.filter(b => b.t === 'bump'); if (L[0] !== e) break; const c = stage.screen(e.at); U.pop(c.x, c.y - 30, 'Bump!'); add(', bumped ' + [...new Set(L.map(b => b.seat))].map(s => { const n = L.filter(b => b.seat === s).length; return n < 2 ? M(s) : `${['two', 'three', 'four'][n - 2]} of ${s === me ? 'your' : M(s) + '’s'} pieces`; }).join(' and ')); if (!pieces.flat) stage.shake(1); await limit(Promise.all(L.map(b => call('bump', b.seat, b.piece, b.at))), 1500); break; }
       case 'safe': snd('safe'); break;
       case 'home': final = S.win >= 0; call('home', q, e.piece); U.home(q, e.count); add(`, ${e.count === S.pieces ? 'all pieces are' : e.count === 1 ? 'one piece is' : e.count + ' pieces are'} home`); await rest(650); break;
       case 'done': add('. The race goes on'); await rest(700); break;
