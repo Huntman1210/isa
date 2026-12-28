@@ -21,8 +21,8 @@ async function sit(i) {
   me = i * 2; you = pair[1 - i]; mem.set('isa.seat.' + secret, String(i)); document.body.classList.toggle('seat1', i === 1); window.bell && bell.start(); let k = .1; const step = x => U.load(k = Math.max(k, x)); step(.15);
   const must = [part('kr_rules.js', 6), part('kr_table.js', 6)], rest = [part('kr_bot.js', 4), part('kr_stage.js'), part('kr_pieces.js'), part('kr_sound.js', 2)]; if ((await Promise.all(must)).includes(false)) { if (tries()) location.reload(); else $('cover').classList.add('lost'); return; }
   $('game').hidden = false; await Promise.all(rest); step(.45); await board(); step(.85); READY = true;
-  await KRT.open({ secret, me: i, names: pair, onTable, onPeer(h) { here = h; if (h) KRT.say({ t: 'build', n: BUILD }); far(); idle(); lobby(); }, onLine() {}, onEvent(m) { if (m.t === 'build') { wants(+m.n || 0); if (want && +m.n >= want) urgent = true; renew(); } }, onStale() { urgent = true; newest(true); }, onReady: lobby });
-  if (O.mode === 1 && !(KRT.S && KRT.S.win < 0)) KRT.solo(true); if (KRT.S && !V) onTable(KRT.S, null); if (!V) lobby(); step(1); backAt = Date.now(); newest(); sessionStorage.removeItem('kr.again');
+  await KRT.open({ secret, me: i, names: pair, onTable, onPeer(h) { here = h; if (h) { KRT.say({ t: 'build', n: BUILD }); share(); tell(); } else setBusy(false); far(); idle(); lobby(); }, onLine() {}, onEvent(m) { if (m.t === 'build') { wants(+m.n || 0); if (want && +m.n >= want) urgent = true; renew(); } else heard(m); }, onStale() { urgent = true; newest(true); }, onReady: lobby });
+  if (O.mode === 1 && !(KRT.S && KRT.S.win < 0)) KRT.solo(true); if (here) tell(); if (KRT.S && !V) onTable(KRT.S, null); if (!V) lobby(); step(1); backAt = Date.now(); newest(); sessionStorage.removeItem('kr.again');
 }
 const far = () => U.live(alone() ? null : here), pads = () => { const c = getComputedStyle($('top')), d = getComputedStyle($('dock')); return { top: parseFloat(c.top) + 66, bottom: parseFloat(d.bottom) + $('dock').offsetHeight + 46, left: 0, right: 0 }; };
 const fit = () => { const r = $('dieB').getBoundingClientRect(); if (window.KRS) KRS.dieAt = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; stage && stage.size(innerWidth, innerHeight, pads()); const a = stage && stage.screen('y' + (me + 1) % 4 + '_0'); $('bots').style.top = pads().top + 'px'; };
@@ -64,7 +64,7 @@ function set(S, kept) {
   V = S; $('start').hidden = true; U.players(me, S.seats, names(), S.pieces); far(); call('sync', S); bars(S); if (!kept) { story = ''; U.thrown(false); if (S.die) U.die($('dieC'), S.die); }
   if (S.win >= 0) finish(S, kept); else { $('end').hidden = true; if (window.KRA) KRA.music(true); idle(); }
 }
-function fresh(S) { story = ''; set(S); U.banner(S.turn === me ? 'You start!' : `${NAME(S.turn)} starts`); snd('turn'); }
+function fresh(S) { story = ''; if (busy && !alone()) KRT.say({ t: 'wait', g: S.g }); set(S); U.banner(S.turn === me ? 'You start!' : `${NAME(S.turn)} starts`); snd('turn'); }
 function bars(S) { for (const q of S.seats) U.home(q, KR.homes(S, q)); const t = S.win < 0 ? S.turn : -1; U.turn(t); stage.turn(t); }
 const say = h => { story = h; U.cap(h); }, add = h => say(story + h);
 
@@ -74,7 +74,7 @@ async function show(S, my) {
     switch (e.t) {
       case 'roll': { if (I) U.thrown(true); say(`${N(q)} rolled…`); await limit(call('roll', q, e.n), 2200); if (!live()) return; if (I) { U.die($('dieC'), e.n); U.thrown(false); } else U.last(q, e.n); if (e.n === 6 && pieces.flat) snd('six'); const c = middle(); U.pop(c.x, c.y, e.n); say(`${N(q)} rolled <b>${e.n}</b>`); await rest(e.n === 6 ? 200 : 90); break; }
       case 'three': add('. Three sixes in a row, the turn passes'); await rest(1000); break;
-      case 'pass': add(I ? '. No move with that' : ', no move'); snd('pass'); await rest(620); break;
+      case 'pass': add(I ? V.pos[me].every(w => w < 0 || w === KR.K.home) ? `. No move, you need a six${S.easy ? ' or a one' : ''}` : '. No move with that' : ', no move'); snd('pass'); await rest(I ? 1100 : 620); break;
       case 'out': await limit(call('hop', q, e.piece, e.ids), 1500); if (pieces.flat) snd('out'); add(story ? ', brought a piece out' : `${N(q)} brought a piece out`); break;
       case 'hop': if (!story) say(`${N(q)} rolled <b>${e.ids.length}</b>`); await limit(call('hop', q, e.piece, e.ids), 2600); break;
       case 'bump': { const L = S.ev.s.filter(b => b.t === 'bump'); if (L[0] !== e) break; const c = stage.screen(e.at); U.pop(c.x, c.y - 30, 'Bump!'); add(', bumped ' + [...new Set(L.map(b => b.seat))].map(s => { const n = L.filter(b => b.seat === s).length; return n < 2 ? M(s) : `${['two', 'three', 'four'][n - 2]} of ${s === me ? 'your' : M(s) + '’s'} pieces`; }).join(' and ')); if (!pieces.flat) stage.shake(1); await limit(Promise.all(L.map(b => call('bump', b.seat, b.piece, b.at))), 1500); break; }
@@ -82,7 +82,7 @@ async function show(S, my) {
       case 'home': final = S.win >= 0; call('home', q, e.piece); U.home(q, e.count); add(`, ${e.count === S.pieces ? 'all pieces are' : e.count === 1 ? 'one piece is' : e.count + ' pieces are'} home`); await rest(650); break;
       case 'done': add('. The race goes on'); await rest(700); break;
       case 'again': add(`. ${I ? 'Roll' : 'Rolls'} again`); await rest(120); break;
-      case 'turn': U.turn(q); stage.turn(q); if (I) { snd('turn'); buzz(10); } await rest(60); break;
+      case 'turn': U.turn(q); stage.turn(q); if (I) { snd('turn'); buzz(10); } await rest(S.ev.seat === me && !I ? 420 : 60); break;
       case 'leave': say(`${N(q)} left the race`); await rest(600); break;
       case 'over': if (e.win >= 0 && e.why !== 'left') { snd(e.win === me ? 'win' : 'lose'); U.banner(title(S), 2600); await limit(call('cheer', e.win), 2600); } break;
     } }
@@ -93,17 +93,17 @@ const middle = () => { const a = stage.screen('h0'), b = stage.screen('h2'); ret
 let auto = 0; const CAN = () => V && V.win < 0 && !running && V === KRT.S ? KR.can(V, me) : [], send = m => { if (running) return; clearTimeout(auto); clear(); KRT.send(m); };
 function idle() {
   if (!V || running || V.win >= 0 || again) return; clearTimeout(auto); clear(); const C = CAN(), t = V.turn; U.turn(t); stage.turn(t);
-  if (t !== me) { U.roll(false); const cpu = V.cpu[t], w = cpu || alone() || here ? '' : `${U.safe(you)} is away. The race waits`; U.cap(w || (V.ev.seat === t && story) || `${U.safe(NAME(t))}’s turn`); if (V.cpu[t]) KRT.cpu(); return; }
-  if (!C.length) return; if (C[0].t === 'roll') { U.roll(true, V.die || undefined); const mine = V.ev.seat === me && V.ev.s.some(e => e.t === 'again'); U.cap(mine ? story : (story && V.ev.seat !== me ? story + '. ' : '') + '<b>Your turn</b>, tap the die'); return; }
+  if (t !== me) { U.roll(false); const cpu = V.cpu[t], w = cpu || alone() || (here && !busy) ? '' : `${U.safe(you)} is ${here ? 'playing the computer' : 'away now'}. The race waits`; U.cap(w || (V.ev.seat === t && story) || (V.ev.seat === me && story ? `${story}. ` : '') + `${U.safe(NAME(t))}’s turn`); if (V.cpu[t]) KRT.cpu(); return; }
+  if (!C.length) return; if (C[0].t === 'roll') { U.roll(true, V.die || undefined); const mine = V.ev.seat === me && V.ev.s.some(e => e.t === 'again'); U.cap(mine ? story || '<b>Roll again</b>, tap the die' : (story && V.ev.seat !== me ? story + '. ' : '') + '<b>Your turn</b>, tap the die'); return; }
   U.roll(false, V.die); const one = KR.only(V, me); trail(one); if (one) { call('can', [{ seat: me, piece: one.piece }]); auto = setTimeout(() => send(one), 420); return; }
   call('can', C.map(m => ({ seat: me, piece: m.piece }))); U.cap(`You rolled <b>${V.die}</b>. Tap a piece to move it`);
 }
 function trail(m) { stage.mark([], 'off'); if (!m) return; stage.mark(m.ids.slice(0, -1), 'path'); stage.mark([m.to], m.bump.length ? 'bump' : 'land'); }
 // a finger on a piece: it rises and its way lights up; let go and it runs. Slide away to change your mind
 const near = (x, y) => { let b = null, d = 26; V.pos[me].forEach((w, i) => { const a = stage.screen(KR.where(V, me, i)), k = Math.hypot(a.x - x, a.y - y); if (k < d) { d = k; b = { seat: me, piece: i }; } }); return b; };   // a piece of mine that cannot move now: a word why
-let held = null; const game = $('game');
+let held = null, hintT = 0; const game = $('game'), hint = t => { U.cap(t); clearTimeout(hintT); hintT = setTimeout(() => { if (!running && !held) idle(); }, 2600); };
 game.addEventListener('pointerdown', e => {
-  if (running) return hurry(); if (e.target.closest('button, .sheet')) return; const C = CAN(); if (!C.length || C[0].t !== 'move' || !pieces.pick) return; const p = pieces.pick(e.clientX, e.clientY) || near(e.clientX, e.clientY); if (!p || p.seat !== me) return; const from = KR.where(V, me, p.piece), m = C.find(m => m.piece === p.piece) || C.find(m => m.from === from); if (!m) { const w = V.pos[me][p.piece]; U.note(w < 0 ? `Only a six${V.easy ? ' or a one' : ''} brings a piece out` : w === KR.K.home ? 'This one is home already' : `This piece needs ${KR.K.home - w} or less to get home`); return; }
+  if (running) return hurry(); if (e.target.closest('button, .sheet')) return; const C = CAN(); if (!C.length || C[0].t !== 'move' || !pieces.pick) return; const p = pieces.pick(e.clientX, e.clientY) || near(e.clientX, e.clientY); if (!p || p.seat !== me) return; const from = KR.where(V, me, p.piece), m = C.find(m => m.piece === p.piece) || C.find(m => m.from === from); if (!m) { const w = V.pos[me][p.piece]; hint(w < 0 ? `Only a six${V.easy ? ' or a one' : ''} brings a piece out` : w === KR.K.home ? 'This one is home already' : `Too far, this piece has only ${KR.K.home - w} to go`); return; }
   clearTimeout(auto); held = { m, x: e.clientX, y: e.clientY }; snd('tap'); trail(m); call('lift', { seat: me, piece: m.piece });
 });
 addEventListener('pointermove', e => { if (held && Math.hypot(e.clientX - held.x, e.clientY - held.y) > 46) { held = null; idle(); } });
@@ -113,26 +113,39 @@ let flick = null; const throwIt = () => { const C = CAN(); if (C.length && C[0].
 
 // ---- before and after a race
 const keep = () => mem.set('karera.o', JSON.stringify(O));
+// what one of you picks on the Start screen shows on both phones: the newest tap counts. Who plays (the other one or the computer) stays each phone's own
+const share = () => KRT.say({ t: 'pick', at: O.at || 0, len: O.len, easy: O.easy, bots: O.bots, team: O.team || 0 });
+// one of you is busy with the computer: the other phone says so, and a new race of you two knocks on this one. Said again and again, so a lost word does no harm
+let busy = false, busyT = 0, left = 0, knocked = 0; const tell = () => KRT.say({ t: 'solo', on: alone() });
+const setBusy = x => { clearTimeout(busyT); if (x) busyT = setTimeout(setBusy, 22000, false); if (x === busy) return; busy = x; if (READY) { idle(); lobby(); } };
+setInterval(() => { if (READY && window.KRT && here && alone() && !document.hidden) tell(); }, 8000);
+function heard(m) {
+  if (m.t === 'pick') { const at = +m.at || 0, mineAt = O.at || 0; if (at > mineAt || (at === mineAt && me === 2)) { Object.assign(O, { at, len: m.len ? 1 : 0, easy: !!m.easy, bots: !!m.bots, team: m.team ? 1 : 0 }); keep(); lobby(); } }
+  else if (m.t === 'solo') { setBusy(!!m.on); if (m.on && !alone() && KRT.S && KRT.S.win < 0) KRT.say({ t: 'wait', g: KRT.S.g }); }
+  else if (m.t === 'wait' && alone() && m.g !== left && m.g !== knocked) { knocked = m.g; snd('turn'); U.knock(`${you} started a race with you`, 'Join', () => { snd('tap'); swap(0); }); }
+}
+function swap(mode) { if (!alone()) left = KRT.S && KRT.S.win < 0 ? KRT.S.g : 0; U.knock(); $('menu').hidden = true; O.mode = mode; keep(); V = null; again = false; KRT.solo(mode === 1); tell(); if (!V) lobby(); }
 function lobby() {
-  if (!READY || !window.KRT || running || (V && !again)) return; const go = f => v => { snd('tap'); f(v); keep(); lobby(); };
-  U.start({ modes: [[`With ${U.safe(you)}`, here ? 'is here now' : 'is away now'], ['The computer', 'just you']], mode: O.mode, setMode: go(i => { O.mode = i; }), lens: [['Quick', 'two pieces each'], ['Normal', 'four pieces each']], len: O.len, setLen: go(i => { O.len = i; }), easy: O.easy, easyT: 'One piece is already on its way', setEasy: go(() => { O.easy = !O.easy; }), bots: O.bots, botsT: O.mode ? 'All four colours race' : 'More bumps. Only you two can win', setBots: go(() => { O.bots = !O.bots; }), ready: O.mode === 1 || KRT.ready !== false,
+  if (!READY || !window.KRT || running || (V && !again)) return; const go = f => v => { snd('tap'); f(v); keep(); lobby(); }, both2 = f => go(v => { f(v); O.at = Date.now(); if (O.mode === 0) share(); });
+  U.start({ modes: [[`With ${U.safe(you)}`, here ? busy ? 'plays the computer now' : 'is here now' : 'is away now'], ['The computer', 'just you']], mode: O.mode, setMode: go(i => { O.mode = i; }), lens: [['Quick', 'two pieces each'], ['Normal', 'four pieces each']], len: O.len, setLen: both2(i => { O.len = i; }), easy: O.easy, easyT: 'One piece is already on its way', setEasy: both2(() => { O.easy = !O.easy; }), bots: O.bots, botsT: O.mode ? 'All four colours race' : 'More bumps. Only you two can win', setBots: both2(() => { O.bots = !O.bots; }), go: O.mode ? 'Start the race' : 'Start for both of you', ready: O.mode === 1 || KRT.ready !== false,
     start() { snd('tap'); begin2(); } }); $('end').hidden = true;
 }
 const opts = () => ({ pieces: O.len ? 4 : 2, easy: O.easy, computers: O.bots, keep: O.bots && O.mode === 0 });
-function begin2() { again = false; if (alone() !== (O.mode === 1)) { V = null; KRT.solo(O.mode === 1); if (V && V.win < 0) return; again = false; } if (!KRT.start(opts())) { again = !!V; lobby(); } }
+function begin2() { again = false; U.knock(); if (alone() !== (O.mode === 1)) { if (!alone()) left = 0; V = null; KRT.solo(O.mode === 1); tell(); if (V && V.win < 0) return; again = false; } if (!KRT.start(opts())) { again = !!V; lobby(); } }
 const title = S => S.win === me ? 'You win!' : `${NAME(S.win)} wins!`;
 function finish(S, moved) {
   if (again) return; U.roll(false); clear(); U.cap(''); if (window.KRA) KRA.music(false); if (moved && S.why === 'left') { snd(S.win === me ? 'win' : 'lose'); U.banner(title(S)); }
-  const loser = S.win === me ? opp() : me; setTimeout(() => { if (V !== S || again) return; newest(); setTimeout(renew, 1500); U.end({ win: S.win, me, names: names(), seats: S.seats, why: S.why === 'left' ? `${loser === me ? 'You' : NAME(loser)} left the race` : `${S.win === me ? 'You brought' : NAME(S.win) + ' brought'} all ${S.pieces === 2 ? 'two' : 'four'} pieces home ${S.keep ? 'before ' + (loser === me ? 'you' : NAME(loser)) : 'first'}`.replace('all two', 'both'), st: S.st.map(s => ({ rolls: s.n, bumps: s.bump, bumped: s.lost, run: s.run })), again() { snd('tap'); KRT.start({ pieces: S.pieces, easy: S.easy, keep: S.keep, computers: S.seats.length > 2 }); }, other() { snd('tap'); O.mode = alone() ? 1 : 0; again = true; lobby(); }, room }); }, moved ? S.why === 'left' ? 1600 : 300 : 0);
+  const loser = S.win === me ? opp() : me; setTimeout(() => { if (V !== S || again) return; newest(); setTimeout(renew, 1500); U.end({ left: S.why === 'left', win: S.win, me, names: names(), seats: S.seats, why: S.why === 'left' ? `${loser === me ? 'You' : NAME(loser)} left the race` : `${S.win === me ? 'You brought' : NAME(S.win) + ' brought'} all ${S.pieces === 2 ? 'two' : 'four'} pieces home ${S.keep ? 'before ' + (loser === me ? 'you' : NAME(loser)) : 'first'}`.replace('all two', 'both'), st: S.st.map(s => ({ rolls: s.n, bumps: s.bump, bumped: s.lost, run: s.run })), again() { snd('tap'); KRT.start({ pieces: S.pieces, easy: S.easy, keep: S.keep, computers: S.seats.length > 2 }); }, other() { snd('tap'); O.mode = alone() ? 1 : 0; again = true; lobby(); }, room }); }, moved ? S.why === 'left' ? 1600 : 300 : 0);
 }
 const room = () => { location.href = './' + location.hash; };
 
 // ---- the menu and the small things
+const WIN = 'The first with all pieces home wins.', RUN = 'The first of you two with all pieces home wins. The computers cannot win your race.';
 $('menuB').onclick = () => { snd('tap'); $('sure').hidden = true; $('menu').querySelector('.list').hidden = false; $('leaveB').hidden = !V || V.win >= 0; $('leaveS').textContent = window.KRT && alone() ? 'Ends this race' : 'Ends it for both of you'; const on = mem.get('isa.sound') !== '0'; $('soundB').ariaChecked = String(on); LOOK.draw($('soundB').querySelector('svg'), on ? 'sound' : 'mute'); $('modeT').textContent = window.KRT && alone() ? `Race with ${you}` : 'Play the computer'; $('modeS').textContent = window.KRT && alone() ? (here ? `${you} is here now` : `${you} is away now`) : `The race with ${you} waits`; $('menu').hidden = false; };
 $('soundB').onclick = () => { const on = mem.get('isa.sound') === '0'; mem.set('isa.sound', on ? '1' : '0'); $('soundB').ariaChecked = String(on); LOOK.draw($('soundB').querySelector('svg'), on ? 'sound' : 'mute'); if (window.KRA) KRA.refresh(); snd('tap'); };
-$('howB').onclick = () => { $('menu').hidden = true; U.how(['Roll a six to bring a piece out. A six rolls again.', 'Run once around the board, the way the clock goes.', 'Land on another colour and bump it back to its yard. Then roll again.', 'On a star or a start square nobody can bump you.', 'Turn into your own lane. The last step needs the exact number.', 'The first with all pieces home wins.']); $('how').hidden = false; };
+const rules = () => { $('menu').hidden = true; U.how(['Roll a six to bring a piece out. With Easy start a one works too.', 'Run once around the board, clockwise.', 'Land on another colour and bump it back to its yard.', 'On a star or a start square nobody can bump you.', 'Turn into your own lane. The last step needs the exact number.', !$('start').hidden ? O.mode === 0 && O.bots ? RUN : WIN : V && V.keep ? RUN : WIN]); $('how').hidden = false; }; $('howB').onclick = rules; $('ruleB').onclick = () => { snd('tap'); rules(); };
 $('leaveB').onclick = () => { $('menu').querySelector('.list').hidden = true; $('sureT').textContent = alone() ? 'End this race?' : `End this race for both of you? ${you} wins it.`; $('sure').hidden = false; }; $('stayB').onclick = () => { $('menu').hidden = true; }; $('quitB').onclick = () => { $('menu').hidden = true; KRT.leave(); };
-$('modeB').onclick = () => { snd('tap'); $('menu').hidden = true; O.mode = alone() ? 0 : 1; keep(); V = null; KRT.solo(O.mode === 1); if (!V) lobby(); };
+$('modeB').onclick = () => { snd('tap'); swap(alone() ? 0 : 1); };
 $('toRoomB').onclick = $('homeB').onclick = room;
 let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { if (!stage) return; fit(); if (stage !== FLAT && pieces === FLAT) FLAT.lay(); idle(); }, 120); });
 let wl; const awake = async () => { try { if (!document.hidden && navigator.wakeLock) wl = await navigator.wakeLock.request('screen'); } catch (e) {} }; awake();
