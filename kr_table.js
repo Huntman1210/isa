@@ -24,7 +24,9 @@ var KRT = (() => {
   // I am at the practice table, the other phone still sees me here: the computer after me in the shared race goes on playing
   function behind() { const N = X; if (solo && job(N) && mod(N.turn - 1, 4) === me) setTimeout(() => { const C = X; if (solo && C.v === N.v && C.g === N.g) T.put(KR.play(C, C.turn, KRB.move(C, C.turn))); }, 2200); }
   const again = () => { const N = T.S; if (quit && N && quit === N.g && N.win < 0) T.put(KR.play(N, me, { t: 'leave' })); };
-  const ok = m => { if (m && m.kr === 1 && m.f > KR.FORMAT && !told) { told = true; call('onStale'); } return KR.ok(m); };   // a table of a newer page: this page is too old to touch it
+  const ok = m => { if (m && m.kr === 1 && m.f > KR.FORMAT && !told) { told = true; call('onStale'); } return KR.ok(m) && !stray(m); };   // a table of a newer page: this page is too old to touch it
+  // the same game number, once as a team race and once not (an old page started its own race, or both pressed Start at once with different settings): the team race stays, and counts one further so that the other phone takes it
+  const stray = m => { const N = T && T.S; if (!N || !N.teams || m.teams || m.g !== N.g) return false; setTimeout(() => { const C = T.S; if (C.teams && C.g === m.g && C.v <= m.v) T.put({ ...KR.copy(C), v: m.v + 1 }); }, 0); return true; };
   async function open(o) {
     on = o; i = o.me; me = i * 2; const n = o.names || []; names = [n[0], 'Green', n[1], 'Blue']; solo = !!o.solo; loadSolo();
     T = await table(o.secret, i, { state, stale() { call('onStale'); }, old() {}, event(m) { call('onEvent', m); }, peer(h) { here = h; const N = S(); if (job(N)) arm(mine(N) ? 2500 : TAKE); call('onPeer', h); },
@@ -36,7 +38,7 @@ var KRT = (() => {
   function leave() { const N = S(); if (!N || N.win >= 0) return false; if (!solo) quit = N.g; return send({ t: 'leave' }); }
   function start(o = {}) {
     const old = S(); if (!T || (!solo && !ready) || (old && old.win < 0)) return false;
-    put(KR.start({ pieces: o.pieces, easy: o.easy, keep: o.keep, seats: o.computers ? [0, 1, 2, 3] : [0, 2], cpu: solo ? [0, 1, 2, 3].filter(s => s !== me) : [1, 3], prev: old })); return true;
+    put(KR.start({ pieces: o.pieces, easy: o.easy, keep: o.keep, teams: o.teams, seats: o.computers || o.teams ? [0, 1, 2, 3] : [0, 2], cpu: solo ? [0, 1, 2, 3].filter(s => s !== me) : [1, 3], prev: old })); return true;
   }
   function goSolo(x) { x = !!x; if (x === solo) return; solo = x; clearTimeout(cpuT); due = 0; behind(); const N = S(); if (N) changed(N, null); else call('onTable', null, null); }
   return { open, send, leave, start, cpu, solo: goSolo, say(m) { if (T) T.say(m); }, SPACE, get S() { return S() || null; }, get me() { return me; }, get names() { return solo ? names.map((n, q) => q === (me + 2) % 4 ? 'Computer' : n) : names; }, get ready() { return solo || ready; }, get line() { return line; }, get isSolo() { return solo; } };
