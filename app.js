@@ -1,6 +1,6 @@
 // app.js  what you see and what a tap does
 {
-const $ = id => document.getElementById(id), NAME = { r: 'Red', y: 'Yellow', g: 'Green', b: 'Blue' }, HEX = { r: '#c4161f', y: '#d58a04', g: '#0c8a4b', b: '#1268c4' }, HEARTS = ['❤️', '😘', '🥰', '😍', '💋', '💕', '😂', '🤣', '😜', '🙄', '😴', '👀', '👏', '🎉', '😎', '💪', '🙏', '🤗', '😭', '😡', '🤬', '😱', '💀', '🥺', '😏', '😉', '😈', '🔥', '🥵', '🤤', '🍑', '🍆', '👅', '💦', '🍒', '💃'];
+const $ = id => document.getElementById(id), NAME = { r: 'Red', y: 'Yellow', g: 'Green', b: 'Blue' }, HEX = { r: '#cf1c27', y: '#f0ac14', g: '#0c8a4b', b: '#1568d8' }, GLOW = { r: '#ff2f3c', y: '#ffb514', g: '#16c56c', b: '#2a86ff' }, HEARTS = ['❤️', '😘', '🥰', '😍', '💋', '💕', '😂', '🤣', '😜', '🙄', '😴', '👀', '👏', '🎉', '😎', '💪', '🙏', '🤗', '😭', '😡', '🤬', '😱', '💀', '🥺', '😏', '😉', '😈', '🔥', '🥵', '🤤', '🍑', '🍆', '👅', '💦', '🍒', '💃'];
 const mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const SKIP = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M6 18 18 6"/></svg>', TURN = '<svg viewBox="0 0 24 24"><path d="M4 9h13l-4-4M20 15H7l4 4"/></svg>', EVERY = '<svg viewBox="0 0 33 24"><circle cx="12" cy="12" r="8.500"/><path d="M6 18 18 6M20.800 4.200a8.500 8.500 0 1 1-2.600 14.900M20.500 18 28 6.700"/></svg>', ALL = '<svg viewBox="0 0 24 24"><rect x="2.800" y="8.800" width="9.800" height="12.600" rx="1.900"/><path d="M7.600 5.600h7a2 2 0 0 1 2 2v9.800M12.300 2.400h7a2 2 0 0 1 2 2v9.800"/></svg>', WHEEL = '<u></u>', SIGN = { skip: SKIP, rev: TURN, every: EVERY, all: ALL, wild: WHEEL, roul: WHEEL, r4: TURN + '<span>+4</span>' };
 let T, me = 0, names = ['', ''], secret = '', first = true, asking = -1, catchAt = 0, iSaid = '', iCaught = '', peerHere = false, lineUp = false, lineAt = Date.now(), hint = '', hintT, els = new Map(), G = {}, sure = 0, sureDraw = 0, wish = null, reveal = null, revealT, peerOld = false, stale = false;
@@ -19,14 +19,14 @@ const put = (e, x, y, s, r, z) => { e.style.transform = `translate3d(${x}px,${y}
 function show(e, k, up) { if (up && !e.up) { const f = e.querySelector('.f'); f.className = 'f ' + CARDS[k].c + (CARDS[k].awa ? ' n' : ''); f.innerHTML = face(k); e.up = true; e.setAttribute('role', 'button'); e.setAttribute('aria-label', said(k)); } e.classList.toggle('back', !up); }
 function size() {
   const W = innerWidth, H = innerHeight, cs = getComputedStyle(document.documentElement), st = parseFloat(cs.getPropertyValue('--stp')) || 0, sb = parseFloat(cs.getPropertyValue('--sbp')) || 0, w = Math.min(W * .32, H * .165, 170);
-  G = { W, H, st, sb, w, h: w * 1.5, mid0: st + 66 + w * .62 + Math.max(0, (H - st - sb - 66 - w * .62 - 84) * .30), deckX: W / 2 - w * .64, pileX: W / 2 + w * .64 }; $('cards').style.setProperty('--w', w + 'px');
+  G = { W, H, st, sb, w, h: w * 1.5, mid0: st + 66 + w * .62 + Math.max(0, (H - st - sb - 66 - w * .62 - 84) * .30), deckX: W / 2 - w * .64, pileX: W / 2 + w * .64 }; $('table').style.setProperty('--w', w + 'px'); $('cards').style.setProperty('--w', w + 'px');
 }
 function draw_(S, before) {
   const you = other(me), mine = S && S.turn === me && S.win < 0, want = [], { W, H, w, h } = G, deckHot = !S || (mine && S.ask < 0 && S.drew < 0 && (S.pend || !some(S, me)));
-  $('table').classList.toggle('mine', !!mine); $('table').classList.toggle('awa', !!S && S.awa); $('modes').hidden = !!S;
+  $('table').classList.toggle('mine', !!mine); $('table').classList.toggle('awa', !!S && S.awa); if ($('modes').hidden === !S) { $('modes').hidden = !!S; if (!S) reel().move(); }
   const n = S ? S.hands[me].length : 7; let s = .80, room = Math.max(1, Math.floor((W - 26 - w * s) / 34) + 1); if (n > room * 2) { s = .66; room = Math.max(1, Math.floor((W - 26 - w * s) / 31) + 1); }
   const rows = Math.max(1, Math.ceil(n / room)), per = Math.ceil(n / rows), cw = w * s, ch = h * s, y0 = H - G.sb - 84 - ch / 2; G.handTop = y0 - (rows - 1) * ch * .5 - ch / 2;
-  const free = G.handTop - (G.st + 66 + h * .40 + 6) - 94, ds = Math.max(.5, Math.min(1, free / h)), mid1 = Math.min(G.mid0, G.handTop - 94 - h * ds / 2), bh = S ? 0 : $('modes').offsetHeight, top1 = Math.min(mid1 + h * ds / 2 + 30, H - G.sb - 86 - bh), bare = !S && top1 - 30 - h * ds < G.st + 70, midY = S || bare ? mid1 : Math.min(mid1, top1 - 30 - h * ds / 2); G.midY = midY; $('table').classList.toggle('bare', bare);   // on the start screen the deck makes room for the buttons, or leaves   // deck and pile make room for a big hand
+  const free = G.handTop - (G.st + 66 + h * .40 + 6) - 94, ds = Math.max(.5, Math.min(1, free / h)), mid1 = Math.min(G.mid0, G.handTop - 94 - h * ds / 2), midY = mid1; G.midY = midY;   // deck and pile make room for a big hand
   for (let i = 0; i < 3; i++) { const e = el('d' + i, -1); put(e, (S ? G.deckX : W / 2) - i * 2.5, midY - i * 3, ds, 0, 10 + i); e.classList.toggle('pulse', i === 2 && !!deckHot); e.classList.add('tap'); want.push('d' + i); e.setAttribute('role', 'button'); e.setAttribute('aria-label', S ? 'Draw a card' : 'Deal the cards'); }
   const deal = S && before !== undefined && (!before || before.g !== S.g); let step = 0, fresh = 0; const show_ = reveal && S && reveal.g === S.g ? reveal.cards : [];
   const go = (k, x, y, s, r, z, up) => { const e = el('c' + k, k); want.push('c' + k); let late = 0; if (e.fresh) { e.fresh = false; if (before !== undefined) { late = Math.min(fresh++, 14); e.style.transition = 'none'; put(e, G.deckX - 5, midY - 6, ds, 0, 60); e.offsetWidth; e.style.transition = ''; } } const n_ = show_.indexOf(k); e.style.transitionDelay = deal ? (step++ * 40) + 'ms' : n_ >= 0 ? n_ * 330 + 'ms' : late ? late * 110 + 'ms' : '';
@@ -40,10 +40,11 @@ function draw_(S, before) {
     M.forEach((k, i) => { const r = Math.floor(i / per), m = Math.min(per, n - r * per), j = i % per, d = j - (m - 1) / 2, st = Math.min(cw * .84, (W - 26 - cw) / Math.max(1, m - 1)), dx = d * st, ok = mine && can(S, me, k), e = go(k, W / 2 + dx, y0 - (rows - 1 - r) * ch * .5 + (dx / W) * (dx / W) * 60 - (ok ? ch * .10 : 0), s, d * Math.min(3, 20 / m), 100 + r * 30 + j, true); e.classList.toggle('no', !!mine && !ok); e.classList.add('tap'); });
   }
   for (const [q, e] of els) if (!want.includes(q)) { e.remove(); els.delete(q); }
-  const tag = $('colorTag'), low = midY + h * ds / 2; tag.hidden = !S || !S.color; if (S && S.color) { tag.textContent = NAME[S.color]; tag.style.background = HEX[S.color]; tag.style.left = G.pileX + 'px'; tag.style.top = low + 12 + 'px'; }
-  const c = $('count'); c.hidden = !S; if (S) { c.textContent = S.deck.length + ' left'; c.style.left = G.deckX + 'px'; c.style.top = low + 16 + 'px'; }
-  for (const [id, p] of [['cntYou', you], ['cntMe', me]]) { const e = $(id), n = S ? S.hands[p].length : 0; e.hidden = !S || !S.awa; e.innerHTML = `<b>${n}</b> / ${LIMIT}`; e.className = 'cnt' + (n >= 21 ? ' hot now' : n >= 16 ? ' hot' : ''); }
-  $('modes').style.top = (bare ? G.st + 70 + Math.max(0, (H - G.sb - 86 - G.st - 70 - bh) / 2) : low + 30) + 'px'; $('msg').style.top = Math.min((low + 44 + G.handTop) / 2, G.handTop - 34) + 'px'; words(S);
+  const tag = $('colorTag'), low = midY + h * ds / 2; tag.hidden = !S || !S.color; if (S && S.color) { tag.textContent = NAME[S.color]; tag.style.setProperty('--c', HEX[S.color]); tag.style.color = S.color === 'y' ? '#2e1c00' : ''; tag.style.left = G.pileX + 'px'; tag.style.top = low + 14 + 'px'; }
+  const au = $('aura'); au.classList.toggle('on', !!S && !!S.color); if (S && S.color) { au.style.setProperty('--c', GLOW[S.color] + 'b0'); au.style.transform = `translate(${G.pileX}px,${midY}px) scale(${ds})`; }
+  const c = $('count'); c.hidden = !S; if (S) { c.textContent = S.deck.length + ' left'; c.style.left = G.deckX + 'px'; c.style.top = low + 14 + 'px'; }
+  for (const [id, p] of [['cntYou', you], ['cntMe', me]]) { const e = $(id), n = S ? S.hands[p].length : 0; e.hidden = !S || !S.awa; e.innerHTML = `<b>${n}</b> / ${LIMIT}`; e.className = 'cnt' + (n >= 21 ? ' hot now' : n >= 16 ? ' hot' : ''); } $('cntYou').style.top = Math.min(G.st + 62 + h * .40, midY - h * ds / 2 - 21) + 'px';   // on their fan, never on the deck below it
+  $('msg').style.top = Math.min((low + 44 + G.handTop) / 2, G.handTop - 34) + 'px'; words(S);
 }
 const list = n => n === 1 ? '1 card' : n + ' cards';
 function words(S) {
@@ -69,8 +70,8 @@ function isa(S) {   // the Isa! button. The moment someone is down to one card i
     if (S.risk[you] && iCaught !== now && (!call || Date.now() > catchAt)) mode = 'catch';
     if (!call && S.risk[me] && iSaid !== now) mode = 'say';
   }
-  b.hidden = !mode; b.className = mode === 'catch' && call ? 'catch call' : ''; b.textContent = mode === 'catch' && call ? 'Forgot Isa? +2' : 'Isa!'; b.dataset.mode = mode;
-  const c = $('callB'), lock = !callOpen(S); c.setAttribute('aria-pressed', !!call); c.classList.toggle('lock', lock); c.setAttribute('aria-label', (call ? 'We are on a call' : 'We are not on a call') + (lock ? '. Locked for this round' : '')); $('callS').setAttribute('aria-pressed', !!call); $('callE').setAttribute('aria-pressed', !!call);
+  b.hidden = !mode; b.className = 'btn main' + (mode === 'catch' && call ? ' bad call' : ''); b.textContent = mode === 'catch' && call ? 'Forgot Isa? +2' : 'Isa!'; b.dataset.mode = mode;
+  const c = $('callB'), lock = !callOpen(S); c.setAttribute('aria-pressed', !!call); c.classList.toggle('lock', lock); c.setAttribute('aria-label', (call ? 'We are on a call' : 'We are not on a call') + (lock ? '. Locked for this round' : '')); $('callS').setAttribute('aria-pressed', !!call); $('callE').setAttribute('aria-pressed', !!call); $('callN').textContent = call ? 'You say Isa out loud' : 'The first tap on Isa! wins';
 }
 function tell(t, ms = 1900) { hint = t; clearTimeout(hintT); hintT = setTimeout(() => { hint = ''; if (T) words(T.S); }, ms); words(T.S); }
 function shout(t, side, color) { const e = document.createElement('div'); e.className = 'shout'; e.textContent = t; e.style.left = '50%'; e.style.top = (side === me ? G.handTop - 10 : side < 0 ? G.midY : G.st + 66 + G.h * .4) + 'px'; if (color) e.style.color = color; $('table').append(e); setTimeout(() => e.remove(), 1750); }
@@ -85,7 +86,7 @@ function tapCard(k) {
   go(k, CARDS[k].c === 'w' ? S.color : undefined);
 }
 function pick(k) {   // k = the wild card I want to play, or -1 when the table asks me for a color
-  const S = T.S, r4 = k >= 0 && CARDS[k].v === 'r4'; asking = k; $('pick').hidden = false; $('pickNo').hidden = k < 0;
+  const S = T.S, r4 = k >= 0 && CARDS[k].v === 'r4'; asking = k; $('swatches').className = S.awa ? 'n' : ''; $('pick').hidden = false; $('pickNo').hidden = k < 0;
   $('pickT').textContent = k < 0 && S.why === 'roul' ? 'Color roulette!' : 'Pick a color'; $('pickS').textContent = k < 0 ? (S.why === 'roul' ? 'You take cards from the deck until your color comes up.' : 'The first card is a wild, so you choose.') : r4 ? `With two players this one hits you: you take ${S.pend + 4}, unless you can stack a +4 or higher on it.` : ''; $('pickS').hidden = !$('pickS').textContent;
   [...$('swatches').children].forEach((b, i) => { const n = S.hands[me].filter(x => x !== k && CARDS[x].c === COLORS[i]).length; b.lastChild.textContent = n ? `you have ${n}` : 'you have none'; });
 }
@@ -106,13 +107,13 @@ $('isaB').onclick = () => {
   if (m === 'catch') { catchAt = Date.now() + 4000; iCaught = S.g + '.' + S.v; if (!onCall(S)) shout('Isa!', me); if (S.turn === me) { const N = caught(S, you); if (N) T.put(N); } else T.say({ t: 'catch', g: S.g }); }
   isa(T.S);
 };
-$('pick').onclick = e => { if ((e.target === $('pick') || e.target === $('pickNo')) && asking >= 0) { $('pick').hidden = true; asking = -1; } };
-$('swatches').append(...COLORS.map(c => { const b = document.createElement('button'); b.innerHTML = NAME[c] + '<small></small>'; b.style.background = HEX[c]; b.onclick = () => { $('pick').hidden = true; if (asking >= 0) go(asking, c); else if (T.S.ask === me) T.put(choose(T.S, me, c)); asking = -1; }; return b; }));
+const unpick = () => { if (asking >= 0) { $('pick').hidden = true; asking = -1; } }; LOOK.sheet($('pick'), unpick); $('pickNo').onclick = unpick;
+$('swatches').append(...COLORS.map(c => { const b = document.createElement('button'); b.innerHTML = NAME[c] + '<small></small>'; b.className = c; b.onclick = () => { $('pick').hidden = true; if (asking >= 0) go(asking, c); else if (T.S.ask === me) T.put(choose(T.S, me, c)); asking = -1; }; return b; }));
 $('love').append(...HEARTS.map(h => { const b = document.createElement('button'); b.textContent = h; b.onclick = () => { $('love').hidden = true; T.say({ t: 're', e: h }); fly(h, true); }; return b; }));
-$('loveB').onclick = () => { $('love').hidden = !$('love').hidden; wake(); };
+$('loveB').onclick = $('loveT').onclick = () => { $('love').hidden = !$('love').hidden; wake(); }; addEventListener('click', e => { if ($('love').hidden || e.target.closest('#love, #loveB, #loveT')) return; $('love').hidden = true; if (!e.target.closest('#isaB')) { e.stopPropagation(); e.preventDefault(); } }, true);   // a tap beside the hearts only closes them; the Isa! button always counts
 function fly(h, mine) { const e = document.createElement('div'); e.className = 'fly'; e.textContent = h; e.style.left = mine ? '18%' : '50%'; e.style.top = (mine ? G.H * .72 : G.st + 150) + 'px'; $('table').append(e); setTimeout(() => e.remove(), 2600); }
 $('againB').onclick = () => { $('end').hidden = true; start_(T.S.awa); }; $('otherB').onclick = () => { $('end').hidden = true; start_(!T.S.awa); };
-$('menuB').onclick = () => { menu(); $('menu').hidden = false; }; $('menuX').onclick = () => { $('menu').hidden = true; }; $('menu').onclick = e => { if (e.target === $('menu')) $('menu').hidden = true; };
+$('menuB').onclick = $('menuT').onclick = () => { menu(); $('rules').hidden = true; $('howB').setAttribute('aria-expanded', false); $('menu').hidden = false; $('menu').firstElementChild.scrollTop = 0; }; const unmenu = () => { $('menu').hidden = true; }; $('menuX').onclick = unmenu; LOOK.sheet($('menu'), unmenu); $('howB').onclick = () => { const on = $('rules').hidden; $('rules').hidden = !on; $('howB').setAttribute('aria-expanded', on); };
 function menu() {
   const S = T.S, awa = !!S && S.awa; $('stackB').hidden = awa; $('stackB').setAttribute('aria-pressed', !!S && S.stack); $('soundB').setAttribute('aria-pressed', mem.get('isa.sound') !== '0'); $('swapT').textContent = `This is ${names[other(me)]}'s phone`; $('linkS').textContent = ''; $('newS').textContent = ''; sure = 0;
   $('rulesC').hidden = awa; $('rulesA').hidden = !awa; $('goC').setAttribute('aria-pressed', !!S && !awa); $('goA').setAttribute('aria-pressed', awa); $('goS').textContent = ''; sureMode = '';
@@ -134,9 +135,10 @@ const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platfor
 if (!APPLE) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'app.webmanifest'; document.head.append(l); }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
 $('homeB').hidden = !!INSTALLED;
+let R; const reel = () => R || (R = LOOK.reel($('reel'), $('thumbs'), n => { $('m0').classList.toggle('away', n !== 0); $('m1').classList.toggle('away', n !== 1); $('thumbs').children[0].setAttribute('aria-label', 'Classic'); $('thumbs').children[1].setAttribute('aria-label', 'Walang Awa'); }));   // Classic and Walang Awa, side by side
 $('homeB').onclick = async () => { if (ask) { ask.prompt(); ask = null; return; } const t = $('homeS'); t.hidden = !t.hidden; t.textContent = APPLE ? 'In Safari, tap Share (the square with the arrow), then "Add to Home Screen", then Add.' : /SamsungBrowser/.test(navigator.userAgent) ? 'Tap the three lines at the bottom, then "Add to" or "Add page to", then "Home screen".' : 'In Chrome, tap the three dots at the top, then "Add to Home screen".'; };
 $('newB').onclick = () => { if (!T.S) return; if (!sure) { sure = 1; $('newS').textContent = 'Tap again to start over'; return; } $('menu').hidden = true; start_(T.S.awa); };
-$('roomB').onclick = () => { location.href = './' + location.hash; };
+$('roomB').onclick = $('roomT').onclick = () => { location.href = './' + location.hash; };
 $('swapB').onclick = () => { mem.set('isa.seat.' + secret, String(other(me))); location.reload(); };
 
 // ---- what comes from the table
@@ -170,14 +172,16 @@ function onState(S, B) {
   if (S.win >= 0 && ev.k === 'set' && B && B.win >= 0 && B.g === S.g) {} else if (S.win >= 0) {
     const w = S.win === me; if (S.out >= 0 && !first) setTimeout(() => { if (T.S.v === S.v) { shout('Walang awa!', -1, '#ff4b3a'); } }, wait - 900); if (S.out >= 0) wait += 900; clearTimeout(endT);
     endT = setTimeout(() => {
-      const Z = T.S; if (Z.win < 0) return; const big = Z.champ >= 0; $('endT').textContent = big ? (w ? 'You won the match!' : `${names[you]} won the match!`) : w ? 'You win!' : `${names[you]} wins!`;
-      $('endS').textContent = (Z.out >= 0 ? `${who(Z.out)} hit ${LIMIT} cards. ` : '') + (Z.awa ? '' : `+${Z.gain} points. `) + `${names[0]} ${Z.score[0]}, ${names[1]} ${Z.score[1]}. ` + (big ? `Matches won: ${Z.won[0]} to ${Z.won[1]}.` : `First to ${goal(Z).toLocaleString('en-US')}.`); $('againB').textContent = big ? 'New match' : 'Deal again'; $('otherB').textContent = Z.awa ? 'Switch to Classic' : 'Switch to Walang Awa (no mercy)'; $('endBox').classList.toggle('awa', Z.awa); $('endP').hidden = !Z.awa; $('endP').textContent = '+' + Z.gain; $('end').hidden = false; if (w) stars();
+      const Z = T.S; if (Z.win < 0) return; const big = Z.champ >= 0; $('endT').textContent = big ? (w ? 'You won the match!' : `${names[you]} won the match!`) : w ? 'You win!' : `${names[you]} wins!`; $('endT').classList.toggle('long', $('endT').textContent.length > 15);
+      const line = (p, end) => `<b></b><s> </s><span class="prog" style="--p:${Math.min(1, Z.score[p] / goal(Z))}"><i></i></span><em>${Z.score[p]}</em><s>${end}</s>`, box = $('endS'), tip = (Z.out >= 0 ? `${who(Z.out)} hit ${LIMIT} cards. ` : '') + (Z.awa ? '' : `+${Z.gain} points. `);
+      box.innerHTML = `<span></span>${line(0, ', ')}${line(1, '. ')}<span></span>`; box.firstChild.textContent = tip; box.lastChild.textContent = big ? `Matches won: ${Z.won[0]} to ${Z.won[1]}.` : `First to ${goal(Z).toLocaleString('en-US')}.`; box.querySelectorAll('b').forEach((e, i) => { e.textContent = names[i]; });
+      $('againB').textContent = big ? 'New match' : 'Deal again'; $('otherB').textContent = Z.awa ? 'Switch to Classic' : 'Switch to Walang Awa (no mercy)'; $('end').classList.toggle('awa', Z.awa); $('endP').hidden = !Z.awa; $('endP').textContent = '+' + Z.gain; $('endI').src = PIC(Z.awa, w); $('end').hidden = false; if (w) party();
     }, wait);
   } else { clearTimeout(endT); $('end').hidden = true; }
   first = false;
 }
 const slides = (n, gap = 110) => { for (let i = 0; i < Math.min(6, n || 1); i++) setTimeout(() => noise('slide'), i * gap); };
-let endT;
+let endT; const PIC = (awa, won) => `art/cards/${won ? 'win' : 'lose'}${awa ? 'A' : ''}.webp`;
 function onEvent(m) {
   const S = T.S, you = other(me);
   if (m.t === 're' && HEARTS.includes(m.e)) fly(m.e, false);
@@ -187,12 +191,12 @@ function onEvent(m) {
   if (m.t === 'set' && (m.what === 'stack' || m.what === 'call') && S[m.what] !== !!m.on && (m.what !== 'call' || callOpen(S))) T.put(change(S, m.what, m.on));
 }
 setInterval(() => { if (!T) return; const S = T.S; if (S && S.risk[me] && S.turn !== me && iSaid === S.g + '.' + S.v) T.say({ t: 'isa', g: S.g }); if (S && S.risk[1 - me] && S.turn !== me && iCaught === S.g + '.' + S.v) T.say({ t: 'catch', g: S.g }); if (S && wish) set_(wish.what, wish.on); status(); }, 1500);
-function status() { const s = $('themS'); s.classList.toggle('on', peerHere && lineUp); s.textContent = stale ? 'getting the update' : lineUp || Date.now() - lineAt < 3000 ? (peerHere ? (peerOld ? 'needs to reopen' : 'here') : 'away') : 'reconnecting'; }
+function status() { const s = $('themS'), on = peerHere && lineUp; s.classList.toggle('on', on); $('where').className = 'chip ' + (on ? 'on' : lineUp || Date.now() - lineAt < 3000 ? '' : 'wait'); s.textContent = stale ? 'getting the update' : lineUp || Date.now() - lineAt < 3000 ? (peerHere ? (peerOld ? 'needs to reopen' : 'here') : 'away') : 'reconnecting'; $('whereT').textContent = (stale || s.textContent === 'reconnecting' ? '' : names[other(me)] + ' is ') + (s.textContent === 'needs to reopen' ? 'on the old page' : s.textContent); }
 
-// ---- small things: stars, sound, awake screen
-function stars() {
-  const c = $('fx'), g = c.getContext('2d'), d = Math.min(2, devicePixelRatio || 1); c.width = innerWidth * d; c.height = innerHeight * d; const P = Array.from({ length: 110 }, (_, i) => ({ x: Math.random() * c.width, y: -Math.random() * c.height * .7, v: (2 + Math.random() * 3) * d, r: (5 + Math.random() * 8) * d, a: Math.random() * 6, s: (Math.random() - .5) * .14, c: ['#f2b63c', '#e8475c', '#35b563', '#3d95ee'][i % 4] })); const end = performance.now() + 5200;
-  (function f(t) { g.clearRect(0, 0, c.width, c.height); if (t > end) return; for (const p of P) { p.y += p.v; p.a += p.s; p.x += Math.sin(p.a) * d; g.fillStyle = p.c; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? p.r * .45 : p.r, a = p.a + i * Math.PI / 5; g.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); } g.fill(); } requestAnimationFrame(f); })(performance.now());
+// ---- small things: paper for the winner, sound, awake screen
+function party() {
+  if (LOOK.calm.matches) return; const c = $('fx'), g = c.getContext('2d'), d = Math.min(2, devicePixelRatio || 1), W = c.width = innerWidth * d, H = c.height = innerHeight * d, C = [['#ff4a4f', '#9c0f1c'], ['#ffc83c', '#a86400'], ['#2bd47e', '#04693a'], ['#4a9bff', '#0b3f9e']], P = Array.from({ length: 96 }, (_, i) => ({ x: Math.random() * W, y: -Math.random() * H * .9 - 20 * d, v: (1.6 + Math.random() * 2.2) * d, w: (4 + Math.random() * 4.5) * d, a: Math.random() * 6.3, s: (Math.random() - .5) * .07, f: Math.random() * 6.3, q: .05 + Math.random() * .09, c: C[i % 4] })), t0 = performance.now(); let last = t0;
+  (function f(t) { const k = Math.min(3, (t - last) / 16.7), left = 6400 - (t - t0); last = t; g.clearRect(0, 0, W, H); if (left < 0 || $('end').hidden) return; g.globalAlpha = Math.min(1, left / 900); for (const p of P) { p.y += p.v * k; p.a += p.s * k; p.f += p.q * k; p.x += Math.sin(p.f * .6) * .7 * d * k; if (p.y < -30 * d || p.y > H + 30 * d) continue; const z = Math.cos(p.f), co = Math.cos(p.a), si = Math.sin(p.a); g.setTransform(co, si, -si * z, co * z, p.x, p.y); g.fillStyle = p.c[z > 0 ? 0 : 1]; g.beginPath(); g.roundRect(-p.w / 2, -p.w * .75, p.w, p.w * 1.5, p.w * .16); g.fill(); } g.setTransform(1, 0, 0, 1, 0, 0); requestAnimationFrame(f); })(t0);
 }
 let ac, bufs = {}, lock;
 async function wake() {
@@ -206,7 +210,7 @@ function noise(n) { if (!ac || !bufs[n] || mem.get('isa.sound') === '0' || docum
 async function sit(seat) {
   me = seat; mem.set('isa.seat.' + secret, String(seat)); $('who').hidden = $('make').hidden = true; $('table').hidden = false; $('themN').textContent = names[other(me)]; $('themN').classList.toggle('long', names[other(me)].length > 9); size();
   T = await table(secret, me, { state: onState, event: onEvent, peer: h => { peerHere = h; status(); }, old: o => { if (o !== peerOld) { peerOld = o; status(); } }, stale: () => { stale = true; status(); }, line: u => { if (u !== lineUp) { lineUp = u; lineAt = Date.now(); } status(); } });
-  if (T.S) onState(T.S); else { draw_(null); first = false; } setTimeout(() => { for (const n of ['nr.jpg', 'ny.jpg', 'ng.jpg', 'nb.jpg', 'nw.jpg', 'nk.jpg', 'tableN.webp', 'eclipse.webp']) new Image().src = 'art/' + n; }, 3000); status(); window.isaTest = { T, play, draw, pass, can, some, dare, canDare, canKeep, choose, deal, caught, sayIsa, callOpen, CARDS, COLORS, me };
+  if (T.S) onState(T.S); else { draw_(null); first = false; } setTimeout(() => { for (const n of ['cards/win.webp', 'cards/lose.webp', 'cards/winA.webp', 'cards/loseA.webp', 'cards/matN.webp', 'nr.jpg', 'ny.jpg', 'ng.jpg', 'nb.jpg', 'nw.jpg', 'nk.jpg']) new Image().src = 'art/' + n; }, 3000); status(); window.isaTest = { T, play, draw, pass, can, some, dare, canDare, canKeep, choose, deal, caught, sayIsa, callOpen, CARDS, COLORS, me };
 }
 function start() {
   const css = document.createElement('style'); css.textContent = ':root{--stp:0px;--sbp:0px}'; document.head.append(css); const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)'; document.body.append(probe); const safe = () => { const c = getComputedStyle(probe); css.textContent = `:root{--stp:${c.paddingTop};--sbp:${c.paddingBottom}}`; }; safe();
