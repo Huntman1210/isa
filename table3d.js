@@ -6,7 +6,7 @@ function TABLE3D(host, say = {}) {
   const MODES = { c: { src: 'art/cards/faces_c.webp?1', from: 0, to: 108, cols: 8, rows: 7, cut: .042, rim: [1, .56, .17], base: .20, edge: .021 }, n: { src: 'art/cards/faces_n.webp?1', from: 200, to: 368, cols: 10, rows: 7, cut: .010, rim: [.62, .50, .40], base: .07, edge: .016 }, p: { src: 'art/cards/faces_p.webp?1', full: 1, from: 400, to: 512, cols: 4, rows: 3, cut: .010, rim: [1, .70, .36], base: .09, edge: .018 } };
   let shade = 0, shadeT = 0;   // shade: deck and pile step back
   const RGB = { r: [1, .16, .14], y: [1, .66, .10], g: [.10, .92, .42], b: [.16, .50, 1], w: [1, .86, .62] }, GOLD = [1, .70, .30]; let WARM = GOLD;
-  const cards = new Map(), fx = [], calm = matchMedia('(prefers-reduced-motion: reduce)'); let W = 1, H = 1, w = 100, now = 0, on = false, last = 0, ready = null, mode = null, quake = 0, dpr = 1, slow = 0, fast = 0, frames = 0, deck = null, riffle = -9, lamp = [0, 0], manual = false;
+  const cards = new Map(), fx = [], calm = matchMedia('(prefers-reduced-motion: reduce)'); let W = 1, H = 1, w = 100, now = 0, on = false, last = 0, ready = null, mode = null, quake = 0, dpr = 1, cap = 9, slow = 0, fast = 0, frames = 0, deck = null, riffle = -9, lamp = [0, 0], manual = false;
 
   // ---- the shaders: one mesh per card (first its shadow, then the card itself, slightly bowed), light from one big soft lamp at the top left
   const VS = `#version 300 es
@@ -89,7 +89,7 @@ function TABLE3D(host, say = {}) {
 
   // ---- drawing: from the back to the front, each card after its own shadow
   function draw() {
-    if (!ready || !W) return; const M = MODES[ready]; if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); } gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); const ox = quake * Math.sin(now * 71), oy = quake * Math.cos(now * 57);
+    if (!ready || !W) return; const M = MODES[ready]; const px = Math.min(dpr, cap); if (cv.width !== Math.round(W * px) || cv.height !== Math.round(H * px)) { cv.width = Math.round(W * px); cv.height = Math.round(H * px); } gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); const ox = quake * Math.sin(now * 71), oy = quake * Math.cos(now * 57);
     if (fx.length) { let n = 0; for (const f of fx.slice(-24)) { const t = (now - f.t0) / f.t, e = ease(t); fdat.set([f.x, f.y, f.r * (f.k < 0 ? .6 + .4 * e : .22 + .78 * e), f.k < 0 ? -1 : f.k * (1.25 - e), f.c[0], f.c[1], f.c[2], f.a * (1 - t) ** 1.5], n++ * 8); } gl.useProgram(PF); gl.uniform4f(UF.view, W, H, EYE, now); gl.uniform2f(UF.off, ox, oy); gl.bindVertexArray(vaf); gl.bindBuffer(gl.ARRAY_BUFFER, fbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, fdat, 0, n * 8); gl.drawElementsInstanced(gl.TRIANGLES, 6, gl.UNSIGNED_SHORT, 0, n); }
     let n = 0; const add = (x, y, z, s, a, f, tx, ty, cell, foil, dim, bow, h, glow, sw, sh) => { if (n < MAX) data.set([x, y, z, s, a, f, tx, ty, cell, foil, dim, bow, h, glow, sw, sh], n++ * 16); };
     const L = [...cards.values()].filter(o => now >= o.at || !o.hide).sort((a, b) => rank_(a) - rank_(b)), under = L.filter(o => rank_(o) < 15), over = L.filter(o => rank_(o) >= 15); const one = o => { const p = o.p, h = Math.max(3.2, p[Z] - o.t[Z] + 3.6); add(p[X], p[Y], p[Z], p[S] * w, p[A], p[F], p[TX], p[TY], o.cell, o.foil + (o.ice ? 2 * Math.round(o.ice * 100) : 0), o.zone === 'pile' && shade ? Math.max(p[D], shade) : p[D], p[B], h, p[G], o.sw, 1); };
@@ -111,7 +111,8 @@ function TABLE3D(host, say = {}) {
 
   host.append(cv);
   return {
-    cv, load, wake, cards, draw, get ready() { return ready; }, get now() { return now; }, get dpr() { return dpr; }, set manual(v) { manual = v; on = false; }, tick(ms) { const b = advance(ms / 1000); draw(); return b; }, lamp(x, y) { if (Math.abs(x - lamp[0]) + Math.abs(y - lamp[1]) < .004) return; lamp = [x, y]; if (!on) draw(); },
+    cv, load, wake, cards, draw, get ready() { return ready; }, get now() { return now; }, get dpr() { return dpr; }, set manual(v) { manual = v; on = false; }, tick(ms) { const b = advance(ms / 1000); draw(); return b; }, sharp(v) { const c = v || 9; if (c === cap) return; cap = c; draw(); },   // coarser for the two seconds of a power: the effects copy this picture again and again
+     lamp(x, y) { if (Math.abs(x - lamp[0]) + Math.abs(y - lamp[1]) < .004) return; lamp = [x, y]; if (!on) draw(); },
     size(W_, H_, w_) { if (W_ === W && H_ === H && w_ === w) return; W = W_; H = H_; w = w_; dpr = Math.min(devicePixelRatio || 1, /Android/.test(navigator.userAgent) ? 2.25 : 3); draw(); wake(); },
     put(k, x, y, s, r, zi, up, zone, late) {   // where a card belongs now
       let o = cards.get(k); const a = r * PI / 180, z = zone === 'pile' ? (zi - 19) * 1.4 : zone === 'hand' ? 3 + (zi % 30) * .3 : zone === 'show' ? 40 + (zi % 100) * .5 : 4, tx = zone === 'hand' ? -.10 : zone === 'opp' ? .16 : 0;

@@ -20,7 +20,7 @@ window.POWERUI = H => {
   // ---- at the start of a round: one of three
   const box = make('div', 'pwPick', '', '<h2>Pick your power</h2><p>Every card you play lights it up. When it glows, tap it.</p><div></div>'), row = box.lastChild; box.hidden = true; $('table').append(box); let wish = null;
   function offer(S) {
-    const w = S && S.pw, open = !!w && S.win < 0 && !w.id[$me()] && !picked(S); if (!open) { box.hidden = true; return; } const G = H.G(), key = S.gid + '.' + $me(); box.style.top = G.st + 60 + 'px'; box.style.height = Math.max(250, G.handTop - G.st - 60 - 8) + 'px';
+    const w = S && S.pw, open = !!w && S.win < 0 && !w.id[$me()] && !picked(S); if (!open) { box.hidden = true; return; } const G = H.G(), key = S.gid + '.' + $me(); box.style.top = G.st + 60 + 'px'; box.style.height = (G.H < 500 ? G.H - G.st - 68 : Math.max(250, G.handTop - G.st - 68)) + 'px';
     if (box.dataset.key !== key) { box.dataset.key = key; row.replaceChildren(...w.offer[$me()].map((id, i) => { const b = make('button', '', 'pwc', `<u></u><img src="${PIC(id)}" alt="" width="512" height="512"><b>${BY[id].name}</b><span>${BY[id].line}</span><small><i></i><i></i><i></i><i></i><i></i><i></i><i></i><em>${BY[id].need} lights</em></small>`); b.querySelectorAll('small > i').forEach((x, n) => { x.hidden = n >= BY[id].need; }); tone(b, id); b.style.setProperty('--i', i); b.dataset.id = id; b.onclick = () => take(id, b); return b; })); } box.hidden = false;
   }
   const picked = S => wish && S && wish.gid === S.gid ? wish.id : '', chosen = S => S.pw.id[$me()] || picked(S);
@@ -55,7 +55,7 @@ window.POWERUI = H => {
     for (const b of [...cold.children]) if (!want.some(x => String(x[0]) === b.dataset.k)) b.remove();
     for (const [k, p, e] of want) { let b = [...cold.children].find(x => x.dataset.k === String(k)); const [x, y, s, r] = e.at, G = H.G(), a = r * Math.PI / 180, mine = p === $me(), dx = -G.w * s / 2 + 17, dy = G.h * s / 2 - 17, X = mine ? x + dx * Math.cos(a) - dy * Math.sin(a) : x, Y = mine ? y + dx * Math.sin(a) + dy * Math.cos(a) : y + G.h * s * .5 - 3; if (!b) { b = make('b', '', mine ? '' : 'his'); b.dataset.k = k; cold.append(b); } b.textContent = w.cold[p]; b.style.transform = `translate(${X}px,${Y}px) translate(-50%,-50%)`; b.style.zIndex = Math.round(x); }
   }
-  let tipT; function note(ms, id, more) { const S = S_(), mine = !id; id = id || chosen(S); const x = BY[id]; tone(tip, id); tip.innerHTML = '<b></b><span></span>'; tip.firstChild.textContent = x.name; tip.lastChild.textContent = more || x.line; tip.className = 'tip ' + (mine ? 'low' : 'high'); tip.hidden = false; clearTimeout(tipT); if (ms) tipT = setTimeout(() => { tip.hidden = true; }, ms); }
+  let tipT; function note(ms, id, more) { const S = S_(), mine = !id; id = id || chosen(S); const x = BY[id]; tone(tip, id); tip.innerHTML = '<b></b><span></span>'; tip.firstChild.textContent = x.name; tip.lastChild.textContent = more || x.line; tip.className = 'tip ' + (mine ? 'pwDn' : 'pwUp'); tip.hidden = false; clearTimeout(tipT); if (ms) tipT = setTimeout(() => { tip.hidden = true; }, ms); }
   his.onclick = () => { const S = S_(); if (!S || !S.pw) return; const q = S.pw.id[$you()], l = S.pw.lit[$you()]; if (!q) return H.tell(`${you()} has not picked yet`); const LINE = { fire: 'burns 2 cards', ice: 'freezes 3 of your cards', lightning: 'you draw 3', time: 'plays 2 more cards', mind: 'sees your hand, swaps a card', shield: 'the next attack bounces back', magnet: 'throws off a whole color', portal: 'you two trade hands' }; note(2600, q, `${you()}: ${LINE[q]}. ` + (S.pw.up[$you()] ? 'The shield is up.' : l >= BY[q].need ? 'Ready!' : `${l} of ${BY[q].need} lights.`)); };
 
   // ---- using it. A tap does it, holding the button says what it does
@@ -69,7 +69,7 @@ window.POWERUI = H => {
   function tapCard(k) {   // true = the tap was for me
     const S = S_(); if (!S || !S.pw || S.win >= 0) return false; const mine = S.hands[$me()].includes(k);
     if (aim) { if (mine) { const i = aim.mine.indexOf(k); if (i >= 0) aim.mine.splice(i, 1); else { if (aim.mine.length >= aim.want) aim.mine.shift(); aim.mine.push(k); } } else if (aim.id === 'mind' && S.hands[$you()].includes(k)) aim.take = aim.take === k ? -1 : k; else return true; H.noise('slide', .6); H.redraw(); return true; }
-    if (mine && PW.frozen(S, $me(), k) && S.turn === $me()) { const c = S.pw.cold[$me()]; H.shake(k); H.tell(c === 1 ? 'Frozen until your next turn' : `Frozen for ${c} of your turns`); return true; } return false;
+    if (mine && !S.pw.id[$me()]) { H.shake(k); return true; } if (mine && PW.frozen(S, $me(), k) && S.turn === $me()) { const c = S.pw.cold[$me()]; H.shake(k); H.tell(c === 1 ? 'Frozen until your next turn' : `Frozen for ${c} of your turns`); return true; } return false;
   }
   const leave = () => { if (!aim) return; aim = null; H.redraw(); }; no.onclick = leave;
   yes.onclick = () => { const S = S_(), a = aim; if (!a) return; if (yes.classList.contains('off')) return H.redraw(); aim = null; const N = PW.use(S, $me(), a.id === 'fire' ? { cards: a.mine } : { give: a.mine[0], take: a.take }); if (N) H.put(N); else H.redraw(); };
@@ -97,22 +97,24 @@ window.POWERUI = H => {
   }
 
   // ---- the big moment. The table shows the new cards in the middle of it, a tap skips the rest
+  let hush = null; const loud = n => { if (hush) hush(); hush = H.noise('power/' + n, .9); };
   const CUT = { fire: 1050, ice: 950, lightning: 1000, time: 900, mind: 1000, shield: 800, magnet: 950, portal: 1050 }; let run = null, eat = 0; const FX = window.PWFX && PWFX.init($('table'), { table: H.D3(), art: PIC }) ? PWFX : null; if (FX) setTimeout(() => FX.warm(), 2500);
   function moment(S, B, go) {   // true = I show it and call go() when the table may change
     if (run) run(); const ev = S.ev || {}; if (!B || !S.pw || ev.k !== 'power' || B.n === S.n || B.g !== S.g || document.hidden) return false; aim = null; const b = btn.getBoundingClientRect(), home = [b.left + b.width / 2, b.top + b.height / 2]; paint(B);
     const mine = ev.p === $me(); let t; const once = () => { if (run !== once) return; run = null; clearTimeout(t); if (ev.id === 'fire') H.ash(ev.cards); go(); }; run = once; t = setTimeout(once, FX ? (ev.stop ? 4200 : 2600) : H.calm() ? 350 : CUT[ev.id]);
     const end = () => { once(); dome(S_()); }, from = mine ? home : null;
-    if (!FX) slam(ev, S, B); else if (!ev.stop) FX.play(ev.id, { mine, cards: ev.id === 'lightning' ? [] : ev.cards, color: ev.color, from, hit: once }).then(end);
-    else FX.play(ev.id, { mine, cards: [], from, hit: () => setTimeout(() => { if (run === once) FX.play('shield', { struck: true, mine: ev.shield === $me(), color: rgb(ev.id), hit: once }).then(end); }, 0) });   // the attack breaks off where the shield stands, and the shield goes to pieces
+    if (!FX) slam(ev, S, B); else if (!ev.stop) loud(ev.id), FX.play(ev.id, { mine, cards: ev.id === 'lightning' ? [] : ev.cards, color: ev.color, from, hit: once }).then(end);
+    else loud(ev.id), FX.play(ev.id, { mine, cards: [], from, hit: () => setTimeout(() => { if (run === once) loud('shield_hit'), FX.play('shield', { struck: true, mine: ev.shield === $me(), color: rgb(ev.id), hit: once }).then(end); }, 0) });   // the attack breaks off where the shield stands, and the shield goes to pieces
     return true;
   }
   function slam(ev, S, B) { const e = make('div', '', 'pwSlam' + (ev.p === $me() ? '' : ' his'), `<img src="${PIC(ev.id)}" alt="" width="512" height="512"><b>${BY[ev.id].name}</b>`); tone(e, ev.id); $('table').append(e); setTimeout(() => e.remove(), 1700); }
-  const busy = () => !!run || !!(FX && FX.busy); $('table').addEventListener('pointerdown', e => { if (!busy()) return; eat = e.timeStamp + 450; if (FX) FX.skip(); if (run) run(); for (const x of document.querySelectorAll('.pwSlam')) x.remove(); e.stopPropagation(); }, true); $('table').addEventListener('click', e => { if (e.timeStamp < eat) { e.stopPropagation(); e.preventDefault(); } }, true);
+  const busy = () => !!run || !!(FX && FX.busy); $('table').addEventListener('pointerdown', e => { if (!busy()) return; eat = e.timeStamp + 450; if (hush) hush(); hush = null; if (FX) FX.skip(); if (run) run(); for (const x of document.querySelectorAll('.pwSlam')) x.remove(); e.stopPropagation(); }, true); $('table').addEventListener('click', e => { if (e.timeStamp < eat) { e.stopPropagation(); e.preventDefault(); } }, true);
 
   const stay = {}; function dome(S) {   // what stays on the table: the ice, a shield, the dial of stopped time
-    if (!FX || FX.busy) return; const w = S && S.win < 0 && S.pw, L = w ? [0, 1].flatMap(p => w.ice[p].filter(k => S.hands[p].includes(k))) : [], up = w ? (w.up[$me()] ? 'me' : w.up[$you()] ? 'you' : '') : '', want = { ice: L.join(), shield: up, time: w && (w.time[0] || w.time[1]) ? '1' : '' };
+    if (!FX || FX.busy || $('table').classList.contains('deal') || (H.D3() && !$('table').classList.contains('gl'))) return; const w = S && S.win < 0 && S.pw, L = w ? [0, 1].flatMap(p => w.ice[p].filter(k => S.hands[p].includes(k))) : [], up = w ? (w.up[$me()] ? 'me' : w.up[$you()] ? 'you' : '') : '', want = { ice: L.join(), shield: up, time: w && (w.time[0] || w.time[1]) ? '1' : '' };
     for (const id in want) if (stay[id] !== want[id]) { stay[id] = want[id]; FX.hold(id, !!want[id], L, { mine: up === 'me' }); }
+    if (want.ice || want.shield) for (const t of [300, 700, 1200, 1800]) setTimeout(() => FX.follow && FX.follow(), t);   // cards that start late
   }
-  return { paint, words, tapCard, moment, tale, magnet, settle, leave, chosen: S => !S || !S.pw || !!S.pw.id[$me()], aim: () => aim, shown: S => aim && aim.id === 'mind' ? S.hands[$you()] : null, PIC, HUE, bounce: S => { if (FX) FX.hit('shield', { mine: S.ev.shield === $me() }).then(() => dome(S_())); else H.shout('Shield!'); }, dome,
+  return { paint, words, tapCard, moment, tale, magnet, settle() { settle(); dome(S_()); }, leave, chosen: S => !S || !S.pw || !!S.pw.id[$me()], aim: () => aim, shown: S => aim && aim.id === 'mind' ? S.hands[$you()] : null, PIC, HUE, bounce: S => { if (FX) loud('shield_hit'), FX.hit('shield', { mine: S.ev.shield === $me() }).then(() => dome(S_())); else H.shout('Shield!'); }, dome,
     event(m) { const S = S_(); if (m.t === 'pw' && S && S.pw && m.gid === S.gid) { const N = PW.choose(S, $you(), m.id); if (N) H.put(N); } } };
 };

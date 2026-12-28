@@ -1,3 +1,10 @@
+// iPhone and iPad, opened from the Home Screen: everything that is fixed to the edges of the screen ends too early, by the height of the status bar, as long as the document itself is not taller than that. So the document gets the missing piece; where that does not help, the page itself becomes the frame for all of it.
+if (navigator.standalone) {
+  const css = document.createElement('style'); css.textContent = 'html { min-height: calc(100% + env(safe-area-inset-top, 0px)) !important; } html.short body { height: var(--tall) !important; transform: translateZ(0); }'; document.head.append(css);
+  const rod = document.createElement('div'); rod.id = 'rod'; rod.style.cssText = 'position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1'; document.documentElement.append(rod); let was = 0;
+  const tall = last => { const R = document.documentElement, h = rod.offsetHeight, miss = innerHeight - h; if (last === true) { R.classList.toggle('short', miss > 3); R.style.setProperty('--tall', innerHeight + 'px'); } const now = (R.classList.contains('short') ? 1e4 : 0) + Math.max(h, 1); if (now !== was) { const first = !was; was = now; if (!first) dispatchEvent(new Event('resize')); } };
+  tall(); for (const t of [60, 250]) setTimeout(tall, t); for (const t of [700, 1600, 4000]) setTimeout(tall, t, true); addEventListener('pageshow', () => setTimeout(tall, 300, true)); document.addEventListener('visibilitychange', () => setTimeout(tall, 400, true)); addEventListener('orientationchange', () => setTimeout(tall, 700, true));
+}
 // net.js  connects the two phones. Every message is locked with a key made from the secret in the link, then passed on by free public relays (MQTT). Three at once, so one can fail.
 const RELAYS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://public.cloud.shiftr.io:443/mqtt'];
 const VERSION = 11;   // raise it when old pages cannot understand the table any more: they reload by themselves

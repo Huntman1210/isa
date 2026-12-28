@@ -260,10 +260,10 @@ let ac, bufs = {}, lock;
 async function wake() {
   try { if (!lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.onrelease = () => { lock = null; }; } } catch (e) {}
   if (ac) { if (ac.state !== 'running') ac.resume(); return; }
-  try { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); for (const n of ['place1', 'place2', 'place3', 'slide1', 'slide2', 'slide3', 'slam1', 'slam2', 'fan', 'toss', 'shuffle']) fetch('snd/' + n + '.mp3?2').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { bufs[n] = b; }).catch(() => {}); } catch (e) {}
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); for (const n of ['place1', 'place2', 'place3', 'slide1', 'slide2', 'slide3', 'slam1', 'slam2', 'fan', 'toss', 'shuffle', ...['fire', 'ice', 'lightning', 'time', 'mind', 'shield', 'shield_hit', 'magnet', 'portal'].map(x => 'power/' + x)]) fetch('snd/' + n + '.mp3?2').then(r => r.arrayBuffer()).then(b => ac.decodeAudioData(b)).then(b => { bufs[n] = b; }).catch(() => {}); } catch (e) {}
 }
 const TAKES = { place: 3, slide: 3, slam: 2 }, lastTake = {};   // several takes of the same sound, never the same one twice in a row
-function noise(n, vol = 1) { if (TAKES[n]) { let i; do i = 1 + Math.floor(Math.random() * TAKES[n]); while (i === lastTake[n]); lastTake[n] = i; n += i; } if (!ac || !bufs[n] || mem.get('isa.sound') === '0' || document.hidden) return; const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = bufs[n]; s.playbackRate.value = .95 + Math.random() * .1; v.gain.value = vol; s.connect(v).connect(ac.destination); s.start(); }
+function noise(n, vol = 1) { if (TAKES[n]) { let i; do i = 1 + Math.floor(Math.random() * TAKES[n]); while (i === lastTake[n]); lastTake[n] = i; n += i; } if (!ac || !bufs[n] || mem.get('isa.sound') === '0' || document.hidden) return; const s = ac.createBufferSource(), v = ac.createGain(); s.buffer = bufs[n]; s.playbackRate.value = .95 + Math.random() * .1; v.gain.value = vol; s.connect(v).connect(ac.destination); s.start(); return () => v.gain.setTargetAtTime(0, ac.currentTime, .06); }
 const buzz = ms => { try { if (navigator.vibrate && mem.get('isa.sound') !== '0') navigator.vibrate(ms); } catch (e) {} };
 
 // ---- start
