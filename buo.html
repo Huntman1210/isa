@@ -6,7 +6,7 @@
 <title>Buo!</title>
 <meta name="description" content="Jigsaw puzzles for two, built together on two phones.">
 <meta name="robots" content="noindex">
-<meta name="isa-build" content="34">
+<meta name="isa-build" content="35">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Laro Natin">
@@ -15,7 +15,7 @@
 <link rel="icon" href="logo192.png?3">
 <link rel="apple-touch-icon" href="logo180.png?3">
 <link rel="preload" href="art/look/outfit.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="look.css?3">
+<link rel="stylesheet" href="look.css?5">
 <link rel="stylesheet" href="buo.css?7">
 <script>getComputedStyle(document.documentElement).opacity;   // the glide between two pages needs the styles before the first picture</script>
 </head>
@@ -58,23 +58,24 @@
 <section id="size" class="veil" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sizeP">
     <header><div><small id="sizeT"></small><h2 id="sizeP"></h2></div><button id="sizeX" class="ic soft" aria-label="Not now"><svg data-i="close" width="22" height="22"></svg></button></header>
+    <p id="sizeS" class="lead" hidden>All the pieces come apart again.</p>
     <div class="opts">
       <button class="opt" data-n="0"><canvas></canvas><b>12 pieces</b><small>quick</small></button>
       <button class="opt" data-n="1"><canvas></canvas><b>30 pieces</b><small>easy</small></button>
       <button class="opt" data-n="2"><canvas></canvas><b>63 pieces</b><small>just right</small></button>
       <button class="opt" data-n="3"><canvas></canvas><b>108 pieces</b><small>take your time</small></button>
     </div>
-    <button id="turnS" class="row" role="switch" aria-checked="false"><svg data-i="turn" width="22" height="22"></svg><span>Harder mode<small>Pieces start turned. Tap one to turn it.</small></span><i class="sw"></i></button>
+    <div class="rows"><button id="turnS" class="row" role="switch" aria-checked="false"><svg data-i="turn" width="22" height="22"></svg><span>Harder mode<small>Pieces start turned. Tap one to turn it.</small></span><i class="sw"></i></button></div>
   </div>
 </section>
 
 <div id="peek" hidden><img id="peekI" alt=""><span>Tap to go back to the table</span></div>
 <p id="tip" class="tip" role="status" hidden></p>
 <div id="fx"></div>
-<script src="look.js?4"></script>
+<script src="look.js?5"></script>
 <script src="net.js?13"></script>
 <script src="bell.js?3"></script>
 <script src="buo_core.js?5"></script>
-<script src="buo.js?9"></script>
+<script src="buo.js?11"></script>
 </body>
 </html>

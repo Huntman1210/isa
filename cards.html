@@ -6,7 +6,7 @@
 <title>Isa!</title>
 <meta name="description" content="Isa! A card game for two, played on two phones.">
 <meta name="robots" content="noindex">
-<meta name="isa-build" content="34">
+<meta name="isa-build" content="35">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Laro Natin">
@@ -15,8 +15,8 @@
 <link rel="icon" href="logo192.png?3">
 <link rel="apple-touch-icon" href="logo180.png?3">
 <link rel="preload" href="art/look/outfit.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="look.css?3">
-<link rel="stylesheet" href="style.css?14">
+<link rel="stylesheet" href="look.css?5">
+<link rel="stylesheet" href="style.css?16">
 <script>getComputedStyle(document.documentElement).opacity;   // the glide between two pages needs the styles before the first picture</script>
 </head>
 <body data-mood="cards">
@@ -98,46 +98,56 @@
 </section>
 
 <div id="menu" class="veil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="menuT_">
-  <header><h2 id="menuT_">Isa!</h2><button id="menuX" class="ic soft" aria-label="Back to the table"><svg data-i="close" width="22" height="22"></svg></button></header>
-  <div id="kind"><button id="goC"><img src="art/cards/kC.webp" width="640" height="484" alt=""><b>Classic</b><small>First to 500</small></button><button id="goA" class="awa"><img src="art/cards/kA.webp" width="640" height="484" alt=""><b>Walang Awa</b><small>First to 1,000</small></button></div>
-  <p class="lead" id="goS" role="status"></p>
-  <button class="row" id="howB" aria-expanded="false"><svg data-i="book" width="22" height="22"></svg><span>How to play</span><svg data-i="next" width="20" height="20" class="go"></svg></button>
-  <div id="rules" hidden>
-    <ul id="rulesC">
-      <li>Match the color, the number or the sign. No match? Tap the deck and draw one. If it fits you may play it.</li>
-      <li><b>Skip</b> and <b>turn around</b> give you another turn. <b>+2</b>: the other one draws two and misses a turn.</li>
-      <li><b>Wild</b>: you pick the color. <b>Wild +4</b>: they draw four too, but you may only play it with no card of the color on the table. Think it was a bluff? <b>Challenge</b>: right, they draw 4. Wrong, you draw 6.</li>
-      <li>One card left? An <b>Isa!</b> button pops up on both phones. Whoever taps it first wins: the one with one card is safe, or the other one makes them draw two.</li>
-      <li><b>On a call?</b> Turn on the phone sign before the first card, then you say Isa out loud. It stays locked until the round is over.</li>
-      <li>The winner gets the points still in the other hand: numbers count as they are, signs 20, wilds 50. First to 500 wins the match.</li>
-    </ul>
-    <ul id="rulesA" hidden>
-      <li>Match the color, the number or the sign. No match? <b>Keep drawing</b> until a card fits, and that one has to be played.</li>
-      <li><b>25 cards</b> in your hand and you are out. The other one wins the round.</li>
-      <li><b>Stacking</b>: answer a draw card with one that is as high or higher, in any color. It all adds up, and whoever cannot answer takes the pile and misses a turn.</li>
-      <li><b>7</b>: you two trade hands. <b>0</b>: hands are passed on, so with two players you trade too.</li>
-      <li><b>Skip</b>, <b>turn around</b> and <b>skip everyone</b> give you another turn. <b>Discard all</b> throws away every card you have of its color.</li>
-      <li><b>Wild turn around +4</b>: with two players it turns back on <b>you</b>. Stack on it to send it over, or take it.</li>
-      <li><b>Color roulette</b>: the other one picks a color, then takes cards from the deck until it comes up.</li>
-      <li>One card left? An <b>Isa!</b> button pops up on both phones. Whoever taps it first wins: the one with one card is safe, or the other one makes them draw two.</li>
-      <li><b>On a call?</b> Turn on the phone sign before the first card, then you say Isa out loud. It stays locked until the round is over.</li>
-      <li>The winner gets the points still in the other hand: numbers count as they are, signs 20, wilds 50. Knocking the other one out is 250. First to 1,000 wins the match.</li>
-    </ul>
+  <header><button id="howX" class="ic soft" aria-label="Back to the menu" hidden><svg data-i="back" width="22" height="22"></svg></button><h2 id="menuT_">Isa!</h2><button id="menuX" class="ic soft" aria-label="Back to the table"><svg data-i="close" width="22" height="22"></svg></button></header>
+  <div id="kind"><button id="goC"><img src="art/cards/kC.webp" width="640" height="484" alt=""><b>Classic</b><small>First to 500</small><small id="goS" role="status"></small></button><button id="goA" class="awa"><img src="art/cards/kA.webp" width="640" height="484" alt=""><b>Walang Awa</b><small>First to 1,000</small></button></div>
+  <div class="rows">
+    <button class="row" id="howB"><svg data-i="book" width="22" height="22"></svg><span>How to play</span><svg data-i="next" width="20" height="20" class="go"></svg></button>
   </div>
-  <button class="row" id="stackB" aria-pressed="false"><svg data-i="cards" width="22" height="22"></svg><span>Answer a +2 or +4 with another one</span><i class="sw"></i></button>
-  <button class="row" id="soundB" aria-pressed="true"><svg data-i="sound" width="22" height="22"></svg><span>Sound</span><i class="sw"></i></button>
-  <button class="row" id="linkB"><svg data-i="link" width="22" height="22"></svg><span>Copy our link<small id="linkS"></small></span></button>
-  <button class="row" id="homeB"><svg data-i="phone" width="22" height="22"></svg><span>Put it on my Home Screen<small id="homeS" hidden></small></span></button>
-  <button class="row" id="roomB"><svg data-i="door" width="22" height="22"></svg><span>Our game room</span><svg data-i="next" width="20" height="20" class="go"></svg></button>
-  <button class="row" id="newB"><svg data-i="again" width="22" height="22"></svg><span>Start this game over<small id="newS"></small></span></button>
-  <button class="row" id="swapB"><svg data-i="person" width="22" height="22"></svg><span id="swapT"></span></button>
+  <div class="rows">
+    <button class="row" id="stackB" aria-pressed="false"><svg data-i="cards" width="22" height="22"></svg><span>Answer a +2 or +4 with another one</span><i class="sw"></i></button>
+    <button class="row" id="soundB" aria-pressed="true"><svg data-i="sound" width="22" height="22"></svg><span>Sound</span><i class="sw"></i></button>
+  </div>
+  <div class="rows">
+    <button class="row" id="linkB"><svg data-i="link" width="22" height="22"></svg><span>Copy our link<small id="linkS"></small></span></button>
+    <button class="row" id="homeB"><svg data-i="phone" width="22" height="22"></svg><span>Put it on my Home Screen<small id="homeS" hidden></small></span></button>
+    <button class="row" id="roomB"><svg data-i="door" width="22" height="22"></svg><span>Our game room</span><svg data-i="next" width="20" height="20" class="go"></svg></button>
+  </div>
+  <div class="rows">
+    <button class="row" id="newB"><svg data-i="again" width="22" height="22"></svg><span>Start this game over<small id="newS"></small></span></button>
+    <button class="row" id="swapB"><svg data-i="person" width="22" height="22"></svg><span id="swapT"></span></button>
+  </div>
+  <div id="rules" hidden>
+      <ul id="rulesC">
+        <li data-c="r5 r9"><div><b>Match the card</b><p>Same color, same number or same sign. No match? Tap the deck and draw one. If it fits you may play it.</p></div></li>
+        <li data-c="gskip brev"><div><b>Skip and turn around</b><p>You get another turn.</p></div></li>
+        <li data-c="y+2"><div><b>Draw two</b><p>The other one draws two and misses a turn.</p></div></li>
+        <li data-c="wwild"><div><b>Wild</b><p>You pick the color.</p></div></li>
+        <li data-c="w+4"><div><b>Wild +4</b><p>They draw four too, but you may only play it with no card of the color on the table. Think it was a bluff? <b>Challenge</b>: right, they draw 4. Wrong, you draw 6.</p></div></li>
+        <li data-c="b7" class="one"><div><b>One card left</b><p>An <b>Isa!</b> button pops up on both phones. Whoever taps it first wins: the one with one card is safe, or the other one makes them draw two.</p></div></li>
+        <li><span class="fan"><svg data-i="call" width="22" height="22"></svg></span><div><b>On a call?</b><p>Turn on the phone sign before the first card, then you say Isa out loud. It stays locked until the round is over.</p></div></li>
+        <li><span class="fan"><i class="pts">500</i></span><div><b>Points</b><p>The winner gets the points still in the other hand: numbers count as they are, signs 20, wilds 50. First to 500 wins the match.</p></div></li>
+      </ul>
+      <ul id="rulesA" hidden>
+        <li data-c="r5 r9"><div><b>Match the card</b><p>Same color, same number or same sign. No match? <b>Keep drawing</b> until a card fits, and that one has to be played.</p></div></li>
+        <li data-c="back back back"><div><b>25 cards and you are out</b><p>The other one wins the round.</p></div></li>
+        <li data-c="y+2 w+10"><div><b>Stacking</b><p>Answer a draw card with one that is as high or higher, in any color. It all adds up, and whoever cannot answer takes the pile and misses a turn.</p></div></li>
+        <li data-c="b7 g0"><div><b>Seven and zero</b><p><b>7</b>: you two trade hands. <b>0</b>: hands are passed on, so with two players you trade too.</p></div></li>
+        <li data-c="gskip yevery"><div><b>Skip, turn around, skip everyone</b><p>You get another turn.</p></div></li>
+        <li data-c="rall"><div><b>Discard all</b><p>Throws away every card you have of its color.</p></div></li>
+        <li data-c="wr4"><div><b>Wild turn around +4</b><p>With two players it turns back on <b>you</b>. Stack on it to send it over, or take it.</p></div></li>
+        <li data-c="wroul"><div><b>Color roulette</b><p>The other one picks a color, then takes cards from the deck until it comes up.</p></div></li>
+        <li data-c="b3" class="one"><div><b>One card left</b><p>An <b>Isa!</b> button pops up on both phones. Whoever taps it first wins: the one with one card is safe, or the other one makes them draw two.</p></div></li>
+        <li><span class="fan"><svg data-i="call" width="22" height="22"></svg></span><div><b>On a call?</b><p>Turn on the phone sign before the first card, then you say Isa out loud. It stays locked until the round is over.</p></div></li>
+        <li><span class="fan"><i class="pts">1,000</i></span><div><b>Points</b><p>The winner gets the points still in the other hand: numbers count as they are, signs 20, wilds 50. Knocking the other one out is 250. First to 1,000 wins the match.</p></div></li>
+      </ul>
+    </div>
 </div></div>
 
-<script src="look.js?4"></script>
+<script src="look.js?5"></script>
 <script src="rules.js?4"></script>
 <script src="net.js?13"></script>
 <script src="bell.js?3"></script>
 <script src="table3d.js?2"></script>
-<script src="app.js?15"></script>
+<script src="app.js?17"></script>
 </body>
 </html>

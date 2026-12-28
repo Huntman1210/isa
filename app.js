@@ -77,7 +77,7 @@ function isa(S) {   // the Isa! button. The moment someone is down to one card i
 }
 function tell(t, ms = 1900) { hint = t; clearTimeout(hintT); hintT = setTimeout(() => { hint = ''; if (T) words(T.S); }, ms); words(T.S); }
 const shout = (...a) => shoutNow(...a);
-function shoutNow(t, side, color) { const e = document.createElement('div'); e.className = 'shout'; e.textContent = t; e.style.left = '50%'; e.style.top = (side === me ? G.handTop - 10 : side < 0 ? G.midY : G.st + 66 + G.h * .4) + 'px'; if (color) e.style.color = color; $('table').append(e); setTimeout(() => e.remove(), 1750); }
+function shoutNow(t, side, color) { const e = document.createElement('div'); e.className = 'shout'; e.textContent = t; e.style.left = '50%'; e.style.top = (side === me ? G.handTop - 10 : side < 0 ? G.midY : G.st + 66 + G.h * .4) + 'px'; if (color) e.style.color = color; $('table').append(e); const w = e.offsetWidth, most = $('table').clientWidth - 52; if (w > most) e.style.fontSize = parseFloat(getComputedStyle(e).fontSize) * most / w + 'px'; setTimeout(() => e.remove(), 1750); }
 function shake(k) { const e = els.get('c' + k); if (!e) return; if (D3) D3.shake(k); e.classList.remove('shake'); e.offsetWidth; e.classList.add('shake'); setTimeout(() => e.classList.remove('shake'), 350); }
 
 // ---- taps
@@ -129,15 +129,20 @@ $('love').append(...HEARTS.map(h => { const b = document.createElement('button')
 $('loveB').onclick = $('loveT').onclick = () => { $('love').hidden = !$('love').hidden; wake(); }; addEventListener('click', e => { if ($('love').hidden || e.target.closest('#love, #loveB, #loveT')) return; $('love').hidden = true; if (!e.target.closest('#isaB')) { e.stopPropagation(); e.preventDefault(); } }, true);   // a tap beside the hearts only closes them; the Isa! button always counts
 function fly(h, mine) { const e = document.createElement('div'); e.className = 'fly'; e.textContent = h; e.style.left = mine ? '18%' : '50%'; e.style.top = (mine ? G.H * .72 : G.st + 150) + 'px'; $('table').append(e); setTimeout(() => e.remove(), 2600); }
 $('againB').onclick = () => { $('end').hidden = true; start_(T.S.awa); }; $('otherB').onclick = () => { $('end').hidden = true; start_(!T.S.awa); };
-$('menuB').onclick = $('menuT').onclick = () => { menu(); $('rules').hidden = true; $('howB').setAttribute('aria-expanded', false); $('menu').hidden = false; $('menu').firstElementChild.scrollTop = 0; }; const unmenu = () => { $('menu').hidden = true; }; $('menuX').onclick = unmenu; LOOK.sheet($('menu'), unmenu); $('howB').onclick = () => { const on = $('rules').hidden; $('rules').hidden = !on; $('howB').setAttribute('aria-expanded', on); };
+$('menuB').onclick = $('menuT').onclick = () => { menu(); how(false); $('menu').hidden = false; }; const unmenu = () => { $('menu').hidden = true; }; $('menuX').onclick = unmenu; LOOK.sheet($('menu'), unmenu); $('howB').onclick = () => how(true); $('howX').onclick = () => how(false);
+function how(on) {   // the rules take the place of the menu, in a sheet of the same height, and the arrow brings the menu back
+  const s = $('menu').firstElementChild, open = !$('menu').hidden; s.style.height = on ? s.offsetHeight + 'px' : ''; s.classList.toggle('read', on); $('rules').hidden = $('howX').hidden = !on; $('menuT_').textContent = on ? 'How to play' : 'Isa!'; s.scrollTop = 0;
+  if (open && !LOOK.calm.matches) for (const e of s.children) if (e.tagName !== 'HEADER') e.animate([{ opacity: 0, transform: `translateX(${on ? 32 : -32}px)` }, {}], { duration: 280, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+}
 function menu() {
   const S = T.S, awa = !!S && S.awa; $('stackB').hidden = awa; $('stackB').setAttribute('aria-pressed', !!S && S.stack); $('soundB').setAttribute('aria-pressed', mem.get('isa.sound') !== '0'); $('swapT').textContent = `This is ${names[other(me)]}'s phone`; $('linkS').textContent = ''; $('newS').textContent = ''; sure = 0;
   $('rulesC').hidden = awa; $('rulesA').hidden = !awa; $('goC').setAttribute('aria-pressed', !!S && !awa); $('goA').setAttribute('aria-pressed', awa); $('goS').textContent = ''; sureMode = '';
 }
 let sureMode = '';
+for (const l of document.querySelectorAll('#rules li[data-c]')) { const awa = l.parentNode.id === 'rulesA', f = document.createElement('span'); f.className = 'fan'; f.setAttribute('aria-hidden', 'true'); f.innerHTML = l.dataset.c.split(' ').map(n => { if (n === 'back') return '<span class="f k0"></span>'; const k = CARDS.findIndex(c => c && c.c + c.v === n && !!c.awa === awa); return `<span class="f ${CARDS[k].c}${awa ? ' n' : ''}">${face(k)}</span>`; }).join(''); l.prepend(f); }   // the rules show the real cards, small
 for (const [id, awa] of [['goC', false], ['goA', true], ['m0', false], ['m1', true]]) $(id).onclick = () => {
   const S = T.S; wake(); if (S && S.awa === awa) { $('menu').hidden = true; return; }
-  if (S && S.win < 0 && S.n > 0 && sureMode !== id) { sureMode = id; $('goS').textContent = 'Tap it again: this ends the match you are playing'; return; }
+  if (S && S.win < 0 && S.n > 0 && sureMode !== id) { sureMode = id; $('goS').textContent = 'Tap again: this match ends'; $(id).append($('goS')); return; }
   sureMode = ''; $('menu').hidden = $('end').hidden = true; start_(awa);
 };
 // a switch for both phones: only the phone whose turn it is may change the table, so the other one asks for it until it is done
@@ -211,7 +216,7 @@ function onEvent(m) {
   if (m.t === 'set' && (m.what === 'stack' || m.what === 'call') && S[m.what] !== !!m.on && (m.what !== 'call' || callOpen(S))) T.put(change(S, m.what, m.on));
 }
 setInterval(() => { if (!T) return; const S = T.S; if (S && S.risk[me] && S.turn !== me && iSaid === S.g + '.' + S.v) T.say({ t: 'isa', g: S.g }); if (S && S.risk[1 - me] && S.turn !== me && iCaught === S.g + '.' + S.v) T.say({ t: 'catch', g: S.g }); if (S && wish) set_(wish.what, wish.on); status(); }, 1500);
-function status() { const s = $('themS'), on = peerHere && lineUp; s.classList.toggle('on', on); $('where').className = 'chip ' + (on ? 'on' : lineUp || Date.now() - lineAt < 3000 ? '' : 'wait'); s.textContent = stale ? 'getting the update' : lineUp || Date.now() - lineAt < 3000 ? (peerHere ? (peerOld ? 'needs to reopen' : 'here') : 'away') : 'reconnecting'; $('whereT').textContent = (stale || s.textContent === 'reconnecting' ? '' : names[other(me)] + ' is ') + (s.textContent === 'needs to reopen' ? 'on the old page' : s.textContent); }
+function status() { const s = $('themS'), on = peerHere && lineUp; s.classList.toggle('on', on); $('where').className = 'chip ' + (on ? 'on' : lineUp || Date.now() - lineAt < 3000 ? '' : 'wait'); s.textContent = stale ? 'updating' : lineUp || Date.now() - lineAt < 3000 ? (peerHere ? (peerOld ? 'old page' : 'here') : 'away') : 'reconnecting'; $('whereT').textContent = (stale || s.textContent === 'reconnecting' ? '' : names[other(me)] + ' is ') + (s.textContent === 'old page' ? 'on the old page' : s.textContent); }
 
 // ---- small things: paper for the winner, sound, awake screen
 function party() {

@@ -64,12 +64,12 @@ function show() { if (cur === null) return gallery(); const d = Z[cur]; if (!d) 
 
 // ---- opening a puzzle
 let cur = null, living = false, wantId = null;
-function ask(id) { wantId = id; const d = Z[id]; sample(id); $('sizeT').textContent = PICS[id][0]; $('sizeP').textContent = d && !B.done(d) && B.parts(d) < B.total(d) ? 'Start over? All the pieces come apart again.' : 'How many pieces?'; $('size').hidden = false; }
+function ask(id) { wantId = id; const d = Z[id]; sample(id); $('sizeT').textContent = PICS[id][0]; const over = d && !B.done(d) && B.parts(d) < B.total(d); $('sizeP').textContent = over ? 'Start over?' : 'How many pieces?'; $('sizeS').hidden = !over; $('size').hidden = false; }
 for (const b of document.querySelectorAll('#size [data-n]')) b.onclick = () => { $('size').hidden = true; const id = wantId, g = Math.max(now(), Z[id] ? Z[id].g + 1 : 0); Z[id] = B.fresh(+b.dataset.n, g, turned ? 1 : 0); B.feed(Z[id], boxes(id, +b.dataset.n), me, now()); save(); if (cur === id) { if (built !== g) { if (living) calm(); hello(id); build(); } } else open(id); };
 LOOK.sheet($('size'), () => { $('size').hidden = true; });
 function sample(id) {   // every choice shows the picture, really cut into that many pieces
   const m = cards[id].a.querySelector('img'), go = () => { for (const b of document.querySelectorAll('#size [data-n]')) { const c = b.firstElementChild, w = c.clientWidth, h = c.clientHeight, q = Math.min(3, devicePixelRatio || 1), n = +b.dataset.n, k = w / W * 1.03, E = B.cuts(n, B.num(id + n)); if (!w) continue; c.width = w * q; c.height = h * q; const x = c.getContext('2d'), p = new Path2D(); x.setTransform(k * q, 0, 0, k * q, -W * .0146 * k * q, -(H - h / k) * .44 * k * q); x.imageSmoothingQuality = 'high'; x.drawImage(m, 0, 0, W, H); for (let i = 0; i < B.SIZES[n][0] * B.SIZES[n][1]; i++) B.trace(p, B.outline(E, n, i)); x.lineJoin = 'round'; x.translate(0, 1.2 / k); x.lineWidth = 2.6 / k; x.strokeStyle = 'rgba(4,8,18,.42)'; x.stroke(p); x.translate(0, -1.2 / k); x.lineWidth = 1.25 / k; x.strokeStyle = `rgba(255,255,255,${[.85, .8, .62, .5][n]})`; x.stroke(p); } };
-  requestAnimationFrame(() => m.complete ? go() : m.addEventListener('load', go, { once: true }));
+  requestAnimationFrame(() => m.complete && m.naturalWidth ? go() : m.addEventListener('load', go, { once: true }));
 }
 $('sizeX').onclick = () => { $('size').hidden = true; }; let turned = mem.get('buo.hard') === '1'; const turnT = () => $('turnS').setAttribute('aria-checked', turned); $('turnS').onclick = () => { turned = !turned; mem.set('buo.hard', turned ? '1' : '0'); turnT(); }; turnT();
 function open(id) {
