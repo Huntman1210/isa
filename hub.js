@@ -5,7 +5,7 @@ const READY = { buo: true, tahanan: true, akin: false, cards: true, karera: true
 let secret = '', names = ['', ''], me = 0;
 
 function room() {
-  if (KID) document.querySelectorAll('.tile[data-g="tahanan"], .tile[data-g="akin"]').forEach(t => t.remove()); if (KID) document.title = document.querySelector('meta[name="apple-mobile-web-app-title"]').content = names[1 - me] + ' & me';   // so the second icon on a Home Screen has its own name
+  if (KID) document.querySelectorAll('.tile[data-g="tahanan"], .tile[data-g="akin"]').forEach(t => t.remove());
   const you = names[1 - me], T = [...document.querySelectorAll('.tile')], reel = $('reel'), at = {}; let now = -1, touched = false; const nr = g => T.findIndex(t => t.dataset.g === g);
   $('make').hidden = $('who').hidden = true; $('room').hidden = false; $('us').textContent = names[0] + ' & ' + names[1]; $('swapT').textContent = `This is ${names[me]}'s phone`; $('swapS').textContent = `Tap here if ${you} is holding this phone`; $('whereT').textContent = `Looking for ${you}`;
   for (const t of T) { const b = document.createElement('button'), i = new Image(); i.src = t.querySelector('img').src; i.alt = ''; b.ariaLabel = LABEL[t.dataset.g]; b.append(i); b.onclick = () => { touched = true; glide(T.indexOf(t)); }; $('strip').append(b); t.classList.toggle('soon', !READY[t.dataset.g]); }

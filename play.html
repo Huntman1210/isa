@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Game Room</title>
+<script>{ const n = (new URLSearchParams(location.hash.slice(1)).get("b") || "").replace(/[^\p{L}\p{N} .'-]/gu, "").slice(0, 14), t = n ? n + "\u2019s Games" : "Game Room"; document.title = t; document.write('<meta name="apple-mobile-web-app-title" content="' + t + '">'); }</script>   <!-- the name on the Home Screen comes from the link -->
+<meta property="og:title" content="Game Room">
+<meta property="og:description" content="Cards, a dice race and puzzles for two">
+<meta property="og:image" content="https://huntman1210.github.io/isa/logo_play512.png?1">
+<meta name="description" content="Cards, a dice race and puzzles for two">
+<meta name="robots" content="noindex">
+<meta name="isa-build" content="51">
+<meta name="isa-new" content="Fills the whole iPad now, and the emoji button is gone">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#05070d">
+<link rel="icon" href="logo_play.png?1">
+<link rel="apple-touch-icon" href="logo_play.png?1">
+<link rel="preload" href="art/look/outfit.woff2" as="font" type="font/woff2" crossorigin>
+<script>{ let gone; addEventListener('error', e => { const t = e.target, n = +(sessionStorage.again || 0); if (!gone && n < 6 && t && (t.tagName === 'SCRIPT' || t.rel === 'stylesheet')) { gone = 1; sessionStorage.again = n + 1; setTimeout(() => location.reload(), 500 + 900 * n); } }, true); addEventListener('load', () => setTimeout(() => gone || sessionStorage.removeItem('again'), 4000)); }   // weak internet: when a file of the page did not arrive, the page asks again by itself</script>
+<link rel="stylesheet" href="look.css?5">
+<link rel="stylesheet" href="hub.css?8">
+<link rel="stylesheet" href="wide.css?2">
+<style>[data-mood=karera] { --a: #ffd97a; --b: #ee7f3a; } @media (max-width: 460px) { #strip:has(> :nth-child(5)) { gap: 9px; } #strip:has(> :nth-child(5)) button:not(.on) { width: 44px; height: 44px; border-radius: 13px; } #strip:has(> :nth-child(5)) .on { width: 58px; height: 58px; } }</style>
+<script>getComputedStyle(document.documentElement).opacity;</script>
+</head>
+<body data-mood="buo">
+
+<section id="make" class="first" hidden>
+  <img src="art/hub/p_buo.webp?26" width="860" height="1864" alt="">
+  <div class="low">
+    <h1>Game Room</h1>
+    <p class="lead">A game room for two, on two phones</p>
+    <form id="makeform">
+      <div class="field"><label for="n0">Your name</label><input id="n0" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="next" required></div>
+      <div class="field"><label for="n1">Who do you play with?</label><input id="n1" maxlength="14" autocomplete="off" autocapitalize="words" enterkeyhint="done" required></div>
+      <button class="btn main wide big">Make our game room</button>
+    </form>
+    <button class="btn plain wide" id="haveB">I already have a link</button>
+    <form id="haveform" hidden><div class="field"><label for="have">Paste the link here</label><input id="have" autocomplete="off" enterkeyhint="go" required></div><button class="btn main wide big">Open our game room</button></form>
+  </div>
+</section>
+
+<section id="who" class="first" hidden>
+  <img src="art/hub/p_buo.webp?26" width="860" height="1864" alt="">
+  <div class="low">
+    <h1>Game Room</h1>
+    <p class="lead">Who is holding this phone?</p>
+    <button class="btn wide name" id="p0"></button>
+    <button class="btn wide name" id="p1"></button>
+  </div>
+</section>
+
+<main id="room" hidden>
+  <div id="reel">
+    <section class="tile" data-g="karera" data-film="art/hub/v_karera.mp4?2"><div class="pic"><img src="art/hub/p_karera.webp?48" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Karera!</h2><p>Roll, race home, bump each other back</p></div></section>
+    <section class="tile" data-g="buo" data-film="art/hub/v_buo.mp4?2"><div class="pic"><img src="art/hub/p_buo.webp?26" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Buo!</h2><p>Build a puzzle together</p></div></section>
+    <section class="tile" data-g="cards" data-film="art/hub/v_isa.mp4?3"><div class="pic"><img src="art/hub/p_isa.webp?27" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Isa!</h2><p>The card game, Classic or Walang Awa</p></div></section>
+    <section class="tile" data-g="tahanan" data-film="art/hub/v_tahanan.mp4?2"><div class="pic"><img src="art/hub/p_tahanan.webp?30" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Tahanan</h2><p>Make your people, pick a house, live in it</p></div></section>
+    <section class="tile" data-g="akin" data-film="art/hub/v_akin.mp4?2"><div class="pic"><img src="art/hub/p_akin.webp?33" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Akin!</h2><p>Buy islands, build, trade</p></div></section>
+  </div>
+  <header id="top"><div><span id="where" class="chip wait"><i></i><span id="whereT"></span></span><button id="bellB" class="ic" role="switch" aria-checked="false" aria-labelledby="bellS" hidden><svg data-i="bell" width="22" height="22"></svg></button></div><h1>Game Room</h1></header>
+  <div id="bellTip" class="tip up" hidden><span id="bellS"></span><span id="bellT" role="status"></span></div>
+  <div id="bar"><a id="play" class="btn main wide"></a><nav id="strip" aria-label="Games"></nav><button id="setB" class="ic soft" aria-label="More"><svg data-i="more" width="24" height="24"></svg></button></div>
+</main>
+
+<div id="set" class="veil" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="swapT">
+  <header><h2 id="swapT"></h2><button id="setX" class="ic soft" aria-label="Close"><svg data-i="close" width="22" height="22"></svg></button></header>
+  <div class="rows">
+    <button id="linkB" class="row"><svg data-i="link" width="22" height="22"></svg><span>Copy our link<small id="linkS">It opens this room on another phone</small></span></button>
+    <button id="homeB" class="row"><svg data-i="phone" width="22" height="22"></svg><span>Put it on my Home Screen<small id="homeS">It opens like an app, without the browser</small></span></button>
+    <button id="swapB" class="row"><svg data-i="person" width="22" height="22"></svg><span>Wrong name?<small id="swapS"></small></span></button>
+  </div>
+  <p id="us" class="note"></p>
+  <p class="note credit">Some furniture is based on 3D models from Amazon Berkeley Objects, © Amazon.com, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. The models were changed.</p>
+</section></div>
+
+<script src="look.js?7"></script>
+<script src="net.js?16"></script>
+<script src="bell.js?3"></script>
+<script src="hub.js?13"></script>
+</body>
+</html>
