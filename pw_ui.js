@@ -1,6 +1,6 @@
 // pw_ui.js  everything you see and touch in Superpowers beside the cards: picking a power, the button with its lights, the other one's sign, aiming, ice and shield signs, words. app.js makes it with POWERUI(host) and asks it at a few places; the rules are pw_rules.js, the big moments pw_fx.js
 window.POWERUI = H => {
-  const { $ } = H, PW = window.PW, BY = Object.fromEntries(PW.LIST.map(x => [x.id, x])), PIC = (id, lv = 1) => `art/power/${id}_${lv}.webp?2`, NAME = (id, lv = 1) => BY[id].name + ['', ' II', ' III'][lv - 1], make = (tag, id, cls, html = '') => { const e = document.createElement(tag); if (id) e.id = id; if (cls) e.className = cls; e.innerHTML = html; return e; };
+  const { $ } = H, PW = window.PW, BY = Object.fromEntries(PW.LIST.map(x => [x.id, x])), PIC = (id, lv = 1) => `art/power/${id}_${lv}.webp?3`, NAME = (id, lv = 1) => BY[id].name + ['', ' II', ' III'][lv - 1], make = (tag, id, cls, html = '') => { const e = document.createElement(tag); if (id) e.id = id; if (cls) e.className = cls; e.innerHTML = html; return e; };
   const HUE = { fire: ['#ffc58a', '#ff6417'], ice: ['#dcf6ff', '#45b4ff'], lightning: ['#d8ccff', '#8257ff'], time: ['#a2f8ea', '#0fb3a4'], mind: ['#ffbdf3', '#dd2f9d'], shield: ['#fff0b8', '#e9a51b'], magnet: ['#ffc1b8', '#d9322d'], portal: ['#abffc9', '#7f52ff'] }, tone = (e, id) => { e.style.setProperty('--a', HUE[id][0]); e.style.setProperty('--b', HUE[id][1]); }, rgb = id => HUE[id][1].match(/\w\w/g).map(x => (parseInt(x, 16) / 255) ** 1.4), $me = () => H.me(), $you = () => 1 - H.me(), S_ = () => H.T() && H.T().S;
   // how a power grows, in words: the three numbers are what it does the first, the second and the third time
   const G3 = id => `<q>${BY[id].n.join(' › ')}</q>`, GROWS = { fire: `Burn ${G3('fire')} of your cards`, ice: `Freeze ${G3('ice')} of their cards, and their power`, lightning: `Strike ${G3('lightning')} of your cards into their hand`, time: `Play ${G3('time')} more cards before they move`, mind: `See their hand and swap ${G3('mind')} cards`, shield: `The next attack bounces back, and they draw ${G3('shield')} more`, magnet: `Throw off every card of ${G3('magnet')} colors`, portal: `Trade hands, then play ${G3('portal')} more` };
@@ -115,8 +115,8 @@ window.POWERUI = H => {
     if (run) run(); const ev = S.ev || {}; if (!B || !S.pw || ev.k !== 'power' || B.n === S.n || B.g !== S.g || document.hidden) return false; aim = null; const b = btn.getBoundingClientRect(), home = [b.left + b.width / 2, b.top + b.height / 2]; paint(B);
     const mine = ev.p === $me(); let t; const once = () => { if (run !== once) return; run = null; clearTimeout(t); if (ev.id === 'fire') H.ash(ev.cards); go(); }; run = once; t = setTimeout(once, FX ? (ev.stop ? 5200 : 3800) : H.calm() ? 350 : CUT[ev.id]); const lv = ev.lv || 1;
     const end = () => { once(); dome(S_()); }, from = mine ? home : null;
-    if (!FX) slam(ev, S, B); else if (!ev.stop) loud(ev.id), FX.play(ev.id, { lv, mine, cards: ev.cards, color: (ev.colors || [ev.color]).join(''), from, hit: once }).then(end);
-    else loud(ev.id), FX.play(ev.id, { lv, mine, cards: [], from, hit: () => setTimeout(() => { if (run === once) loud('shield_hit'), FX.play('shield', { struck: true, lv: +B.pw.up[ev.shield] || 1, mine: ev.shield === $me(), color: rgb(ev.id), hit: once }).then(end); }, 0) });   // the attack breaks off where the shield stands, and the shield goes to pieces
+    if (!FX) slam(ev, S, B); else if (!ev.stop) loud(ev.id + '_' + lv), FX.play(ev.id, { lv, mine, cards: ev.cards, color: (ev.colors || [ev.color]).join(''), from, hit: once }).then(end);
+    else loud(ev.id + '_' + lv), FX.play(ev.id, { lv, mine, cards: [], from, hit: () => setTimeout(() => { if (run === once) loud('shield_hit_' + (+B.pw.up[ev.shield] || 1)), FX.play('shield', { struck: true, lv: +B.pw.up[ev.shield] || 1, mine: ev.shield === $me(), color: rgb(ev.id), hit: once }).then(end); }, 0) });   // the attack breaks off where the shield stands, and the shield goes to pieces
     return true;
   }
   function slam(ev, S, B) { const e = make('div', '', 'pwSlam' + (ev.p === $me() ? '' : ' his'), `<img src="${PIC(ev.id, ev.lv)}" alt="" width="512" height="512"><b>${NAME(ev.id, ev.lv)}</b>`); tone(e, ev.id); $('table').append(e); setTimeout(() => e.remove(), 1700); }
@@ -124,6 +124,7 @@ window.POWERUI = H => {
 
   const stay = {}; let hot = false; function dome(S) {   // what stays on the table: the ice, a shield, the dial of stopped time, and the ground of both powers
     if (FX && S && S.pw && !hot) { hot = true; setTimeout(() => FX.warm(), 600); }
+    if (FX && S && S.pw) for (const id of S.pw.id) if (id) for (const l of [1, 2, 3]) H.load(`power/${id}_${l}`, ...(id === 'shield' ? [`power/shield_hit_${l}`] : []));
     if (!FX || FX.busy || $('table').classList.contains('deal') || (H.D3() && !$('table').classList.contains('gl'))) return; const w = S && S.win < 0 && S.pw, L = w ? [0, 1].flatMap(p => w.ice[p].filter(k => S.hands[p].includes(k))) : [], up = w ? (w.up[$me()] ? 'me' : w.up[$you()] ? 'you' : '') : '', lv = up && (+w.up[up === 'me' ? $me() : $you()] || 1), want = { ice: L.join(), shield: up + lv, time: w && [0, 1].some(p => w.time[p] && w.id[p] === 'time') ? '1' : '' };
     for (const id in want) if (stay[id] !== want[id]) { stay[id] = want[id]; FX.hold(id, !!want[id], L, { mine: up === 'me', lv }); }
     for (const i of [0, 1]) { const p = i ? $you() : $me(), id = S && S.pw && (i ? S.pw.id[p] : chosen(S)); FX.land(i, id || '', !id ? 0 : S.win >= 0 ? (S.win === p ? 2.3 : 0) : front(S, p, id), id && lvl(S, p)); }
@@ -134,6 +135,6 @@ window.POWERUI = H => {
     const id = S && S.pw && S.win >= 0 && S.pw.id[S.win], ok = !!(id && FX && $('table').classList.contains('gl')); $('end').classList.toggle('pwEnd', ok); let c = $('endW'); if (c) c.remove(); if (!ok) return null;
     c = make('div', 'endW', '', `<i></i><img src="${PIC(id, lvl(S, S.win))}" width="512" height="512" alt="">`); tone(c, id); $('endBox').prepend(c); return HUE[id];
   }
-  return { crown, paint, words, tapCard, moment, tale, settle() { settle(); dome(S_()); }, leave, chosen: S => !S || !S.pw || !!S.pw.id[$me()], aim: () => aim, shown: S => aim && aim.id === 'mind' ? S.hands[$you()] : null, PIC, HUE, front, bounce: S => { if (FX) loud('shield_hit'), FX.hit('shield', { mine: S.ev.shield === $me() }).then(() => dome(S_())); else H.shout('Shield!'); }, dome,
+  return { crown, paint, words, tapCard, moment, tale, settle() { settle(); dome(S_()); }, leave, chosen: S => !S || !S.pw || !!S.pw.id[$me()], aim: () => aim, shown: S => aim && aim.id === 'mind' ? S.hands[$you()] : null, PIC, HUE, front, bounce: S => { if (FX) loud('shield_hit_1'), FX.hit('shield', { mine: S.ev.shield === $me() }).then(() => dome(S_())); else H.shout('Shield!'); }, dome,
     event(m) { const S = S_(); if (m.t === 'pw' && S && S.pw && m.gid === S.gid) { const N = PW.choose(S, $you(), m.id); if (N) H.put(N); } } };
 };
