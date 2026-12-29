@@ -10,7 +10,7 @@ function room() {
     $('reel').insertAdjacentHTML('afterbegin', '<section class="tile" data-g="mo"><div class="pic"><img src="art/hub/p_mo.webp?57" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Mo or Toad!</h2><p>Shoot, drive, pick a card. Is it Mo?</p></div></section>');
   }
   const you = names[1 - me], T = [...document.querySelectorAll('.tile')], reel = $('reel'), at = {}; let now = -1, touched = false; const nr = g => T.findIndex(t => t.dataset.g === g);
-  $('make').hidden = $('who').hidden = true; $('room').hidden = false; $('us').textContent = names[0] + ' & ' + names[1]; $('swapT').textContent = `This is ${names[me]}'s phone`; $('swapS').textContent = `Tap here if ${you} is holding this phone`; $('whereT').textContent = `Looking for ${you}`;
+  $('make').hidden = $('who').hidden = true; $('room').hidden = false; $('us').textContent = names[0] + ' & ' + names[1]; $('swapT').textContent = `This is ${names[me]}'s phone`; $('swapS').textContent = `Tap here if ${you} is holding this phone`; $('whereT').textContent = KID ? `Looking for ${you}` : 'Connecting';
   for (const t of T) { const b = document.createElement('button'), i = new Image(); i.src = t.querySelector('img').src; i.alt = ''; b.ariaLabel = LABEL[t.dataset.g]; b.append(i); b.onclick = () => { touched = true; glide(T.indexOf(t)); }; $('strip').append(b); t.classList.toggle('soon', !READY[t.dataset.g]); }
   const S = [...$('strip').children], glide = (i, jump) => reel.scrollTo({ left: i * reel.clientWidth, behavior: jump || LOOK.calm.matches ? 'instant' : 'smooth' });
   // the one button belongs to the game on the screen
@@ -21,18 +21,23 @@ function room() {
   let wait = 0; reel.addEventListener('scroll', () => { if (!wait) wait = requestAnimationFrame(() => { wait = 0; move(); }); }, { passive: true }); reel.addEventListener('pointerdown', () => { touched = true; }, { passive: true }); addEventListener('resize', () => { glide(now, true); move(); });
   glide(Math.max(0, KID && !mem.get('hub.mo') ? 0 : nr(mem.get('hub.last'))), true); move(); if (KID) mem.set('hub.mo', '1');   // a friend room shows its new game once, then the game that was open last
   const seen = to => {   // where the other phone is right now
-    for (const k of ['hub', ...Object.keys(LABEL)]) at[k] = to[k]; const g = Object.keys(LABEL).find(k => at[k]), here = !!g || !!at.hub; $('where').classList.remove('wait'); $('where').classList.toggle('on', here); LOOK.roll($('whereT'), g ? `${you} is playing ${LABEL[g]}` : here ? `${you} is online` : `${you} is away`);
+    for (const k of ['hub', ...Object.keys(LABEL)]) at[k] = to[k]; const g = Object.keys(LABEL).find(k => at[k]), here = !!g || !!at.hub; $('where').classList.remove('wait'); $('where').classList.toggle('on', here); LOOK.roll($('whereT'), g ? (KID ? `${you} is playing ${LABEL[g]}` : `Playing ${LABEL[g]}`) : here ? `${you} is online` : `${you} is away`);
     T.forEach((t, i) => { const e = t.querySelector('em'), k = t.dataset.g; e.hidden = !at[k] && READY[k]; e.innerHTML = at[k] ? '<i class="dot"></i>' : ''; e.append(at[k] ? `${you} is here` : 'Coming soon'); S[i].querySelector('.dot')?.remove(); if (at[k]) S[i].insertAdjacentHTML('beforeend', '<i class="dot"></i>'); }); button();
     if (g && !touched) glide(nr(g));   /* they are in a game: that one comes to the front, as long as nobody has chosen another here */
   }, L = lobby(secret, me, seen, { cards: '', buo: 'buo', akin: 'akin2', tahanan: 'tahanan', karera: 'karera', ...(KID && { mo: 'mo' }) }, bell.note);
-  T.forEach(t => { const e = t.querySelector('em'); e.hidden = READY[t.dataset.g]; e.textContent = 'Coming soon'; }); ring(you, L); vault();
-  const fresh = (document.querySelector('meta[name="isa-new"]') || {}).content; if (fresh && (KID || !/Mo or Toad/.test(fresh)) && +mem.get('isa.saw') < BUILD) { mem.set('isa.saw', BUILD); const p = document.createElement('p'); p.id = 'news'; p.textContent = 'New: ' + fresh; $('room').append(p); setTimeout(() => p.remove(), 6500); }
+  T.forEach(t => { const e = t.querySelector('em'); e.hidden = READY[t.dataset.g]; e.textContent = 'Coming soon'; }); ring(you, L); vault(); chat();
+  const fresh = (document.querySelector('meta[name="isa-new"]') || {}).content; if (fresh && !(KID ? /chat|note|message|tahanan|akin/i : /Mo or Toad/).test(fresh) && +mem.get('isa.saw') < BUILD) { mem.set('isa.saw', BUILD); const p = document.createElement('p'); p.id = 'news'; p.textContent = 'New: ' + fresh; $('room').append(p); setTimeout(() => p.remove(), 6500); }
   window.hubTest = { me, names, READY, seen, glide: i => { touched = true; glide(i, true); move(); } };
+}
+// the private chat: only the number of new messages is shown here, never who wrote what. A friend room has no chat
+function chat() {
+  if (KID) return; const b = $('chatB'), n = b.querySelector('b'); b.hidden = false; b.href = 'chat.html' + location.hash; $('top').classList.add('talk'); b.ariaLabel = 'Chat';
+  CHAT.watch(secret, me, (k, more) => { n.hidden = !k; n.textContent = k > 99 ? '99+' : k; b.classList.toggle('fresh', k > 0); b.ariaLabel = k ? `Chat, ${k} new` : 'Chat'; });
 }
 // the copy outside our phones: what this phone has saved goes there on every visit, and the menu says when the last copy was made
 let copied = 0, safe = false, again = 0, miss = 0;   // the line comes and goes only while the menu is closed, so no row moves under a finger
 async function vault() {
-  if (document.hidden || Date.now() - copied < 60000) return; clearTimeout(again); copied = Date.now(); const t = await VAULT.all(secret, me, ['', 'buo', 'tahanan', 'karera']), d = new Date(t), day = n => new Date(Date.now() - n * 864e5).toDateString(); if (t === undefined) { copied = 0; again = setTimeout(vault, Math.min(6e5, 30000 * 2 ** miss++)); } else miss = 0;
+  if (document.hidden || Date.now() - copied < 60000) return; clearTimeout(again); copied = Date.now(); const t = await VAULT.all(secret, me, ['', 'buo', 'tahanan', 'karera', ...(KID ? [] : CHAT.days(secret, me).slice(-8))]), d = new Date(t), day = n => new Date(Date.now() - n * 864e5).toDateString(); if (t === undefined) { copied = 0; again = setTimeout(vault, Math.min(6e5, 30000 * 2 ** miss++)); } else miss = 0;
   safe = t !== null && t !== 0; if ($('set').hidden) $('safeB').hidden = !safe; $('safeT').textContent = t ? 'Our notes and saves are backed up' : 'The backup is out of reach right now';
   $('safeS').textContent = t ? `Last copy: ${d.toDateString() === day(0) ? 'today' : d.toDateString() === day(1) ? 'yesterday' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : 'Nothing is lost. It tries again by itself';
 }

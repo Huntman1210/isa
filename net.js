@@ -10,7 +10,7 @@ const RELAYS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/
 const VERSION = 11;   // raise it when old pages cannot understand the table any more: they reload by themselves
 // a link for a child: &kid=1 = the same games without the life game and with friendly reactions, and it never replaces the link this device already knows; &me=1 or &me=2 says who holds this device (an iPad calls itself a Mac)
 const KID = (() => { try { const h = location.hash.length < 4 ? localStorage.getItem('isa.link') || '' : location.hash.slice(1), q = new URLSearchParams(h), t = q.get('t'), m = q.get('me'); if (t && (m === '1' || m === '2')) localStorage.setItem('isa.seat.' + t, String(m - 1)); return q.get('kid') === '1'; } catch (e) { return false; } })();
-if (KID && /(index|play|tahanan|akin)\.html$/.test(location.pathname)) location.replace('./' + location.hash);   // a friend room lives at the main address like ours: an iPhone may show its browser bars as soon as an app leaves the address it was saved from
+if (KID && /(index|play|tahanan|akin|chat)\.html$/.test(location.pathname)) location.replace('./' + location.hash);   // a friend room lives at the main address like ours: an iPhone may show its browser bars as soon as an app leaves the address it was saved from
 if (KID) { const n = (new URLSearchParams((location.hash.length < 4 ? localStorage.getItem('isa.link') : location.hash.slice(1)) || '').get('b') || '').replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 14), t = n ? n + '\u2019s Games' : 'Game Room', m = document.querySelector('meta[name="apple-mobile-web-app-title"]'); document.title = t; if (m) m.content = t; for (const l of document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')) l.href = 'logo_play.png?1'; const h = document.querySelector('#top h1'); if (h && h.textContent === 'Laro Natin') h.textContent = t; }
 const LINK = () => (KID ? new URL('play.html' + location.hash, location.href).href : location.href).replace(/([&#]me=)([12])/, (_, k, m) => k + (m === '1' ? 2 : 1));   // the link to give away: the other one's
 const WHOSE = /iPhone|iPad|iPod/.test(navigator.userAgent) ? '0' : /Android/.test(navigator.userAgent) ? '1' : /^America\//.test(Intl.DateTimeFormat().resolvedOptions().timeZone) ? '0' : '1';   // nobody has to say who they are: an iPhone or a computer in America is the first name in the link, an Android phone or any other computer the second. "Wrong name?" in the menu changes it for good, &ask=1 in the link brings the question back
@@ -62,7 +62,7 @@ const lock = key => ({
 // Nothing in there is ever replaced by a phone that has not seen it: first look (see), bring it here if it is new (get) and let the game join it with ours, only then put ours in (put, with the time t of what is replaced).
 // Where the helper is stands here locked: only a phone with our link can read it, so no other room ever calls it
 const VAULT = (() => {
-  const BOX = 'QinpQbfltQTBmyE4+IoGIef7LFjr6gXwKNlL7BQyWXbLshmnWkd3dDOyFkjbJe/XE3Ki9y9ALUygs/MSUfA1JVfyl29p/ba/bcNwtuPa48fmChKVNWD2y1h6ctKvZWEIZjZ9SHFxdB8/mrI7W7+8Kq7x28hjS9HoCntHVw==', known = {}, calls = new Set(), JOINED = ['buo', 'tahanan'];   // JOINED: the games that can join two tables into one. In the others the table with the higher number is the right one
+  const BOX = 'QinpQbfltQTBmyE4+IoGIef7LFjr6gXwKNlL7BQyWXbLshmnWkd3dDOyFkjbJe/XE3Ki9y9ALUygs/MSUfA1JVfyl29p/ba/bcNwtuPa48fmChKVNWD2y1h6ctKvZWEIZjZ9SHFxdB8/mrI7W7+8Kq7x28hjS9HoCntHVw==', known = {}, calls = new Set(), JOINED = { includes: s => /^(buo|tahanan|c\d+)$/.test(s) };   // JOINED: the games that can join two tables into one, and the days of our chat. In the others the table with the higher number is the right one
   const hex = a => [...a.slice(0, 20)].map(b => b.toString(16).padStart(2, '0')).join(''), un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), b64 = a => { let s = ''; for (let i = 0; i < a.length; i += 8192) s += String.fromCharCode(...a.subarray(i, i + 8192)); return btoa(s); };
   const room = secret => known[secret] = known[secret] || (async () => { try { const key = await keyOf(secret), b = un64(BOX), at = unutf.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))).trim(); return { at, key, r: hex(await hash('isa vault room ' + secret)), k: hex(await hash('isa vault key ' + secret)) }; } catch (e) { return null; } })();
   const through = async (b, pipe) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(pipe)).arrayBuffer());
@@ -89,7 +89,8 @@ const VAULT = (() => {
     if (W.i && W.i !== stamp(L)) { const b = await get(secret, 'wins'); if (b && Array.isArray(b.S)) write(k, L = [...new Map([...b.S, ...mine()].map(e => [e[0], e])).values()].sort((x, y) => x[1] - y[1])); else fine = seen = false; }
     if (seen && L.length && stamp(L) !== W.i) gave(await ask(secret, { o: 'put', s: 'wins', v: L.length, i: stamp(L), w: seat, t: W.t }, 12000, L)); return fine ? t : undefined;
   }
-  return { name, see, get, put, all, stop() { for (const c of calls) c.abort(); } };   // stop: a call that hangs in a dead line is given up
+  const list = async secret => { const a = await ask(secret, { o: 'all' }, 20000); return a && a.l; };   // what lies there: [{ s game, v, t, n, i }]
+  return { name, see, get, put, all, list, stop() { for (const c of calls) c.abort(); } };   // stop: a call that hangs in a dead line is given up
 })();
 
 // table(secret, seat, on, opt): on.state(S, before), on.event(m), on.peer(here), on.line(up), on.old(o), on.stale(), on.older(m)
