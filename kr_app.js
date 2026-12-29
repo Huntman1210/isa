@@ -2,7 +2,7 @@
 // KR rules, KRT the table on two phones, KRS the 3D board, KRP pawns and die, KRA sound, KRU the screens. A part that is missing or cannot run gets a simple stand-in (FLAT)
 (() => {
 const U = KRU, $ = U.$, nap = ms => new Promise(r => setTimeout(r, ms)), mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-let secret = '', pair = ['', ''], me = 0, you = '', V = null, here = false, again = false, stage = null, pieces = null, READY = false, O = { mode: 0, len: 0, easy: true, bots: true, team: 0 }; try { Object.assign(O, JSON.parse(mem.get('karera.o'))); } catch (e) {}
+let secret = '', pair = ['', ''], me = 0, you = '', V = null, here = false, again = false, stage = null, pieces = null, READY = false, O = { mode: 0, len: 0, easy: true, bots: true, team: 0 }; try { Object.assign(O, JSON.parse(mem.get('karera.o'))); } catch (e) {} O.mode = +/[?&]cpu=1/.test(location.search);   // "vs computer" in the game room opens the race on this phone alone
 const snd = (n, x) => { try { window.KRA && KRA.play(n, x); } catch (e) {} }, buzz = ms => { try { if (navigator.vibrate && mem.get('isa.sound') !== '0') navigator.vibrate(ms); } catch (e) {} }, names = () => KRT.names.map((n, q) => alone() && q === opp() ? 'Computer' : n), NAME = q => names()[q], N = q => q === me ? 'You' : U.safe(NAME(q)), M = q => q === me ? 'you' : U.safe(NAME(q)), alone = () => !!KRT.isSolo, opp = () => (me + 2) % 4,
   TEAMS = () => !!window.KR && !!KR.mates, own = m => m.owner ?? me, won = (S, q) => KR.won ? KR.won(S, q) : S.win === q, whose = q => q === me ? 'your' : U.safe(NAME(q)) + '’s', both = (S, q) => KR.homes(S, q) + KR.homes(S, (q + 2) % 4);   // teams only when the loaded rules know them
 
@@ -23,7 +23,7 @@ async function sit(i) {
   const must = [part('kr_rules.js', 6), part('kr_table.js', 6)], rest = [part('kr_bot.js', 4), part('kr_stage.js'), part('kr_pieces.js'), part('kr_sound.js', 2)]; if ((await Promise.all(must)).includes(false)) { if (tries()) location.reload(); else $('cover').classList.add('lost'); return; }
   $('game').hidden = false; await Promise.all(rest); step(.45); await board(); step(.85); READY = true;
   await KRT.open({ secret, me: i, names: pair, onTable, onPeer(h) { here = h; if (h) { ask(); share(); tell(); } else { setBusy(false); clearTimeout(askT); older = false; } far(); idle(); lobby(); }, onLine() {}, onEvent(m) { if (m.t === 'build') { clearTimeout(askT); if (m.q) KRT.say({ t: 'build', n: BUILD }); if (older) { older = false; idle(); lobby(); } wants(+m.n || 0); if (want && +m.n >= want) urgent = true; renew(); } else heard(m); }, onStale() { urgent = true; newest(true); }, onReady: lobby });
-  if (O.mode === 1 && !(KRT.S && KRT.S.win < 0)) KRT.solo(true); if (here) tell(); if (KRT.S && !V) onTable(KRT.S, null); if (!V) lobby(); step(1); backAt = Date.now(); newest(); sessionStorage.removeItem('kr.again');
+  if (O.mode === 1) KRT.solo(true); if (here) tell(); if (KRT.S && !V) onTable(KRT.S, null); if (!V) lobby(); step(1); backAt = Date.now(); newest(); sessionStorage.removeItem('kr.again');
 }
 const SIDEWAYS = matchMedia('(min-width: 700px) and (min-height: 600px) and (orientation: landscape)');   // a tablet or a computer: the board takes the whole height, the players stand beside it (wide.css)
 const far = () => U.live(alone() ? null : here), pads = () => { const c = getComputedStyle($('top')), d = getComputedStyle($('dock')); const up = parseFloat(c.top) + 66; return SIDEWAYS.matches ? { top: 12, bottom: 12, left: 12, right: innerWidth - $('top').offsetLeft + 12, seats: up } : { top: up, bottom: parseFloat(d.bottom) + $('dock').offsetHeight + 46, left: 0, right: 0, seats: up }; };
@@ -114,7 +114,7 @@ addEventListener('pointerup', () => { const h = held; held = null; if (h) send(h
 let flick = null; const throwIt = () => { const C = CAN(); if (C.length && C[0].t === 'roll') { U.roll(false); send(C[0]); } }; $('dieB').addEventListener('pointerdown', e => { flick = { x: e.clientX, y: e.clientY }; $('dieB').setPointerCapture(e.pointerId); }); $('dieB').addEventListener('pointerup', () => { if (flick) throwIt(); flick = null; }); $('dieB').addEventListener('pointercancel', () => { flick = null; }); $('dieB').onclick = e => { if (!e.detail) throwIt(); };
 
 // ---- before and after a race
-const keep = () => mem.set('karera.o', JSON.stringify(O));
+const keep = () => { mem.set('karera.o', JSON.stringify(O)); const a = new URLSearchParams(location.search); if (O.mode) a.set('cpu', 1); else a.delete('cpu'); history.replaceState(null, '', location.pathname + (String(a) && '?' + a) + location.hash); };   // the address says who plays, so a page that loads again stays there
 // what one of you picks on the Start screen shows on both phones: the newest tap counts. Who plays (the other one or the computer) stays each phone's own
 const share = () => KRT.say({ t: 'pick', at: O.at || 0, len: O.len, easy: O.easy, bots: O.bots, team: O.team || 0 });
 // one of you is busy with the computer: the other phone says so, and a new race of you two knocks on this one. Said again and again, so a lost word does no harm
@@ -159,7 +159,7 @@ let askedAt = 0, want = 0, urgent = false, backAt = 0, leaving = false; const wa
 function newest(now) { if (!now && Date.now() - askedAt < 300000) return; askedAt = Date.now(); fetch('./?b=' + askedAt, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /name="isa-build" content="(\d+)"/.exec(t); wants(m ? +m[1] : 0); renew(); }).catch(() => {}); }
 function renew(passed) {
   if (!want || leaving || !READY || document.hidden || running || held) return false; const quiet = !$('start').hidden || !$('end').hidden; if (!quiet && !(backAt && Date.now() - backAt < 3000) && !(passed && urgent)) return false;
-  leaving = true; READY = false; clearTimeout(auto); const e = U.el('div', '', 'Updating…'); e.id = 'upd'; e.style.cssText = 'position:absolute;z-index:95;inset:0;display:grid;place-items:center;font-size:24px;font-weight:700;color:#fff;background:rgba(4,26,31,.78)'; document.body.append(e); e.animate([{ opacity: 0 }, { opacity: 1 }], 250); setTimeout(() => location.replace(location.pathname + '?u=' + want + location.hash), 1000); return true;
+  leaving = true; READY = false; clearTimeout(auto); const e = U.el('div', '', 'Updating…'); e.id = 'upd'; e.style.cssText = 'position:absolute;z-index:95;inset:0;display:grid;place-items:center;font-size:24px;font-weight:700;color:#fff;background:rgba(4,26,31,.78)'; document.body.append(e); e.animate([{ opacity: 0 }, { opacity: 1 }], 250); setTimeout(() => location.replace(location.pathname + '?u=' + want + (O.mode ? '&cpu=1' : '') + location.hash), 1000); return true;
 }
 addEventListener('pointerdown', () => { backAt = 0; }, true);
 addEventListener('hashchange', () => location.reload());

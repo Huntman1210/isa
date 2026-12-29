@@ -6,8 +6,8 @@
 <title>Laro Natin</title>
 <meta name="description" content="Our game room: games for two, played on two phones.">
 <meta name="robots" content="noindex">
-<meta name="isa-build" content="77">
-<meta name="isa-new" content="Tahanan: sit on the lap, cradle, kiss, cuddle, walk hand in hand">
+<meta name="isa-build" content="78">
+<meta name="isa-new" content="play against the computer: cards, puzzles and the race">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Laro Natin">
@@ -18,8 +18,8 @@
 <script>{ const q = new URLSearchParams(location.hash.slice(1)); if (q.get('kid') === '1') { const n = (q.get('b') || '').replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 14), t = n ? n + '\u2019s Games' : 'Game Room'; document.title = t; document.querySelector('meta[name="apple-mobile-web-app-title"]').content = t; for (const l of document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')) l.href = 'logo_play.png?1'; } }   // a friend room has its own name and icon, set before anything else is loaded</script>
 <link rel="preload" href="art/look/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <script>{ let gone; addEventListener('error', e => { const t = e.target, n = +(sessionStorage.again || 0); if (!gone && n < 6 && t && (t.tagName === 'SCRIPT' || t.rel === 'stylesheet')) { gone = 1; sessionStorage.again = n + 1; setTimeout(() => location.reload(), 500 + 900 * n); } }, true); addEventListener('load', () => setTimeout(() => gone || sessionStorage.removeItem('again'), 4000)); }   // weak internet: when a file of the page did not arrive, the page asks again by itself</script>
-<link rel="stylesheet" href="look.css?6">
-<link rel="stylesheet" href="hub.css?9">
+<link rel="stylesheet" href="look.css?7">
+<link rel="stylesheet" href="hub.css?10">
 <link rel="stylesheet" href="wide.css?3">
 <style>[data-mood=karera] { --a: #ffd97a; --b: #ee7f3a; } [data-mood=mo] { --a: #e3b6ff; --b: #9b5cff; } @media (max-width: 460px) { #strip:has(> :nth-child(5)) { gap: 9px; } #strip:has(> :nth-child(5)) button:not(.on) { width: 44px; height: 44px; border-radius: 13px; } #strip:has(> :nth-child(5)) .on { width: 58px; height: 58px; } }</style>
 <script>getComputedStyle(document.documentElement).opacity;</script>
@@ -55,13 +55,13 @@
   <div id="reel">
     <section class="tile" data-g="karera" data-film="art/hub/v_karera.mp4?7"><div class="pic"><img src="art/hub/p_karera.webp?65" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Karera!</h2><p>Roll, race home, bump each other back</p></div></section>
     <section class="tile" data-g="buo" data-film="art/hub/v_buo.mp4?2"><div class="pic"><img src="art/hub/p_buo.webp?26" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Buo!</h2><p>Build a puzzle together</p></div></section>
-    <section class="tile" data-g="cards" data-film="art/hub/v_isa.mp4?3"><div class="pic"><img src="art/hub/p_isa.webp?27" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Isa!</h2><p>The card game, Classic or Walang Awa</p></div></section>
+    <section class="tile" data-g="cards" data-film="art/hub/v_isa.mp4?3"><div class="pic"><img src="art/hub/p_isa.webp?27" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Isa!</h2><p>The card game, with Superpowers too</p></div></section>
     <section class="tile" data-g="tahanan" data-film="art/hub/v_tahanan.mp4?2"><div class="pic"><img src="art/hub/p_tahanan.webp?30" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Tahanan</h2><p>Make your people, pick a house, live in it</p></div></section>
     <section class="tile" data-g="akin" data-film="art/hub/v_akin.mp4?2"><div class="pic"><img src="art/hub/p_akin.webp?33" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Akin!</h2><p>Buy islands, build, trade</p></div></section>
   </div>
   <header id="top"><div><span id="where" class="chip wait"><i></i><span id="whereT"></span></span><button id="bellB" class="ic" role="switch" aria-checked="false" aria-labelledby="bellS" hidden><svg data-i="bell" width="22" height="22"></svg></button></div><a id="chatB" class="chip" hidden><svg data-i="chat" width="22" height="22"></svg><span>Chat</span><b hidden></b></a><h1>Laro Natin</h1></header>
   <div id="bellTip" class="tip up" hidden><span id="bellS"></span><span id="bellT" role="status"></span></div>
-  <div id="bar"><a id="play" class="btn main wide"></a><nav id="strip" aria-label="Games"></nav><button id="setB" class="ic soft" aria-label="More"><svg data-i="more" width="24" height="24"></svg></button></div>
+  <div id="bar"><div id="go"><a id="play" class="btn main wide"></a><a id="cpu" class="btn over" aria-label="Play against the computer" hidden>vs computer</a></div><nav id="strip" aria-label="Games"></nav><button id="setB" class="ic soft" aria-label="More"><svg data-i="more" width="24" height="24"></svg></button></div>
 </main>
 
 <div id="set" class="veil" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="swapT">
@@ -78,8 +78,8 @@
 
 <script src="look.js?9"></script>
 <script src="net.js?22"></script>
-<script src="bell.js?4"></script>
+<script src="bell.js?5"></script>
 <script src="chat.js?3"></script>
-<script src="hub.js?18"></script>
+<script src="hub.js?19"></script>
 </body>
 </html>

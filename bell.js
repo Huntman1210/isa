@@ -42,7 +42,7 @@ const bell = (() => {
   async function find() { if (!HELPER) try { const b = un64(BOX); HELPER = new TextDecoder().decode(await C.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, await keyOf(secret), b.slice(12))).trim(); } catch (e) {} }
   function start() {
     const q = new URLSearchParams(location.hash.slice(1)); secret = q.get('t') || ''; let s = null; try { s = localStorage.getItem('isa.seat.' + secret); } catch (e) {} if (on || secret.length < 12 || (s !== '0' && s !== '1')) return;
-    on = true; seat = +s; you = (q.get(seat ? 'a' : 'b') || 'Your other player').slice(0, 14); if (GAME !== 'chat') watch();   /* the chat rings only when something was written (chat_ui.js) */ find().then(() => { if (!HELPER) return; if (api.changed) api.changed(); if (state() === 'on') address().then(() => api.changed && api.changed()).catch(() => {}); });
+    on = true; seat = +s; you = (q.get(seat ? 'a' : 'b') || 'Your other player').slice(0, 14); if (GAME !== 'chat' && !/[?&]cpu=1/.test(location.search)) watch();   /* the chat rings only when something was written (chat_ui.js) */ find().then(() => { if (!HELPER) return; if (api.changed) api.changed(); if (state() === 'on') address().then(() => api.changed && api.changed()).catch(() => {}); });
   }
   // what the lobby leaves for the other phone, and what the other phone left
   const note = { get: () => get(K('mine')), got(d) { const t = get(K('theirs')); if (d && d.v && (!t || d.v > t.v)) set(K('theirs'), d); if (api.changed) api.changed(); } };

@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id), NAME = { r: 'Red', y: 'Yellow', g: 
 const mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
 const SKIP = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M6 18 18 6"/></svg>', TURN = '<svg viewBox="0 0 24 24"><path d="M4 9h13l-4-4M20 15H7l4 4"/></svg>', EVERY = '<svg viewBox="0 0 33 24"><circle cx="12" cy="12" r="8.500"/><path d="M6 18 18 6M20.800 4.200a8.500 8.500 0 1 1-2.600 14.900M20.500 18 28 6.700"/></svg>', ALL = '<svg viewBox="0 0 24 24"><rect x="2.800" y="8.800" width="9.800" height="12.600" rx="1.900"/><path d="M7.600 5.600h7a2 2 0 0 1 2 2v9.800M12.300 2.400h7a2 2 0 0 1 2 2v9.800"/></svg>', WHEEL = '<u></u>', AIM = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.700"/><path d="M12 .9v1.700M12 21.400v1.700M.9 12h1.700M21.400 12h1.700"/></svg>', TRADE = '<svg viewBox="0 0 24 24"><rect x="2.600" y="9" width="7.600" height="11.600" rx="1.700"/><rect x="13.800" y="3.400" width="7.600" height="11.600" rx="1.700"/><path d="M5.200 6.300C5.600 4 7.400 2.900 10.500 3M8.900 1l2.100 2-2 2.100M18.800 17.700c-.4 2.300-2.200 3.400-5.300 3.300M15.100 23l-2.100-2 2-2.100"/></svg>', SIGN = { skip: SKIP, rev: TURN, every: EVERY, all: ALL, wild: WHEEL, roul: WHEEL, r4: TURN + '<span>+4</span>', skip2: EVERY, t2: '+2', swap: TRADE };
 const GAMES = ['Classic', 'Walang Awa', 'Puro Wild', 'Superpowers'], FLAT = { canPlay: can, some, play, draw, pass, dare, color: choose }, by = S => S && S.pw ? PW : FLAT,   /* the moves of a table: Superpowers has its own (pw_rules.js) */ skin = k => { const c = CARDS[k]; return c.c + (c.awa ? ' n' : c.c === 'a' ? ' p' + (c.v === 'wild' ? k % 4 : 1 + 'skip skip2 t2 swap'.split(' ').includes(c.v)) : ''); };   // the paint of a card: a plain wild of Puro Wild has one of four, the signs lie in the two with the widest window
+const BOT = !!window.CPU && CPU.on;   // cpu.js: the other player is the computer, on a table of this phone alone
 let T, me = 0, names = ['', ''], secret = '', first = true, asking = -1, catchAt = 0, iSaid = '', iCaught = '', peerHere = false, lineUp = false, lineAt = Date.now(), hint = '', hintT, els = new Map(), G = {}, sure = 0, sureDraw = 0, wish = null, reveal = null, revealT, peerOld = false, stale = false;
 
 // ---- cards
@@ -68,7 +69,7 @@ function words(S) {
   m.textContent = t; const mine = S && S.win < 0 && S.turn === me && !hint; m.classList.toggle('me', !!mine); m.classList.toggle('long', t.length > 26);
   $('score').textContent = S ? S.score[me] + ' : ' + S.score[other(me)] : ''; $('passB').hidden = !(S && canKeep(S, me)); $('dareB').hidden = !(S && canDare(S, me)); isa(S);
 }
-const onCall = S => S ? S.call : mem.get('isa.call') === '1';
+const onCall = S => BOT ? false : S ? S.call : mem.get('isa.call') === '1';
 function isa(S) {   // the Isa! button. The moment someone is down to one card it shows on BOTH phones and the first tap wins. On a call you say it out loud, so there is only the button for "you forgot it"
   const b = $('isaB'), you = other(me), call = onCall(S), now = S ? S.g + '.' + S.v : ''; let mode = '';
   if (S && S.win < 0) {
@@ -136,7 +137,7 @@ function how(on) {   // the rules take the place of the menu, in a sheet of the 
   if (open && !LOOK.calm.matches) for (const e of s.children) if (e.tagName !== 'HEADER') e.animate([{ opacity: 0, transform: `translateX(${on ? 32 : -32}px)` }, {}], { duration: 280, easing: 'cubic-bezier(.22, 1, .36, 1)' });
 }
 function menu() {
-  const S = T.S, awa = !!S && S.awa; $('stackB').hidden = modeOf(S) > 0; $('stackB').setAttribute('aria-pressed', !!S && S.stack); $('soundB').setAttribute('aria-pressed', mem.get('isa.sound') !== '0'); $('swapT').textContent = `This is ${names[other(me)]}'s phone`; $('linkS').textContent = ''; $('newS').textContent = ''; sure = 0;
+  const S = T.S, awa = !!S && S.awa; $('stackB').hidden = modeOf(S) > 0; $('stackB').setAttribute('aria-pressed', !!S && S.stack); $('soundB').setAttribute('aria-pressed', mem.get('isa.sound') !== '0'); levels(); $('swapT').textContent = `This is ${names[other(me)]}'s phone`; $('linkS').textContent = ''; $('newS').textContent = ''; sure = 0;
   const seen = S ? modeOf(S) : Math.max(0, GAMES.findIndex((g, i) => !$('m' + i).classList.contains('away')));   // on the start page: the rules of the game in the picture
   ['C', 'A', 'P', 'W'].forEach((x, i) => { $('rules' + x).hidden = seen !== i; $('go' + x).setAttribute('aria-pressed', !!S && modeOf(S) === i); }); $('goS').textContent = ''; sureMode = '';
 }
@@ -157,7 +158,7 @@ $('linkB').onclick = async () => { try { await navigator.clipboard.writeText(LIN
 const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), INSTALLED = matchMedia('(display-mode: standalone)').matches || navigator.standalone; let ask;
 if (!APPLE) { const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'app.webmanifest'; document.head.append(l); }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; });
-$('homeB').hidden = !!INSTALLED;
+$('homeB').hidden = !!INSTALLED || BOT;
 let R; const reel = () => R || (R = LOOK.reel($('reel'), $('thumbs'), n => { GAMES.forEach((g, i) => { $('m' + i).classList.toggle('away', n !== i); $('thumbs').children[i].setAttribute('aria-label', g); }); if (R) film(); }));   // the games, side by side
 // the start screen moves: the film of the game you look at plays over its own first picture, only while it can be seen (the same file as on the start page, so it is loaded once)
 const film = () => [...$('reel').children].forEach((p, n) => { let v = p.querySelector('video'); const go = p.dataset.film && !$('modes').hidden && n === reel().now && !document.hidden && !LOOK.calm.matches && !(navigator.connection || {}).saveData;
@@ -166,18 +167,22 @@ const film = () => [...$('reel').children].forEach((p, n) => { let v = p.querySe
 $('homeB').onclick = async () => { if (ask) { ask.prompt(); ask = null; return; } const t = $('homeS'); t.hidden = !t.hidden; t.textContent = APPLE ? 'In Safari, tap Share (the square with the arrow), then "Add to Home Screen", then Add.' : /SamsungBrowser/.test(navigator.userAgent) ? 'Tap the three lines at the bottom, then "Add to" or "Add page to", then "Home screen".' : 'In Chrome, tap the three dots at the top, then "Add to Home screen".'; };
 $('newB').onclick = () => { if (!T.S) return; if (!sure) { sure = 1; $('newS').textContent = 'Tap again to start over'; return; } $('menu').hidden = true; start_(modeOf(T.S)); };
 $('roomB').onclick = $('roomT').onclick = () => { location.href = './' + location.hash; };
-$('swapB').hidden = KID; $('swapB').onclick = () => { mem.set('isa.seat.' + secret, String(other(me))); location.reload(); };
+$('swapB').hidden = KID || BOT; $('swapB').onclick = () => { mem.set('isa.seat.' + secret, String(other(me))); location.reload(); };
+
+// ---- against the computer: how good it is, and the way there and back
+let levels = () => {};
+if (window.CPU) { levels = CPU.levels($('level'), () => status()); $('levelR').hidden = !BOT; if (BOT) for (const id of ['callB', 'callS', 'callE', 'linkB']) $(id).hidden = true; $('cpuB').hidden = false; $('cpuB').onclick = () => { location.href = 'cards.html' + (BOT ? '' : '?cpu=1') + location.hash; }; }
 
 // ---- the list of our wins (wins.js): kept on both phones, joined when they meet
 let log = [], stamp = '', agreed = '', toldAt = 0, gap = 4000, allAt = 0, shown = 0, tab = 'D'; const TILE = ['art/cards/kC.webp', 'art/cards/kA.webp?3', 'art/cards/kP.webp?2', 'art/power/k.webp?3'];
-const stored = () => { try { return JSON.parse(mem.get('isa.wins.' + secret)) || []; } catch (e) { return []; } }, zone = () => T && T.S && Number.isFinite(T.S.tz) ? T.S.tz : -new Date().getTimezoneOffset(), today = () => { const z = zone(), d = WINS.day(Date.now(), z); return log.filter(e => WINS.day(e[1], z) === d); };
-function keep(more) { const L = WINS.join(log, stored(), more), s = WINS.stamp(L); if (s === stamp) return; log = L; stamp = s; gap = 4000; toldAt = 0; mem.set('isa.wins.' + secret, JSON.stringify(L)); paintWins(); }
+const stored = () => { try { return JSON.parse(mem.get('isa.wins.' + (BOT ? 'cpu' : secret))) || []; } catch (e) { return []; } }, zone = () => T && T.S && Number.isFinite(T.S.tz) ? T.S.tz : -new Date().getTimezoneOffset(), today = () => { const z = zone(), d = WINS.day(Date.now(), z); return log.filter(e => WINS.day(e[1], z) === d); };
+function keep(more) { const L = WINS.join(log, stored(), more), s = WINS.stamp(L); if (s === stamp) return; log = L; stamp = s; gap = 4000; toldAt = 0; mem.set('isa.wins.' + (BOT ? 'cpu' : secret), JSON.stringify(L)); paintWins(); }
 function tellWins(ack) { if (document.hidden) return; toldAt = Date.now(); T.say({ t: 'wins', h: stamp, L: log.slice(-12), ack }); }   // the last few games and the stamp of the whole list; only when the stamps differ the whole list goes over
 function gotWins(m) {
   if (Array.isArray(m.L)) keep(m.L); if (m.h === stamp) { agreed = stamp; if (!m.ack) tellWins(true); return; }
   if (Date.now() - allAt < 5000 || document.hidden) return; allAt = Date.now(); if (!log.length) return tellWins(); for (let i = 0; i < log.length; i += 250) T.say({ t: 'wins', h: stamp, L: log.slice(i, i + 250) });
 }
-setInterval(() => { if (!T) return; const now = Date.now(); if (peerHere && agreed !== stamp && now - toldAt > gap) { if (toldAt) gap = Math.min(gap * 1.6, 60000); tellWins(); } if (shown !== WINS.day(now, zone())) paintWins(); }, 1500);
+setInterval(() => { if (!T) return; const now = Date.now(); if (!BOT && peerHere && agreed !== stamp && now - toldAt > gap) { if (toldAt) gap = Math.min(gap * 1.6, 60000); tellWins(); } if (shown !== WINS.day(now, zone())) paintWins(); }, 1500);
 const node = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; };
 const both = n => names.map((x, i) => node('span', n[i] > n[1 - i] ? 'who top' : 'who', node('i', '', x), node('b', '', String(n[i]))));
 function paintWins() {
@@ -236,6 +241,7 @@ function shown_(S, B) {
       $('againB').textContent = big ? 'New match' : 'Deal again'; $('otherB').textContent = 'Switch to ' + GAMES[(modeOf(Z) + 1) % GAMES.length]; $('end').classList.toggle('awa', Z.awa); $('endP').hidden = !Z.awa; $('endP').textContent = '+' + Z.gain; const crown = PU ? PU.crown(Z) : null; $('endI').hidden = !!crown; if (!crown) $('endI').src = PIC(Z.awa, w); $('end').hidden = false; if (w) crown ? sparks(crown) : party();
     }, wait);
   } else { clearTimeout(endT); $('end').hidden = true; }
+  if (BOT && T) T.shown(ev.k === 'deal' && !first ? 2700 : ev.k === 'roul' ? wait : ev.k === 'power' ? 1000 : 450);
   first = false;
 }
 const slides = (n, gap = 110) => { for (let i = 0; i < Math.min(6, n || 1); i++) setTimeout(() => noise('slide'), i * gap); };
@@ -249,7 +255,7 @@ function onEvent(m) {
   if (m.t === 'set' && (m.what === 'stack' || m.what === 'call') && S[m.what] !== !!m.on && (m.what !== 'call' || callOpen(S))) T.put(change(S, m.what, m.on));
 }
 setInterval(() => { if (!T) return; const S = T.S; if (S && S.risk[me] && S.turn !== me && iSaid === S.g + '.' + S.v) T.say({ t: 'isa', g: S.g }); if (S && S.risk[1 - me] && S.turn !== me && iCaught === S.g + '.' + S.v) T.say({ t: 'catch', g: S.g }); if (S && wish) set_(wish.what, wish.on); if (PU) PU.settle(); status(); }, 1500);
-function status() { const s = $('themS'), on = peerHere && lineUp; s.classList.toggle('on', on); $('where').className = 'chip ' + (on ? 'on' : lineUp || Date.now() - lineAt < 3000 ? '' : 'wait'); s.textContent = stale ? 'updating' : lineUp || Date.now() - lineAt < 3000 ? (peerHere ? (peerOld ? 'old page' : 'here') : 'away') : 'reconnecting'; $('whereT').textContent = (stale || s.textContent === 'reconnecting' ? '' : names[other(me)] + ' is ') + (s.textContent === 'old page' ? 'on the old page' : s.textContent); }
+function status() { if (BOT) { $('themS').textContent = CPU.LEVEL[CPU.level()]; $('themS').classList.add('on'); $('where').className = 'chip on'; $('whereT').textContent = 'You against the computer'; return; } const s = $('themS'), on = peerHere && lineUp; s.classList.toggle('on', on); $('where').className = 'chip ' + (on ? 'on' : lineUp || Date.now() - lineAt < 3000 ? '' : 'wait'); s.textContent = stale ? 'updating' : lineUp || Date.now() - lineAt < 3000 ? (peerHere ? (peerOld ? 'old page' : 'here') : 'away') : 'reconnecting'; $('whereT').textContent = (stale || s.textContent === 'reconnecting' ? '' : names[other(me)] + ' is ') + (s.textContent === 'old page' ? 'on the old page' : s.textContent); }
 
 // ---- small things: paper for the winner, sound, awake screen
 function sparks(hue) {   // Superpowers: glowing sparks in the colors of the winner's power rise over the end screen
@@ -275,9 +281,10 @@ const buzz = ms => { try { if (navigator.vibrate && mem.get('isa.sound') !== '0'
 // ---- start
 async function sit(seat) {
   keep([]);
-  me = seat; mem.set('isa.seat.' + secret, String(seat)); $('who').hidden = $('make').hidden = true; $('table').hidden = false; $('themN').textContent = names[other(me)]; $('themN').classList.toggle('long', names[other(me)].length > 9); if (!D3 && window.TABLE3D && !/[&#]flat=1/.test(location.hash)) D3 = TABLE3D($('table'), { hit: o => { noise(o.heavy ? 'slam' : 'place'); buzz(o.heavy ? 28 : 9); } }); size();
+  me = seat; mem.set('isa.seat.' + secret, String(seat)); $('cpuT').textContent = BOT ? 'Play with ' + names[other(me)] : 'Play the computer'; const partner = names[other(me)]; if (BOT) names[other(me)] = CPU.name; $('who').hidden = $('make').hidden = true; $('table').hidden = false; $('themN').textContent = names[other(me)]; $('themN').classList.toggle('long', names[other(me)].length > 9); if (!D3 && window.TABLE3D && !/[&#]flat=1/.test(location.hash)) D3 = TABLE3D($('table'), { hit: o => { noise(o.heavy ? 'slam' : 'place'); buzz(o.heavy ? 28 : 9); } }); size();
   if (window.POWERUI && window.PW) PU = POWERUI({ $, me: () => me, T: () => T, names: () => names, G: () => G, D3: () => D3, mem, tell, noise, load, buzz, wake, shake, can, said, card: k => els.get('c' + k), shout: t => shout(t, -1, '#ffe08a'), ash: L => { for (const k of L) { const e = els.get('c' + k); if (e) e.remove(); els.delete('c' + k); if (D3) D3.drop(k); el('c' + k, k).fresh = false; } },   /* burned cards do not fly to the pile, they are gone: they come back lying in it */ color: c => NAME[c].toLowerCase(), put: N => T.put(N), redraw: () => draw_(T.S, T.S), quiet: () => { hint = ''; }, calm: () => LOOK.calm.matches });
-  $('table').classList.add('wait'); T = await table(secret, me, { state: onState, event: onEvent, peer: h => { peerHere = h; if (h) { agreed = ''; gap = 4000; toldAt = 0; } status(); }, old: o => { if (o !== peerOld) { peerOld = o; status(); } }, stale: () => { stale = true; status(); }, line: u => { if (u !== lineUp) { lineUp = u; lineAt = Date.now(); } status(); } });
+  $('table').classList.add('wait'); T = BOT ? CPU.table(me, { state: onState }) : await table(secret, me, { state: onState, event: onEvent, peer: h => { peerHere = h; if (h) { agreed = ''; gap = 4000; toldAt = 0; } status(); }, old: o => { if (o !== peerOld) { peerOld = o; status(); } }, stale: () => { stale = true; status(); }, line: u => { if (u !== lineUp) { lineUp = u; lineAt = Date.now(); } status(); } });
+  if (BOT) CPU.company($('table'), secret, me, partner, 'cards.html', $('cpuT'));
   $('table').classList.remove('wait'); if (T.S) onState(T.S); else { draw_(null); first = false; } setTimeout(() => { for (const n of ['cards/win.webp', 'cards/lose.webp', 'cards/winA.webp', 'cards/loseA.webp', 'cards/matN.webp', 'nr.jpg', 'ny.jpg', 'ng.jpg', 'nb.jpg', 'nw.jpg', 'nk.jpg', 'cards/matP.webp', 'pk.jpg']) new Image().src = 'art/' + n; }, 3000); status(); window.isaTest = { T, D3, play, trades, draw, pass, can, some, dare, canDare, canKeep, choose, deal, caught, sayIsa, callOpen, copy, CARDS, COLORS, me, keep, wins: () => log };
 }
 function start() {
@@ -295,7 +302,7 @@ $('haveform').onsubmit = e => { e.preventDefault(); const h = $('have').value.sp
 addEventListener('hashchange', () => location.reload());
 // the newest page: ask the site itself (not a stored copy) which build is live, and load it if this page is older. At most once per build, so it can never loop
 const BUILD = +(document.querySelector('meta[name="isa-build"]') || {}).content || 0; let askedAt = 0;
-function newest() { if (Date.now() - askedAt < 300000) return; askedAt = Date.now(); fetch('./?b=' + askedAt, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /name="isa-build" content="(\d+)"/.exec(t), n = m ? +m[1] : 0, have = +(/[?&]u=(\d+)/.exec(location.search) || [])[1] || 0; if (n > BUILD && n > have) location.replace(location.pathname + '?u=' + n + location.hash); }).catch(() => {}); }
+function newest() { if (Date.now() - askedAt < 300000) return; askedAt = Date.now(); fetch('./?b=' + askedAt, { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => { const m = /name="isa-build" content="(\d+)"/.exec(t), n = m ? +m[1] : 0, have = +(/[?&]u=(\d+)/.exec(location.search) || [])[1] || 0; if (n > BUILD && n > have) location.replace(location.pathname + '?u=' + n + (BOT ? '&cpu=1' : '') + location.hash); }).catch(() => {}); }
 newest(); document.addEventListener('visibilitychange', () => { if (!document.hidden) newest(); if (R) film(); });
 start();
 }
