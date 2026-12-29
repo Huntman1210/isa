@@ -109,7 +109,8 @@ export const zone = (S, me, now, off) => { const z = get(S, 'z.' + me); if (z &&
 export function hourOf(S, i, now) { const z = get(S, 'z.' + i); if (!z) return null; const m = ((now / 60000 - z.off) % 1440 + 1440) % 1440; return m / 60; }
 export const asleep = (S, i, now) => { const h = hourOf(S, i, now); if (h === null) return false; const p = person(S, i), owl = p && (p.traits || []).includes('night') ? 1 : 0; return h >= K.night[0] + owl || h < K.night[1] + owl; };
 // notes on the fridge
-export function note(S, me, now, text) { const t = String(text).trim().slice(0, 140); if (!t) return { why: 'Write something first.' }; const D = draft(S, me, now); D.log({ k: 'note', text: t }); keep(D.N); return { S: D.N }; }
+export const NOTE = 2000;   // how long a note may be. The whole of it lies in its own place (n.), the story of the day only tells how it begins
+export function note(S, me, now, text) { const t = String(text).replace(/\r\n?/g, '\n').trim().slice(0, NOTE); if (!t) return { why: 'Write something first.' }; const D = draft(S, me, now), id = uid(me, now); D.set('l.' + id, { k: 'note', text: t.length > 140 ? t.slice(0, 139).trimEnd() + '\u2026' : t }); D.set('n.' + id, { text: t, w: me, at: now }); return { S: D.N }; }
 export const notes = S => list(S, 'n.').sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1));   // all of them, the newest first
 export function readNotes(S, me, now, ids) { const D = draft(S, me, now); let n = 0; for (const id of ids) { const d = get(S, 'n.' + id); if (d && d.w !== me && !d.r) { D.set('n.' + id, { ...d, r: 1 }); n++; } } return n ? { S: D.N } : { why: '' }; }
 export const story = S => list(S, 'l.').sort((a, b) => b.at - a.at);
