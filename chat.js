@@ -60,5 +60,16 @@ const CHAT = (() => {
     const lines = RELAYS.map(u => relay(u, Object.keys(tops), async (topic, bytes) => { const m = await unlock(bytes), p = tops[topic]; if (!p || !ok(m) || m.x > VERSION) return; const S = await saved(secret, seat, p); if (S && VAULT.name(S) === VAULT.name(m)) return; await put(secret, seat, p, m); tell(); }, () => {}));
     let at = Date.now(); document.addEventListener('visibilitychange', () => { if (document.hidden) return; lines.forEach(l => l.wake()); if (Date.now() - at > 15000) { at = Date.now(); vault(); } }); addEventListener('storage', e => { if (e.key && e.key.startsWith('isa.')) tell(); }); await tell(); vault(); return { tell, vault };
   }
+  // in the games: a small sign when something new was written while somebody plays. No name, no word, and never in a friend room. A tap leads to the chat, its way back leads to the game again
+  function sign() {
+    let e = null, off = 0; const q = new URLSearchParams(location.hash.slice(1)), secret = q.get('t') || '', seat = localStorage.getItem('isa.seat.' + secret); if (KID || secret.length < 12 || (seat !== '0' && seat !== '1')) return;
+    const hide = () => { clearTimeout(off); if (!e) return; e.style.opacity = 0; e.style.transform = 'translate(-50%, -26px)'; const x = e; e = null; setTimeout(() => x.remove(), 320); };
+    watch(secret, +seat, (n, more) => {
+      if (!n) return hide(); if (!more || document.hidden) return; if (!e) { e = document.createElement('a'); e.id = 'chatSign'; e.href = 'chat.html' + location.hash; e.setAttribute('role', 'status'); e.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffca78" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.300c4.900 0 8.700 3.100 8.700 7.200s-3.800 7.200-8.700 7.200c-1 0-2-.13-2.900-.38L4.900 20.200l1-3.500c-1.600-1.300-2.600-3.100-2.600-5.200 0-4.100 3.800-7.200 8.700-7.200z"/></svg><span></span>'; e.style.cssText = 'position:fixed;z-index:9000;left:50%;top:calc(env(safe-area-inset-top, 0px) + 70px);transform:translate(-50%,-26px);opacity:0;transition:opacity .28s,transform .38s cubic-bezier(.2,.8,.2,1);display:flex;align-items:center;gap:10px;height:50px;padding:0 21px 0 16px;border-radius:25px;font:600 16.5px/1 inherit;color:#fff;background:rgba(9,15,31,.94);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 0 0 1px rgba(255,202,120,.35),0 12px 34px rgba(0,0,0,.5);text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent'; e.style.fontFamily = getComputedStyle(document.body).fontFamily; e.style.fontSize = '16.5px'; e.style.fontWeight = 600;
+        e.onclick = () => { try { sessionStorage.setItem('chat.from', location.pathname.split('/').pop()); } catch (x) {} }; document.body.append(e); e.offsetWidth; e.style.opacity = 1; e.style.transform = 'translate(-50%, 0)'; }
+      e.lastElementChild.textContent = n > 1 ? n + ' new messages' : 'New message'; clearTimeout(off); off = setTimeout(hide, 7000);
+    });
+  }
+  if (/\/(cards|karera|buo|tahanan|akin)\.html$/.test(location.pathname)) setTimeout(sign, 2500);
   return { open, watch, count, merge, same, ok, empty, page, days, put, pull };
 })();

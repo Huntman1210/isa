@@ -21,17 +21,17 @@ function room() {
   let wait = 0; reel.addEventListener('scroll', () => { if (!wait) wait = requestAnimationFrame(() => { wait = 0; move(); }); }, { passive: true }); reel.addEventListener('pointerdown', () => { touched = true; }, { passive: true }); addEventListener('resize', () => { glide(now, true); move(); });
   glide(Math.max(0, KID && !mem.get('hub.mo') ? 0 : nr(mem.get('hub.last'))), true); move(); if (KID) mem.set('hub.mo', '1');   // a friend room shows its new game once, then the game that was open last
   const seen = to => {   // where the other phone is right now
-    for (const k of ['hub', ...Object.keys(LABEL)]) at[k] = to[k]; const g = Object.keys(LABEL).find(k => at[k]), here = !!g || !!at.hub; $('where').classList.remove('wait'); $('where').classList.toggle('on', here); LOOK.roll($('whereT'), g ? (KID ? `${you} is playing ${LABEL[g]}` : `Playing ${LABEL[g]}`) : here ? `${you} is online` : `${you} is away`);
+    for (const k of ['hub', ...Object.keys(LABEL)]) at[k] = to[k]; const g = Object.keys(LABEL).find(k => at[k]), here = !!g || !!at.hub || !!to.chat; $('where').classList.remove('wait'); $('where').classList.toggle('on', here); LOOK.roll($('whereT'), g ? (KID ? `${you} is playing ${LABEL[g]}` : `Playing ${LABEL[g]}`) : to.chat ? 'In the chat' : here ? `${you} is online` : `${you} is away`);
     T.forEach((t, i) => { const e = t.querySelector('em'), k = t.dataset.g; e.hidden = !at[k] && READY[k]; e.innerHTML = at[k] ? '<i class="dot"></i>' : ''; e.append(at[k] ? `${you} is here` : 'Coming soon'); S[i].querySelector('.dot')?.remove(); if (at[k]) S[i].insertAdjacentHTML('beforeend', '<i class="dot"></i>'); }); button();
     if (g && !touched) glide(nr(g));   /* they are in a game: that one comes to the front, as long as nobody has chosen another here */
-  }, L = lobby(secret, me, seen, { cards: '', buo: 'buo', akin: 'akin2', tahanan: 'tahanan', karera: 'karera', ...(KID && { mo: 'mo' }) }, bell.note);
+  }, L = lobby(secret, me, seen, { cards: '', buo: 'buo', akin: 'akin2', tahanan: 'tahanan', karera: 'karera', ...(KID ? { mo: 'mo' } : { chat: CHAT.page(Date.now()) }) }, bell.note);
   T.forEach(t => { const e = t.querySelector('em'); e.hidden = READY[t.dataset.g]; e.textContent = 'Coming soon'; }); ring(you, L); vault(); chat();
   const fresh = (document.querySelector('meta[name="isa-new"]') || {}).content; if (fresh && !(KID ? /chat|note|message|tahanan|akin/i : /Mo or Toad/).test(fresh) && +mem.get('isa.saw') < BUILD) { mem.set('isa.saw', BUILD); const p = document.createElement('p'); p.id = 'news'; p.textContent = 'New: ' + fresh; $('room').append(p); setTimeout(() => p.remove(), 6500); }
   window.hubTest = { me, names, READY, seen, glide: i => { touched = true; glide(i, true); move(); } };
 }
 // the private chat: only the number of new messages is shown here, never who wrote what. A friend room has no chat
 function chat() {
-  if (KID) return; const b = $('chatB'), n = b.querySelector('b'); b.hidden = false; b.href = 'chat.html' + location.hash; $('top').classList.add('talk'); b.ariaLabel = 'Chat';
+  try { sessionStorage.removeItem('chat.from'); } catch (e) {} if (KID) return; const b = $('chatB'), n = b.querySelector('b'); b.hidden = false; b.href = 'chat.html' + location.hash; $('top').classList.add('talk'); b.ariaLabel = 'Chat';
   CHAT.watch(secret, me, (k, more) => { n.hidden = !k; n.textContent = k > 99 ? '99+' : k; b.classList.toggle('fresh', k > 0); b.ariaLabel = k ? `Chat, ${k} new` : 'Chat'; });
 }
 // the copy outside our phones: what this phone has saved goes there on every visit, and the menu says when the last copy was made

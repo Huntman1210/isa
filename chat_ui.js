@@ -6,8 +6,8 @@ const q = new URLSearchParams(location.hash.slice(1)), secret = q.get('t') || ''
 let C = null, shown = false, typed = 0, typing = 0, lit = false, held = null, asked = false;
 
 function begin() {
-  if (sat === null) mem.set('isa.seat.' + secret, String(me)); bell.start(); document.querySelector('#who b').textContent = you; $('backB').href = './' + location.hash; skies(); setInterval(() => { skies(); there(); }, 20000);
-  const cover = on => document.body.classList.toggle('away', on); addEventListener('blur', () => cover(true)); for (const e of ['focus', 'pageshow', 'pointerdown', 'keydown']) addEventListener(e, () => cover(false), true); document.addEventListener('visibilitychange', () => { cover(document.hidden); if (!document.hidden && C) { draw(); there(); } });
+  if (sat === null) mem.set('isa.seat.' + secret, String(me)); bell.start(); document.querySelector('#who b').textContent = you; const from = sessionStorage.getItem('chat.from') || ''; $('backB').href = (/^[a-z]+\.html$/.test(from) ? from : './') + location.hash; if (from) $('backB').ariaLabel = 'Back to the game'; skies(); setInterval(() => { skies(); there(); }, 20000);
+  const cover = on => document.body.classList.toggle('away', on); addEventListener('blur', () => { if (!FINE) cover(true); }); setInterval(() => { if (!document.hidden && document.hasFocus()) cover(false); }, 400);   /* never stays longer than the app is really away; on a computer the chat may stand open beside other windows */ for (const e of ['focus', 'pageshow', 'pointerdown', 'keydown']) addEventListener(e, () => cover(false), true); document.addEventListener('visibilitychange', () => { cover(document.hidden); if (!document.hidden && C) { draw(); there(); } });
   shown = true; $('talk').hidden = false; fit();
   CHAT.open(secret, me, { change() { there(); if (shown) draw(); }, event: heard, peer() { there(); ring(); }, line() { there(); if (shown) draw(); } }).then(c => { C = c; there(); if (shown) draw(true); });
 }
