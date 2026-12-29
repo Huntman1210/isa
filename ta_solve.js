@@ -202,7 +202,7 @@ export function desk(post) {
       if (!q.name) { for (const p of job.items) p.cols = shapes.get(p.geo); const K = known.get(q.key) || {}; known.set(q.key, K); const st = JSON.stringify(job.items, (k, v) => k === 'cols' || k === 'c' ? undefined : v); if (st !== K.st) { K.st = st; post({ key: q.key, id: q.id, shade: shade(job.h, job.l, job.items) }); }
         q.name = 'r' + mark(JSON.stringify(job, (k, v) => k === 'cols' ? undefined : typeof v === 'number' ? Math.round(v * 500) / 500 : v)); if (K.name === q.name) { post({ key: q.key, id: q.id, same: 1 }); done(); continue; } job.items = job.items.filter(p => !p.rug && p.cols); const kept = await load(q.name); if (kept) { K.name = q.name; await show(q, kept, 1); done(); continue; }
         const lamps = JSON.stringify(job.lamps); if (!K.now || K.lamps !== lamps) { K.lamps = lamps; const o = await work(solver(job, QUICK), q); if (o) { await show(q, o, 0); q.first = (q.first || 0) - 1.5; } } continue; }
-      const o = await work(solver(job), q); if (!o) continue; const K = known.get(q.key); K.name = q.name; save(q.name, o); await show(q, o, 1); done(); } on = false; };
+      const o = await work(solver(job), q); if (!o || next.get(q.key) !== q) continue; const K = known.get(q.key); K.name = q.name; save(q.name, o); await show(q, o, 1); done(); } on = false; };
   return m => { if (m.shape) { shapes.set(m.shape, columns(m.pos, m.ix)); return; } if (m.drop) { next.delete(m.drop); known.delete(m.drop); return; } next.set(m.key, m); if (!on) run(); };
 }
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) { const d = desk(m => self.postMessage(m)); self.onmessage = e => d(e.data); }

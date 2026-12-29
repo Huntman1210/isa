@@ -12,14 +12,18 @@ export const NO = ['Too expensive for now', 'Let us wait a little', 'I would lik
 // m: what each of the two has earned (e) and spent on paint and the like (s) since the first day. These two only ever grow
 export const fresh = now => ({ v: 1, w: 0, ta: 1, born: now, e: {}, m: [{ e: 0, s: 0 }, { e: 0, s: 0 }] });
 export const ok = m => !!m && m.ta === 1 && !!m.e && typeof m.e === 'object' && Array.isArray(m.m);
-export function fix(m) { if (!m) return m; if (!Array.isArray(m.m)) m.m = []; for (let i = 0; i < 2; i++) { m.m[i] = m.m[i] || {}; for (const k of ['e', 's']) if (!(m.m[i][k] >= 0)) m.m[i][k] = 0; } if (!m.e || typeof m.e !== 'object') m.e = {}; if (!(m.born > 0)) m.born = 0; return m; }
+export function fix(m) { if (!m) return m; if (!Array.isArray(m.m)) m.m = []; for (let i = 0; i < 2; i++) { m.m[i] = m.m[i] || {}; for (const k of ['e', 's']) if (!(m.m[i][k] >= 0)) m.m[i][k] = 0; } if (!m.e || typeof m.e !== 'object') m.e = {}; keep(m); if (!(m.born > 0)) m.born = 0; return m; }
 const beats = (a, b) => !b || a.t > b.t || (a.t === b.t && (a.s > b.s || (a.s === b.s && JSON.stringify(a.d) > JSON.stringify(b.d))));
 export function merge(a, b) {   // both homes become one; the order does not matter
   if (!a) return b; if (!b) return a; const e = {}; for (const k in a.e) e[k] = a.e[k]; for (const k in b.e) if (beats(b.e[k], e[k])) e[k] = b.e[k];
   return prune({ ...a, v: Math.max(a.v, b.v), ta: 1, born: Math.min(a.born || Infinity, b.born || Infinity) || 0, e, m: [0, 1].map(i => ({ e: Math.max(a.m[i].e, b.m[i].e), s: Math.max(a.m[i].s, b.m[i].s) })) });
 }
 export const same = (a, b) => { if (!a || !b) return false; const x = Object.keys(a.e), y = Object.keys(b.e); return x.length === y.length && x.every(k => b.e[k] && a.e[k].t === b.e[k].t && a.e[k].s === b.e[k].s && JSON.stringify(a.e[k].d) === JSON.stringify(b.e[k].d)) && [0, 1].every(i => a.m[i].e === b.m[i].e && a.m[i].s === b.m[i].s); };
-function prune(S) { const l = Object.keys(S.e).filter(k => k.startsWith('l.')).sort((a, b) => S.e[b].t - S.e[a].t || (a < b ? 1 : -1)); for (const k of l.slice(K.log)) delete S.e[k]; let top = 0; for (const k in S.e) top = Math.max(top, S.e[k].t); for (const k in S.e) if (S.e[k].d === null && S.e[k].t < top - 60 * DAY) delete S.e[k]; for (const k in S.e) if (k.startsWith('c.') && S.e[k].t < top - 2 * DAY) delete S.e[k]; const h = S.e.house && S.e.house.d; if (h) for (const k in S.e) { const d = S.e[k].d; if (d && k.startsWith('i.') && d.free && d.in !== h.id && S.e[k].t < top - DAY) delete S.e[k]; } return S; }
+// what the two write to each other is never thrown away: every note has a place of its own (n.) beside the short story of the day (l.). w: who wrote it, at: when, r: the other one has read it.
+// Notes from before this rule, and notes from a phone with the older game, are copied out of the story as soon as they are seen. The older game leaves entries it does not know alone
+function keep(S) { for (const k in S.e) if (k.startsWith('l.')) { const q = S.e[k], n = 'n.' + k.slice(2); if (q.d && q.d.k === 'note' && !S.e[n]) S.e[n] = { t: q.t, s: q.s, d: { text: q.d.text, w: q.s, at: q.t } }; } return S; }
+export const loose = S => Object.keys(S.e || {}).some(k => k.startsWith('l.') && S.e[k].d && S.e[k].d.k === 'note' && !S.e['n.' + k.slice(2)]);   // a note that has no place of its own yet
+function prune(S) { keep(S); const l = Object.keys(S.e).filter(k => k.startsWith('l.')).sort((a, b) => S.e[b].t - S.e[a].t || (a < b ? 1 : -1)); for (const k of l.slice(K.log)) delete S.e[k]; let top = 0; for (const k in S.e) top = Math.max(top, S.e[k].t); for (const k in S.e) if (S.e[k].d === null && S.e[k].t < top - 60 * DAY) delete S.e[k]; for (const k in S.e) if (k.startsWith('c.') && S.e[k].t < top - 2 * DAY) delete S.e[k]; const h = S.e.house && S.e.house.d; if (h) for (const k in S.e) { const d = S.e[k].d; if (d && k.startsWith('i.') && d.free && d.in !== h.id && S.e[k].t < top - DAY) delete S.e[k]; } return S; }
 export const get = (S, k) => { const q = S.e[k]; return q ? q.d : undefined; };
 export const list = (S, pre) => Object.keys(S.e).filter(k => k.startsWith(pre) && S.e[k].d).map(k => ({ key: k, id: k.slice(pre.length), at: S.e[k].t, s: S.e[k].s, ...S.e[k].d }));
 // a change: Home(S, me, now) collects what one phone does, N is the new home
@@ -104,5 +108,7 @@ export const zone = (S, me, now, off) => { const z = get(S, 'z.' + me); if (z &&
 export function hourOf(S, i, now) { const z = get(S, 'z.' + i); if (!z) return null; const m = ((now / 60000 - z.off) % 1440 + 1440) % 1440; return m / 60; }
 export const asleep = (S, i, now) => { const h = hourOf(S, i, now); if (h === null) return false; const p = person(S, i), owl = p && (p.traits || []).includes('night') ? 1 : 0; return h >= K.night[0] + owl || h < K.night[1] + owl; };
 // notes on the fridge
-export function note(S, me, now, text) { const t = String(text).trim().slice(0, 140); if (!t) return { why: 'Write something first.' }; const D = draft(S, me, now); D.log({ k: 'note', text: t }); return { S: D.N }; }
+export function note(S, me, now, text) { const t = String(text).trim().slice(0, 140); if (!t) return { why: 'Write something first.' }; const D = draft(S, me, now); D.log({ k: 'note', text: t }); keep(D.N); return { S: D.N }; }
+export const notes = S => list(S, 'n.').sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : -1));   // all of them, the newest first
+export function readNotes(S, me, now, ids) { const D = draft(S, me, now); let n = 0; for (const id of ids) { const d = get(S, 'n.' + id); if (d && d.w !== me && !d.r) { D.set('n.' + id, { ...d, r: 1 }); n++; } } return n ? { S: D.N } : { why: '' }; }
 export const story = S => list(S, 'l.').sort((a, b) => b.at - a.at);
