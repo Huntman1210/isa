@@ -75,7 +75,7 @@ const make = R => {
     const x = mine(S, p), w = S && S.pw; if (!w) return 'No powers here'; if (!x) return 'Pick your power first'; if (S.win >= 0) return 'The round is over';
     if (w.up[p]) return 'Your shield is up'; if (w.ice[p].length) return 'Your power is frozen'; const d = need(S, p) - w.lit[p]; if (d > 0) return d === 1 ? '1 more light' : d + ' more lights';
     if (S.turn !== p) return 'On your turn'; if (S.ask >= 0) return 'Pick a color first'; if (S.pend) return 'Take the cards first'; if (S.drew >= 0) return 'Next turn, before you draw'; if (w.used === p) return 'Once per turn';
-    if (['fire', 'magnet', 'lightning'].includes(x.id) && S.hands[p].length < 2) return 'Your last card has to be played';
+    if (['fire', 'magnet', 'lightning'].includes(x.id) && S.hands[p].length < 2) return 'Play your last card';
     if (x.id === 'magnet' && !S.hands[p].some(k => C[k].c !== 'w')) return 'You have no color to throw off'; return '';
   }
   const ready = (S, p) => why(S, p) === '', ATTACK = { lightning: 'back', ice: 'back', mind: 'block', portal: 'block' };

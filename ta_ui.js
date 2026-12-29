@@ -1,6 +1,6 @@
 // ta_ui.js  the finished parts of the screens. You give the data and what should happen, the look is in ta_ui.css, the sounds in ta_sound.js
 // Everything here gives back a normal element; nothing here knows the rules of the game or the net
-import { el, dollars } from './ta_kit.js'; import { play, buzz, sound } from './ta_sound.js'; import { icon, ico } from './ta_icons.js'; import { url } from './ta_ver.js';
+import { el, dollars, chips } from './ta_kit.js'; import { play, buzz, sound } from './ta_sound.js'; import { icon, ico } from './ta_icons.js'; import { url } from './ta_ver.js';
 import { HOUSES, ORDER, ROOM, walls } from './ta_plans.js'; import { GOODS, CATS } from './ta_goods.js'; import { starter } from './ta_place.js';
 export { icon, ico, sound }; const $1 = (e, s) => e.querySelector(s), many = (k, w) => `${k} ${w}${k > 1 ? 's' : ''}`;
 export const still = () => document.documentElement.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;   // less movement wished
@@ -115,7 +115,7 @@ export function shop(o) {
 // ---- a piece in the hand: turn, color, put away, sell. o: { id, color, name, hint, ok: true or why not, turn(d), paint(c), store(), sell(), back: dollars one gets, done() }. .say(text, ok) changes the line under the name
 export function placeBar(o) {
   const g = GOODS[o.id], line = el('span.sm'), done = el('button.btn.main', { 'data-snd': 'put', on: () => { buzz('land'); o.done(); } }, 'Done'), act = (i, t, f, snd = 'tap') => el('button.act', { 'data-snd': snd, on: f }, icon(i, 26), el('span', t)), img = el('img', { src: shot(o.id, o.color || 0), alt: '' }); let c = o.color || 0;
-  const e = el('section.panel.placing', el('div.held', el('span.stand', img), el('div', el('b', o.name || g.name), line), done), el('div.acts', act('turn', 'Turn', () => o.turn(1)), g.colors.length > 1 && o.paint ? act('colors', 'Color', () => { c = (c + 1) % g.colors.length; img.src = shot(o.id, c); o.paint(c); }, 'pick') : null, o.store ? act('box', 'Pack', o.store, 'cloth') : null, o.sell ? act('tag', `Sell ${dollars(o.back || 0)}`, o.sell, 'coin') : null));
+  const e = el('section.panel.placing', el('div.held', el('span.stand', img), el('div', el('b', o.name || g.name), line), done), el('div.acts', act('turn', 'Turn', () => o.turn(1)), g.colors.length > 1 && o.paint ? act('colors', 'Color', () => { c = (c + 1) % g.colors.length; img.src = shot(o.id, c); o.paint(c); }, 'pick') : null, o.store ? act('box', 'Put away', o.store, 'cloth') : null, o.sell ? act('tag', o.back ? `Sell ${dollars(o.back)}` : 'Give away', o.sell, 'coin') : null));
   e.say = (t, ok = true) => { line.textContent = t; line.classList.toggle('lack', !ok); done.disabled = !ok; }; e.say(o.hint || 'Move it with your finger', o.ok !== false); return e; }
 
 // ---- the menu around the finger. ring(x, y, { title, items: [{ id, icon, text, off }], pick(id), close() })
@@ -192,7 +192,8 @@ export function wall(items) {
 
 // ---- settings. o: { get(key), set(key, value), rows: extra buttons [[icon, text, f]], close() }. Keys: music, sound, buzz, still (true or false)
 export function settings(o) { const sw = (k, i, t, s) => { const b = el('button.set', { role: 'switch', on: () => { const v = b.getAttribute('aria-checked') !== 'true'; b.setAttribute('aria-checked', v); o.set(k, v); } }, icon(i, 26), el('div', el('b', t), s ? el('span.sm', s) : null), el('i.switch')); b.setAttribute('aria-checked', !!o.get(k)); return b; };
-  return el('section.panel.settings', el('div.head', el('h2', 'Settings'), el('button.btn.round', { 'aria-label': 'Close the settings', on: o.close }, icon('close', 24))), el('div.sets', sw('music', 'music', 'Music', 'Quiet songs, one now and then'), sw('sound', 'sound', 'Sounds', 'Wood, paper and small bells'), navigator.vibrate ? sw('buzz', 'buzz', 'Vibration', 'A light tap when something lands') : null, sw('still', 'calm', 'Less movement', 'Things appear without gliding'), (o.rows || []).map(([i, t, f]) => el('button.set', { on: f }, icon(i, 26), el('div', el('b', t)), icon('next', 22))))); }
+  const mus = sw('music', 'music', 'Music', 'Light songs, one now and then'), song = chips([['auto', 'By the hour'], ['day', 'Morning'], ['easy', 'Afternoon'], ['eve', 'Evening'], ['play', 'Playful']], o.get('song') || 'auto', v => { o.set('song', v); if (!o.get('music')) mus.click(); }, '.songs');
+  return el('section.panel.settings', el('div.head', el('h2', 'Settings'), el('button.btn.round', { 'aria-label': 'Close the settings', on: o.close }, icon('close', 24))), el('div.sets', mus, song, sw('sound', 'sound', 'Sounds', 'Wood, paper and small bells'), navigator.vibrate ? sw('buzz', 'buzz', 'Vibration', 'A light tap when something lands') : null, sw('still', 'calm', 'Less movement', 'Things appear without gliding'), (o.rows || []).map(([i, t, f]) => el('button.set', { on: f }, icon(i, 26), el('div', el('b', t)), icon('next', 22))))); }
 
 // ---- the first steps: one short sentence in a bubble, each one only once. hint(key, text, { icon, x, y (where it points at), after: ms })
 const seen = () => { try { return JSON.parse(localStorage.getItem('ta.hints') || '{}'); } catch { return {}; } };

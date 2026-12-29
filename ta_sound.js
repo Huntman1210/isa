@@ -3,12 +3,12 @@
 // When two things sound at the same moment, only the more important one is heard: a handler can simply call play('yes'), the tap of the button steps back.
 // Everything runs through Web Audio: it mixes with a phone call or the player's own music, obeys the silent switch, loops without a gap, and no player shows up on the lock screen
 import { MARKS } from './ta_ver.js';
-const KEY = 'ta.set', D = { music: true, sound: true, buzz: true, still: false }; let P; try { P = { ...D, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { P = { ...D }; }
+const KEY = 'ta.set', D = { music: true, sound: true, buzz: true, still: false, song: 'auto' }; let P; try { P = { ...D, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { P = { ...D }; }
 const file = n => './snd/' + n + (MARKS['snd/' + n] ? '?' + MARKS['snd/' + n] : '');
 let C = null, out, songs, set = null, at = null, shift = 0, last = { t: -1, r: 0 }, box = null, hush = 1, want = null, now = null, rest = 0, stepN = 0;
 
 // ---- settings: music, sound, buzz, still (less movement). They stay on this phone
-export const prefs = { get: k => P[k], set(k, v) { P[k] = !!v; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} if (k === 'still') calm(); if (v && (k === 'sound' || k === 'music')) wake(); if (k === 'music') { rest = 0; if (v) tune(want); else stop(.6); } if (k === 'sound' && v) play('tap'); if (k === 'buzz' && v) buzz('land'); } };
+export const prefs = { get: k => P[k], set(k, v) { P[k] = k === 'song' ? v : !!v; try { localStorage.setItem(KEY, JSON.stringify(P)); } catch {} if (k === 'still') calm(); if (v && (k === 'sound' || k === 'music')) wake(); if (k === 'music') { rest = 0; if (v) tune(want); else stop(.6); } if (k === 'song') { rest = 0; turn = 0; wake(); tune(want || 'day'); } if (k === 'sound' && v) play('tap'); if (k === 'buzz' && v) buzz('land'); } };
 const calm = () => document.documentElement.classList.toggle('still', !!P.still); calm();
 
 // ---- a light tap in the hand (Android; iPhones do not let web pages do this)
@@ -26,12 +26,14 @@ export function play(name, o = {}) { if (!P.sound || !set || !open || document.h
   if (t - last.t < .07 && !o.after) { if (r <= last.r) return; last.g.gain.setTargetAtTime(0, t, .004); }
   const s = C.createBufferSource(), g = C.createGain(); s.buffer = set; s.playbackRate.value = (o.pitch || 1) * (/yes|ask|door/.test(name) ? 1 : 1 + (Math.random() - .5) * .07); g.gain.value = (o.vol ?? 1) * (.9 + Math.random() * .16); s.connect(g).connect(out); s.start(t + (o.after || 0), Math.max(0, q[0] + shift - .004), q[1] + .02); if (!o.after) last = { t, r, g }; }
 
-// ---- music: one calm piece for the day, one for the evening. They fade in and out, rest after some minutes, and are quiet under everything else
+// ---- which song: the one chosen in the settings (prefs 'song': day, easy, eve, play), or 'auto': by the hour of this phone. 6 to 18: day, easy, play in turn, the bright one first; else the evening one
+let turn = 0; const DAY = ['day', 'easy', 'play'], choose = () => { const h = new Date().getHours(); return at && at.songs && at.songs[P.song] ? P.song : h >= 18 || h < 6 ? 'eve' : DAY[turn % 3]; };
+// ---- music: warm, light pieces (src/ta_make/sound). They fade in and out, rest after some minutes, and are quiet under everything else
 const LOUD = .16, SONG = {}, PLAY = 330e3, PAUSE = 100e3;
 async function load(n) { const m = at && at.songs && at.songs[n]; if (!m) return null; for (const k in SONG) if (k !== n && !(now && now.n === k)) delete SONG[k]; return SONG[n] ||= fetch(file(m.file)).then(r => r.arrayBuffer()).then(b => C.decodeAudioData(b)).then(b => ({ b, a: m.loop[0], z: m.loop[1] })).catch(() => { delete SONG[n]; return null; }); }
 function stop(sec) { if (!now) return; const q = now; now = null; clearTimeout(q.end); const t = C.currentTime; q.g.gain.cancelScheduledValues(t); q.g.gain.setTargetAtTime(0, t, sec / 3); q.s.stop(t + sec * 2); }
-export async function tune(n) { want = n; if (!open || !P.music || !n || document.hidden) return; if (now && now.n === n) return; if (Date.now() < rest && !now) { clearTimeout(tune.t); tune.t = setTimeout(() => tune(want), rest - Date.now() + 50); return; } const m = await load(n); if (!m || want !== n || !P.music || (now && now.n === n)) return; const wait = now ? 2.8 : .05; stop(2.6);   // one piece ends, a breath, then the other: two keys never sound together
-  const s = C.createBufferSource(), g = C.createGain(), t = C.currentTime + wait; s.buffer = m.b; s.loop = true; s.loopStart = m.a; s.loopEnd = m.z; g.gain.value = 0; g.gain.setTargetAtTime(LOUD, t + .05, 1.8); s.connect(g).connect(songs); s.start(t, m.a); now = { n, s, g }; now.end = setTimeout(() => { rest = Date.now() + PAUSE; stop(6); tune(want); }, PLAY); }
+export async function tune(n) { n = n && choose(); want = n; if (!open || !P.music || !n || document.hidden) return; if (now && now.n === n) return; if (Date.now() < rest && !now) { clearTimeout(tune.t); tune.t = setTimeout(() => tune(want), rest - Date.now() + 50); return; } const m = await load(n); if (!m || want !== n || !P.music || (now && now.n === n)) return; const wait = now ? 2.8 : .05; stop(2.6);   // one piece ends, a breath, then the other: two keys never sound together
+  const s = C.createBufferSource(), g = C.createGain(), t = C.currentTime + wait; s.buffer = m.b; s.loop = true; s.loopStart = m.a; s.loopEnd = m.z; g.gain.value = 0; g.gain.setTargetAtTime(LOUD, t + .05, 1.8); s.connect(g).connect(songs); s.start(t, m.a); now = { n, s, g }; now.end = setTimeout(() => { rest = Date.now() + PAUSE; turn++; stop(6); tune(want); }, PLAY); }
 
 // ---- quieter while the two are on a call or a film runs: sound.low(true)
 const low = v => { hush = v ? .35 : 1; if (C) songs.gain.setTargetAtTime(hush, C.currentTime, .5); };
