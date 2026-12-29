@@ -8,7 +8,7 @@ export function told(q, who) {
   switch (q.k) {
     case 'hello': return ['person', `${w} joined`]; case 'buy': return [q, `${w} bought the ${thing(q.g)}`, -q.c]; case 'sell': return [q, `${w} sold the ${thing(q.g)}`, q.c];
     case 'yes': return [q.what === 'house' ? 'home' : q.what === 'paint' ? 'paint' : q, q.what === 'sell' ? `${w} said yes to selling ${what}` : `${w} said yes to ${what}`, -q.c]; case 'no': return [q.what === 'house' ? 'home' : q.what === 'paint' ? 'paint' : q, `${w} said not yet to ${q.what === 'sell' ? 'selling ' : ''}${what}${no}`];
-    case 'paint': return ['paint', `${w} gave ${room} a new look`, -q.c]; case 'work': return ['coin', `${w} worked ${q.h ? 'a shift' : 'a part of a shift'}`, q.c]; case 'gift': return ['gift', `${w} took the gift of the day`, q.c];
+    case 'paint': return ['paint', `${w} gave ${room} a new look`, -q.c]; case 'work': return ['coin', `${w} worked ${q.h ? q.h === 1 ? 'an hour' : q.h + ' hours' : 'a part of an hour'}`, q.c]; case 'gift': return ['gift', `${w} took the gift of the day`, q.c];
     case 'level': { const J = R.JOBS[q.j]; return J ? [JOBSIGN[q.j] || 'star', `${w} ${w === 'You' ? 'are' : 'is'} ${an(J.steps[q.l] || J.name)} now`] : null; } case 'note': return ['letter', `${w} left a note`]; default: return null;
   }
 }
