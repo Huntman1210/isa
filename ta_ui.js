@@ -1,6 +1,6 @@
 // ta_ui.js  the finished parts of the screens. You give the data and what should happen, the look is in ta_ui.css, the sounds in ta_sound.js
 // Everything here gives back a normal element; nothing here knows the rules of the game or the net
-import { el, dollars, chips } from './ta_kit.js'; import { play, buzz, sound } from './ta_sound.js'; import { icon, ico } from './ta_icons.js'; import { url } from './ta_ver.js';
+import { $, el, dollars, chips } from './ta_kit.js'; import { play, buzz, sound } from './ta_sound.js'; import { icon, ico } from './ta_icons.js'; import { url } from './ta_ver.js';
 import { HOUSES, ORDER, ROOM, walls } from './ta_plans.js'; import { GOODS, CATS } from './ta_goods.js'; import { starter } from './ta_place.js';
 export { icon, ico, sound }; const $1 = (e, s) => e.querySelector(s), many = (k, w) => `${k} ${w}${k > 1 ? 's' : ''}`;
 export const still = () => document.documentElement.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches;   // less movement wished
@@ -129,6 +129,13 @@ export function ring(x, y, o) {
   const shut = id => { e.classList.remove('on'); setTimeout(() => e.remove(), 200); (id === undefined ? o.close : () => o.pick(id))?.(); }, e = el('div.ring', { on: ev => { if (ev.target === e) shut(); } }, el('i.spot', { css: `left:${cx}px;top:${cy}px` }), o.title ? el('span.what', { css: `left:${cx}px;top:${cy + 40}px` }, o.title) : null,
     o.items.map((q, i) => { const [dx, dy] = at[i]; return el('button.petal', { 'data-v': q.id, disabled: !!q.off, css: `left:${cx + dx}px;top:${cy + dy}px;--dx:${-dx * .7}px;--dy:${-dy * .7}px;transition-delay:${quiet ? 0 : i * 16}ms`, on: () => shut(q.id) }, icon(q.icon, 29), el('span', q.text)); }));
   document.body.append(e); play('tap', { pitch: 1.35, vol: .6 }); requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add('on'))); e.shut = () => shut(); return e; }
+
+// ---- what two can do together: a sheet from below with one clear button for each. o: { title, line, face, top: [{ id, icon, text }], items: [{ id, icon, text, tag: why not right now, on: they do it right now }], pick(id) }
+export function duo(o) {
+  const born = performance.now(), early = () => performance.now() - born < 380;   // the finger that opened the sheet still gives a click, it must not close it or press a button
+  const shut = (id, by) => { if ((by && early()) || !e.isConnected || e.classList.contains('bye')) return; e.classList.add('bye'); setTimeout(() => e.remove(), 250); if (id !== undefined) o.pick(id); }, e = el('div.screen.over', { on: ev => { if (ev.target === e) shut(undefined, 1); } }, el('section.panel.duosheet', el('div.head', o.face ? el('img.who1', { src: o.face, alt: '' }) : null, el('h2', o.title), el('button.btn.round', { 'aria-label': 'Close', on: () => shut() }, icon('close', 24))), o.line ? el('p.calm', o.line) : null,
+    el('div.duos', o.items.map(q => el('button.duob' + (q.on ? '.on' : '') + (q.tag !== undefined ? '.cant' : ''), { 'data-c': q.id, 'aria-disabled': q.tag !== undefined, on: () => shut(q.id, 1) }, icon(q.icon, 30), el('span', q.text), q.tag ? el('i', q.tag) : null))), o.top.length ? el('div.row', o.top.map(q => el('button.btn' + (q.main ? '.main' : ''), { 'data-c': q.id, on: () => shut(q.id, 1) }, icon(q.icon, 24), q.text))) : null));
+  $('#ui').append(e); play('tap', { pitch: 1.35, vol: .6 }); e.shut = () => shut(); return e; }
 
 // ---- how somebody feels: one short line, and the four things that make a good day. p: { name, pic (address or element), mood: 'happy' | 'calm' | 'tired' | 'sad' | 'hungry', line, needs: { food, rest, fun, close } from 0 to 1 }
 const NEED = { food: ['eat', 'Food'], rest: ['moon', 'Rest'], fun: ['fun', 'Fun'], close: ['chat', 'Company'] };
