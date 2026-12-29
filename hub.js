@@ -25,10 +25,18 @@ function room() {
     T.forEach((t, i) => { const e = t.querySelector('em'), k = t.dataset.g; e.hidden = !at[k] && READY[k]; e.innerHTML = at[k] ? '<i class="dot"></i>' : ''; e.append(at[k] ? `${you} is here` : 'Coming soon'); S[i].querySelector('.dot')?.remove(); if (at[k]) S[i].insertAdjacentHTML('beforeend', '<i class="dot"></i>'); }); button();
     if (g && !touched) glide(nr(g));   /* they are in a game: that one comes to the front, as long as nobody has chosen another here */
   }, L = lobby(secret, me, seen, { cards: '', buo: 'buo', akin: 'akin2', tahanan: 'tahanan', karera: 'karera', ...(KID && { mo: 'mo' }) }, bell.note);
-  T.forEach(t => { const e = t.querySelector('em'); e.hidden = READY[t.dataset.g]; e.textContent = 'Coming soon'; }); ring(you, L);
+  T.forEach(t => { const e = t.querySelector('em'); e.hidden = READY[t.dataset.g]; e.textContent = 'Coming soon'; }); ring(you, L); vault();
   const fresh = (document.querySelector('meta[name="isa-new"]') || {}).content; if (fresh && (KID || !/Mo or Toad/.test(fresh)) && +mem.get('isa.saw') < BUILD) { mem.set('isa.saw', BUILD); const p = document.createElement('p'); p.id = 'news'; p.textContent = 'New: ' + fresh; $('room').append(p); setTimeout(() => p.remove(), 6500); }
   window.hubTest = { me, names, READY, seen, glide: i => { touched = true; glide(i, true); move(); } };
 }
+// the copy outside our phones: what this phone has saved goes there on every visit, and the menu says when the last copy was made
+let copied = 0, safe = false, again = 0, miss = 0;   // the line comes and goes only while the menu is closed, so no row moves under a finger
+async function vault() {
+  if (document.hidden || Date.now() - copied < 60000) return; clearTimeout(again); copied = Date.now(); const t = await VAULT.all(secret, me, ['', 'buo', 'tahanan', 'karera']), d = new Date(t), day = n => new Date(Date.now() - n * 864e5).toDateString(); if (t === undefined) { copied = 0; again = setTimeout(vault, Math.min(6e5, 30000 * 2 ** miss++)); } else miss = 0;
+  safe = t !== null && t !== 0; if ($('set').hidden) $('safeB').hidden = !safe; $('safeT').textContent = t ? 'Our notes and saves are backed up' : 'The backup is out of reach right now';
+  $('safeS').textContent = t ? `Last copy: ${d.toDateString() === day(0) ? 'today' : d.toDateString() === day(1) ? 'yesterday' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : 'Nothing is lost. It tries again by itself';
+}
+document.addEventListener('visibilitychange', () => { if (!$('room').hidden) vault(); });
 // the bell: a pop-up when the other one comes to the games
 function ring(you, L) { if (KID) return;
   bell.start(); const b = $('bellB'), t = $('bellT'), s = $('bellS'), tip = $('bellTip'); let gone = 0;
@@ -55,7 +63,7 @@ $('makeform').onsubmit = e => { e.preventDefault(); const a = $('n0').value.trim
 $('haveB').onclick = () => { $('haveB').hidden = true; $('makeform').hidden = true; $('haveform').hidden = false; $('have').focus(); };
 $('haveform').onsubmit = e => { e.preventDefault(); const h = $('have').value.split('#')[1]; if (h && new URLSearchParams(h).get('t')) { location.hash = h; } else $('have').value = ''; };
 addEventListener('hashchange', () => location.reload());
-$('setB').onclick = () => { $('set').hidden = false; }; $('setX').onclick = () => { $('set').hidden = true; }; LOOK.sheet($('set'), () => { $('set').hidden = true; });
+$('setB').onclick = () => { $('safeB').hidden = !safe; $('set').hidden = false; }; $('setX').onclick = () => { $('set').hidden = true; }; LOOK.sheet($('set'), () => { $('set').hidden = true; });
 $('linkB').onclick = async () => { const ok = await navigator.clipboard.writeText(LINK()).then(() => 1, () => 0); $('linkS').textContent = ok ? 'Copied. Keep it private: whoever has it can play in your room' : 'Copy it from the address bar'; if (ok) LOOK.draw($('linkB').firstElementChild, 'check'); };
 // on the Home Screen: Android installs it as an app (manifest), the iPhone keeps the page's own address, link included, so it gets no manifest
 const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), INSTALLED = matchMedia('(display-mode: standalone)').matches || navigator.standalone; let ask;

@@ -8,15 +8,17 @@ const Z = {}, far = { here: false, at: null, k: null, O: null, to: null, seen: 0
 const copy = B.copy, say = m => { if (T) T.say(m); }, room = {}, boxes = (id, n) => room[id + n] = room[id + n] || B.boxes(B.cuts(n, B.num(id + n)), n);   // boxes: the room every piece of a picture takes up
 
 // ---- the shared table
-function take(S) {   // a table came in: join it with ours, and save again if ours knew more
-  let more = false; for (const id in PICS) { const b = S.z[id], good = b && B.ok(b), m = good ? B.merge(Z[id], B.move(b, boxes(id, b.n))) : Z[id]; if (!m) continue; if (m !== Z[id]) Z[id] = copy(m); if (!good || !B.same(m, b)) more = true; }
-  if (more) soon(600); show();
+function join(S) {   // a table that came in and what this phone knows become one
+  for (const id in S.z) { const b = S.z[id]; if (!b || !B.ok(b)) continue; const m = B.merge(Z[id], b.w === 3 ? b : B.move(b, boxes(id, b.n))); if (m !== Z[id]) Z[id] = copy(m); }
 }
+const lacks = () => !T || !T.S || Object.keys(Z).some(id => !T.S.z[id] || !B.same(Z[id], T.S.z[id]));   // the saved table does not have everything this phone knows
+function take(S) { join(S); const more = lacks(); if (more) soon(600); show(); return more; }   // true: what we know and this table lacks comes in a moment
+function older(S) { join(S); if (lacks()) save(); show(); }   // a table that is not newer than ours may still know something that ours does not
 let due = 0, first = 0, late = 0;
 function soon(ms = 900) { if (!first) first = now(); clearTimeout(due); due = setTimeout(save, Math.max(0, Math.min(ms, first + 2500 - now()))); }
 function save() {
-  clearTimeout(due); first = 0; if (!T) return; const z = {}; let diff = !T.S; for (const id in Z) { z[id] = copy(Z[id]); if (!T.S || !T.S.z[id] || !B.same(z[id], T.S.z[id])) diff = true; }
-  if (diff && Object.keys(z).length) T.put({ v: (T.S ? T.S.v : 0) + 1, buo: 1, z });
+  clearTimeout(due); first = 0; if (!T || !Object.keys(Z).length || !lacks()) return;
+  const z = T.S ? { ...T.S.z } : {}; for (const id in Z) z[id] = copy(Z[id]); T.put({ v: (T.S ? T.S.v : 0) + 1, buo: 1, z });   // a picture that only a newer page knows stays in the table
 }
 function event(m) {
   if (m.t === 'at') { far.at = PICS[m.q] ? m.q : null; if (far.at !== cur) farGone(); return where(); }
@@ -46,10 +48,10 @@ const share = d => { const s = B.score(d); return `${names[0]} ${s[0]} snaps, ${
 const reel = LOOK.reel($('pics'), $('thumbs'), i => { const c = cards[ID[i]]; ID.forEach((id, k) => cards[id].a.classList.toggle('now', k === i)); if (!c.full) { c.full = new Image(); c.full.className = 'full'; c.full.alt = ''; c.full.onload = () => c.full.classList.add('on'); c.full.src = ART + ID[i] + '.webp?2'; c.v.before(c.full); } gallery(); }); ID.forEach((id, i) => { reel.S[i].ariaLabel = PICS[id][0]; });   // the picture on the screen gets its sharp version
 function gallery() {
   ID.forEach((id, i) => {
-    const c = cards[id], d = Z[id], won = !!d && B.done(d), n = d ? B.parts(d) : 0, t = d ? B.total(d) : 1, there = far.here && far.at === id, b = reel.S[i]; c.a.classList.toggle('won', won); c.s.textContent = !d ? 'Not started yet' : won ? 'Finished. ' + share(d) : n === t ? `${t} pieces, just started` : `${n} parts left of ${t}`; c.u.hidden = !d || won; c.u.style.setProperty('--p', (t - n) / (t - 1 || 1)); c.em.hidden = !there; c.em.innerHTML = '<i class="dot"></i>'; c.em.append(`${you} is here`);
+    const c = cards[id], d = Z[id], won = !!d && B.done(d), n = d ? B.parts(d) : 0, t = d ? B.total(d) : 1, there = far.here && far.at === id, b = reel.S[i]; c.a.classList.toggle('won', won); c.s.textContent = !d ? T ? 'Not started yet' : 'One moment' : won ? 'Finished. ' + share(d) : n === t ? `${t} pieces, just started` : `${n} parts left of ${t}`; c.u.hidden = !d || won; c.u.style.setProperty('--p', (t - n) / (t - 1 || 1)); c.em.hidden = !there; c.em.innerHTML = '<i class="dot"></i>'; c.em.append(`${you} is here`);
     const mark = (there ? 'there ' : '') + (won ? 'won' : ''); b.classList.toggle('going', !!d && !won); b.style.setProperty('--p', (t - n) / (t - 1 || 1) * 100 + '%'); if (b.dataset.m !== mark) { b.dataset.m = mark; for (const x of b.querySelectorAll('.dot, svg')) x.remove(); b.insertAdjacentHTML('beforeend', (there ? '<i class="dot"></i>' : '') + (won ? LOOK.ico('check', 20) : '')); }
     if (won && cur === null && i === reel.now) { if (!c.v.src) c.v.src = ART + id + '.mp4'; if (c.v.paused) c.v.play().catch(() => {}); } else if (!c.v.paused || (!won && c.v.src)) { c.v.pause(); if (!won) { c.v.removeAttribute('src'); c.v.classList.remove('on'); } }
-    if (i === reel.now) { const w = !d ? 'Start' : won ? 'Watch it' : there ? 'Join' : 'Continue', g = $('goB'); if (g.dataset.w !== w) { g.dataset.w = w; g.innerHTML = LOOK.ico('play', 20) + `<span>${w}</span>`; } }
+    if (i === reel.now) { const w = !d ? T ? 'Start' : 'One moment' : won ? 'Watch it' : there ? 'Join' : 'Continue', g = $('goB'); if (g.dataset.w !== w) { g.dataset.w = w; g.innerHTML = LOOK.ico('play', 20) + `<span>${w}</span>`; } }
   });
 }
 $('goB').onclick = () => { wakeSound(); open(ID[reel.now]); };
@@ -61,9 +63,9 @@ function count() { const d = Z[cur]; if (!d) return; const n = B.parts(d), t = B
 function show() { if (cur === null) return gallery(); const d = Z[cur]; if (!d) return; if (d.g !== built) { if (living) calm(); return build(); } if (V && !living && !B.same(d, shown)) { update(null); check(me ? 1200 : 450); } }
 
 // ---- opening a puzzle
-let cur = null, living = false, wantId = null;
-function ask(id) { wantId = id; const d = Z[id]; sample(id); $('sizeT').textContent = PICS[id][0]; const over = d && !B.done(d) && B.parts(d) < B.total(d); $('sizeP').textContent = over ? 'Start over?' : 'How many pieces?'; $('sizeS').hidden = !over; $('size').hidden = false; }
-for (const b of document.querySelectorAll('#size [data-n]')) b.onclick = () => { $('size').hidden = true; const id = wantId, g = Math.max(now(), Z[id] ? Z[id].g + 1 : 0); Z[id] = B.fresh(+b.dataset.n, g, turned ? 1 : 0); B.feed(Z[id], boxes(id, +b.dataset.n), me, now()); save(); if (cur === id) { if (built !== g) { if (living) calm(); hello(id); build(); } } else open(id); };
+let cur = null, living = false, wantId = null, wantNew = false;
+function ask(id) { if (!T) return; wantId = id; const d = Z[id]; wantNew = !d; sample(id); $('sizeT').textContent = PICS[id][0]; const over = d && !B.done(d) && B.parts(d) < B.total(d); $('sizeP').textContent = over ? 'Start over?' : 'How many pieces?'; $('sizeS').hidden = !over; $('size').hidden = false; }
+for (const b of document.querySelectorAll('#size [data-n]')) b.onclick = () => { $('size').hidden = true; const id = wantId; if (wantNew && Z[id]) return open(id); /* it came in while the question was open */ const o = Z[id], g = Math.max(now(), o ? o.g + 1 : 0); Z[id] = B.fresh(+b.dataset.n, g, turned ? 1 : 0); if (!o) Z[id].a = g; else if (o.a !== undefined) Z[id].a = o.a; B.feed(Z[id], boxes(id, +b.dataset.n), me, now()); save(); if (cur === id) { if (built !== g) { if (living) calm(); hello(id); build(); } } else open(id); };
 LOOK.sheet($('size'), () => { $('size').hidden = true; });
 function sample(id) {   // every choice shows the picture, really cut into that many pieces
   const m = cards[id].a.querySelector('img'), go = () => { for (const b of document.querySelectorAll('#size [data-n]')) { const c = b.firstElementChild, w = c.clientWidth, h = c.clientHeight, q = Math.min(3, devicePixelRatio || 1), n = +b.dataset.n, k = w / W * 1.03, E = B.cuts(n, B.num(id + n)); if (!w) continue; c.width = w * q; c.height = h * q; const x = c.getContext('2d'), p = new Path2D(); x.setTransform(k * q, 0, 0, k * q, -W * .0146 * k * q, -(H - h / k) * .44 * k * q); x.imageSmoothingQuality = 'high'; x.drawImage(m, 0, 0, W, H); for (let i = 0; i < B.SIZES[n][0] * B.SIZES[n][1]; i++) B.trace(p, B.outline(E, n, i)); x.lineJoin = 'round'; x.translate(0, 1.2 / k); x.lineWidth = 2.6 / k; x.strokeStyle = 'rgba(4,8,18,.42)'; x.stroke(p); x.translate(0, -1.2 / k); x.lineWidth = 1.25 / k; x.strokeStyle = `rgba(255,255,255,${[.85, .8, .62, .5][n]})`; x.stroke(p); } };
@@ -252,7 +254,7 @@ function newest() { if (now() - askedAt < 300000) return; askedAt = now(); fetch
   if (location.hash.length < 4 && mem.get('isa.link')) history.replaceState(null, '', '#' + mem.get('isa.link'));
   const q = new URLSearchParams(location.hash.slice(1)); secret = q.get('t') || ''; names = [q.get('a') || 'Player one', q.get('b') || 'Player two'].map(s => s.slice(0, 14)); const seat = mem.get('isa.seat.' + secret) ?? WHOSE;
   if (secret.length < 12 || (seat !== '0' && seat !== '1')) return location.replace('./' + location.hash); me = +seat; you = names[1 - me]; reel.glide(Math.max(0, ID.indexOf(mem.get('buo.last'))), true); $('tag').textContent = you; $('tag').style.setProperty('--c', COLOR[1 - me]); where(); newest();
-  table(secret, me, { state: take, event, peer(h) { far.here = h; if (h) say({ t: 'at', q: cur }); else { far.at = null; farGone(); } where(); }, line(ok) { up = ok; where(); }, old() {}, stale() { tip('Getting the newest version of the game', 8000); } }, { space: 'buo', ok: m => m.buo === 1 && !!m.z && typeof m.z === 'object', fix: m => m }).then(t => { T = t; if (t.S) take(t.S); say({ t: 'at', q: cur }); where(); });
+  table(secret, me, { state: take, older, event, peer(h) { far.here = h; if (h) say({ t: 'at', q: cur }); else { far.at = null; farGone(); } where(); }, line(ok) { up = ok; where(); }, old() {}, stale() { tip('Getting the newest version of the game', 8000); } }, { space: 'buo', ok: m => m.buo === 1 && !!m.z && typeof m.z === 'object', fix: m => m }).then(t => { T = t; if (t.S) take(t.S); say({ t: 'at', q: cur }); where(); });
   setInterval(() => { if (!document.hidden) say({ t: 'at', q: cur }); }, 9000);
   window.buoTest = { Z, far, get cur() { return cur; }, get living() { return living; }, get ready() { return !!V; }, get V() { return V; }, get held() { return held; }, get LIFT() { return held ? held.up : LIFT; }, rise: k => rise(V.of[k]), get fit() { return fit; }, get T() { return T; }, me, names, get still() { return !running && !fly.length; }, refresh() { update(null); },
     at(k, O) { const c = center(k, O || V.of[k].O, V.of[k].r), z = zs(); return [box.l + left() + c[0] * z, box.t + over() + c[1] * z]; }, get px() { return zs(); }, hitAt(px, py) { return hit(...spot(px, py)); }, top(k) { return this.hitAt(...this.at(k)); } };

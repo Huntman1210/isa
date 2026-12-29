@@ -9,7 +9,7 @@ const BUO = (() => {
   const rnd = seed => { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const num = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const obj = o => !!o && typeof o === 'object' && !Array.isArray(o), clamp = (a, lo, hi) => Math.max(lo, Math.min(hi, a));
-  const head = d => { const h = { g: d.g, n: d.n }; if (d.r !== undefined) h.r = d.r; if (d.w) h.w = d.w; return h; }, fresh = (n, g, r = 1) => ({ g, n, r, w: 3, p: {}, l: {} }), copy = d => ({ ...head(d), p: { ...d.p }, l: { ...d.l } }), ok = d => obj(d) && typeof d.g === 'number' && SIZES[d.n] !== undefined && obj(d.p) && obj(d.l);
+  const head = d => { const h = { g: d.g, n: d.n }; if (d.r !== undefined) h.r = d.r; if (d.w) h.w = d.w; if (d.a !== undefined) h.a = d.a; return h; }, fresh = (n, g, r = 1) => ({ g, n, r, w: 3, p: {}, l: {} }), copy = d => ({ ...head(d), p: { ...d.p }, l: { ...d.l } }), ok = d => obj(d) && typeof d.g === 'number' && SIZES[d.n] !== undefined && obj(d.p) && obj(d.l);
   const table = d => (d.w === 3 ? ONE : d.w === 2 ? TABLE : d.w ? WIDE : BEFORE)[d.n], old = d => d.r === undefined ? table(d).map((x, i) => (x - [1300, 2160][i]) / 2) : [0, 0];   // old: tables from before turning came were small, they lie in the middle now
   const total = d => SIZES[d.n][0] * SIZES[d.n][1], cell = d => [W / SIZES[d.n][0], H / SIZES[d.n][1]];
   const home = (d, k) => { const [cw, ch] = cell(d), C = SIZES[d.n][0]; return [k % C * cw, Math.floor(k / C) * ch]; };
@@ -21,12 +21,15 @@ const BUO = (() => {
 
   // joining two versions: closed joints stay closed, the newest spot wins. The order of joining never matters
   const newer = (a, b) => a[2] !== b[2] ? a[2] > b[2] : a[3] !== b[3] ? a[3] > b[3] : a[0] !== b[0] ? a[0] > b[0] : a[1] >= b[1];
+  // a: when somebody first began this picture, on a phone that knew no puzzle of it. Starting over keeps it. Two different puzzles of one picture: with the same beginning the one started last counts, it was started over on purpose;
+  // else the one with more joints. So a puzzle begun before the half built one of the other phone has arrived never pushes that one out. Older pages do not know a: such a puzzle belongs to the other one's beginning, or it is from before
+  const began = (x, y) => x.a !== undefined ? x.a : y.a !== undefined && x.g < y.a ? x.g : y.a, counts = (x, y) => { const p = began(x, y), q = began(y, x), more = Object.keys(x.l).length - Object.keys(y.l).length; return p === q ? x.g > y.g : more ? more > 0 : p < q; };
   function merge(a, b) {
-    if (!a || !b) return a || b; if (a.g !== b.g) return a.g > b.g ? a : b; if (a.n !== b.n) return a.n > b.n ? a : b; if (a.r !== b.r) return (a.r || 0) > (b.r || 0) ? a : b;
-    const p = { ...a.p }, l = { ...a.l }; for (const k in b.p) if (!p[k] || !newer(p[k], b.p[k])) p[k] = b.p[k]; for (const e in b.l) l[e] = l[e] === undefined ? b.l[e] : Math.min(l[e], b.l[e]); return { ...head((a.w || 0) >= (b.w || 0) ? a : b), p, l };
+    if (!a || !b) return a || b; if (a.g !== b.g) return counts(a, b) ? a : b; if (a.n !== b.n) return a.n > b.n ? a : b; if (a.r !== b.r) return (a.r || 0) > (b.r || 0) ? a : b;
+    const p = { ...a.p }, l = { ...a.l }; for (const k in b.p) if (!p[k] || !newer(p[k], b.p[k])) p[k] = b.p[k]; for (const e in b.l) l[e] = l[e] === undefined ? b.l[e] : Math.min(l[e], b.l[e]); return { ...head((a.w || 0) >= (b.w || 0) ? a : b), ...(a.a !== undefined ? { a: a.a } : b.a !== undefined && { a: b.a }), p, l };
   }
   const eq = (x, y) => { const a = Object.keys(x); return a.length === Object.keys(y).length && a.every(k => y[k] !== undefined && String(x[k]) === String(y[k])); };
-  const same = (a, b) => !a || !b ? a === b : a.g === b.g && a.n === b.n && a.r === b.r && eq(a.p, b.p) && eq(a.l, b.l);
+  const same = (a, b) => !a || !b ? a === b : a.g === b.g && a.n === b.n && a.r === b.r && a.a === b.a && eq(a.p, b.p) && eq(a.l, b.l);
 
   // at the start the middle of the table is free for building, and the pieces lie around it, turned or straight, the same on both phones
   const wide = d => { const c = cell(d); return Math.max(...c) + .6 * Math.min(...c) + 6; };   // a piece with a knob on every side

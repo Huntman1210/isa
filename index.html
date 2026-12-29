@@ -6,8 +6,8 @@
 <title>Laro Natin</title>
 <meta name="description" content="Our game room: games for two, played on two phones.">
 <meta name="robots" content="noindex">
-<meta name="isa-build" content="64">
-<meta name="isa-new" content="Every note you write stays for good, in a book of notes">
+<meta name="isa-build" content="65">
+<meta name="isa-new" content="Your notes and saves are backed up now, and Karera! has a new movie">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Laro Natin">
@@ -18,7 +18,7 @@
 <script>{ const q = new URLSearchParams(location.hash.slice(1)); if (q.get('kid') === '1') { const n = (q.get('b') || '').replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 14), t = n ? n + '\u2019s Games' : 'Game Room'; document.title = t; document.querySelector('meta[name="apple-mobile-web-app-title"]').content = t; for (const l of document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')) l.href = 'logo_play.png?1'; } }   // a friend room has its own name and icon, set before anything else is loaded</script>
 <link rel="preload" href="art/look/outfit.woff2" as="font" type="font/woff2" crossorigin>
 <script>{ let gone; addEventListener('error', e => { const t = e.target, n = +(sessionStorage.again || 0); if (!gone && n < 6 && t && (t.tagName === 'SCRIPT' || t.rel === 'stylesheet')) { gone = 1; sessionStorage.again = n + 1; setTimeout(() => location.reload(), 500 + 900 * n); } }, true); addEventListener('load', () => setTimeout(() => gone || sessionStorage.removeItem('again'), 4000)); }   // weak internet: when a file of the page did not arrive, the page asks again by itself</script>
-<link rel="stylesheet" href="look.css?5">
+<link rel="stylesheet" href="look.css?6">
 <link rel="stylesheet" href="hub.css?8">
 <link rel="stylesheet" href="wide.css?3">
 <style>[data-mood=karera] { --a: #ffd97a; --b: #ee7f3a; } [data-mood=mo] { --a: #e3b6ff; --b: #9b5cff; } @media (max-width: 460px) { #strip:has(> :nth-child(5)) { gap: 9px; } #strip:has(> :nth-child(5)) button:not(.on) { width: 44px; height: 44px; border-radius: 13px; } #strip:has(> :nth-child(5)) .on { width: 58px; height: 58px; } }</style>
@@ -53,7 +53,7 @@
 
 <main id="room" hidden>
   <div id="reel">
-    <section class="tile" data-g="karera" data-film="art/hub/v_karera.mp4?5"><div class="pic"><img src="art/hub/p_karera.webp?63" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Karera!</h2><p>Roll, race home, bump each other back</p></div></section>
+    <section class="tile" data-g="karera" data-film="art/hub/v_karera.mp4?6"><div class="pic"><img src="art/hub/p_karera.webp?65" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Karera!</h2><p>Roll, race home, bump each other back</p></div></section>
     <section class="tile" data-g="buo" data-film="art/hub/v_buo.mp4?2"><div class="pic"><img src="art/hub/p_buo.webp?26" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Buo!</h2><p>Build a puzzle together</p></div></section>
     <section class="tile" data-g="cards" data-film="art/hub/v_isa.mp4?3"><div class="pic"><img src="art/hub/p_isa.webp?27" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Isa!</h2><p>The card game, Classic or Walang Awa</p></div></section>
     <section class="tile" data-g="tahanan" data-film="art/hub/v_tahanan.mp4?2"><div class="pic"><img src="art/hub/p_tahanan.webp?30" width="860" height="1864" alt=""></div><div class="txt"><em class="tag" hidden></em><h2>Tahanan</h2><p>Make your people, pick a house, live in it</p></div></section>
@@ -70,14 +70,15 @@
     <button id="linkB" class="row"><svg data-i="link" width="22" height="22"></svg><span>Copy our link<small id="linkS">It opens this room on another phone</small></span></button>
     <button id="homeB" class="row"><svg data-i="phone" width="22" height="22"></svg><span>Put it on my Home Screen<small id="homeS">It opens like an app, without the browser</small></span></button>
     <button id="swapB" class="row"><svg data-i="person" width="22" height="22"></svg><span>Wrong name?<small id="swapS"></small></span></button>
+    <div id="safeB" class="row still" hidden><svg data-i="safe" width="22" height="22"></svg><span><b id="safeT"></b><small id="safeS"></small></span></div>
   </div>
   <p id="us" class="note"></p>
   <p class="note credit">Some furniture is based on 3D models from Amazon Berkeley Objects, © Amazon.com, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. The models were changed.</p>
 </section></div>
 
-<script src="look.js?7"></script>
-<script src="net.js?20"></script>
+<script src="look.js?8"></script>
+<script src="net.js?21"></script>
 <script src="bell.js?3"></script>
-<script src="hub.js?15"></script>
+<script src="hub.js?16"></script>
 </body>
 </html>
