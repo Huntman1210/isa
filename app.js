@@ -169,7 +169,7 @@ $('roomB').onclick = $('roomT').onclick = () => { location.href = './' + locatio
 $('swapB').hidden = KID; $('swapB').onclick = () => { mem.set('isa.seat.' + secret, String(other(me))); location.reload(); };
 
 // ---- the list of our wins (wins.js): kept on both phones, joined when they meet
-let log = [], stamp = '', agreed = '', toldAt = 0, gap = 4000, allAt = 0, shown = 0, tab = 'D'; const TILE = ['art/cards/kC.webp', 'art/cards/kA.webp?3', 'art/cards/kP.webp?2', 'art/power/k.webp?1'];
+let log = [], stamp = '', agreed = '', toldAt = 0, gap = 4000, allAt = 0, shown = 0, tab = 'D'; const TILE = ['art/cards/kC.webp', 'art/cards/kA.webp?3', 'art/cards/kP.webp?2', 'art/power/k.webp?3'];
 const stored = () => { try { return JSON.parse(mem.get('isa.wins.' + secret)) || []; } catch (e) { return []; } }, zone = () => T && T.S && Number.isFinite(T.S.tz) ? T.S.tz : -new Date().getTimezoneOffset(), today = () => { const z = zone(), d = WINS.day(Date.now(), z); return log.filter(e => WINS.day(e[1], z) === d); };
 function keep(more) { const L = WINS.join(log, stored(), more), s = WINS.stamp(L); if (s === stamp) return; log = L; stamp = s; gap = 4000; toldAt = 0; mem.set('isa.wins.' + secret, JSON.stringify(L)); paintWins(); }
 function tellWins(ack) { if (document.hidden) return; toldAt = Date.now(); T.say({ t: 'wins', h: stamp, L: log.slice(-12), ack }); }   // the last few games and the stamp of the whole list; only when the stamps differ the whole list goes over

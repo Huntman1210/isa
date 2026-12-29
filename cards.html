@@ -6,7 +6,7 @@
 <title>Isa!</title>
 <meta name="description" content="Isa! A card game for two, played on two phones.">
 <meta name="robots" content="noindex">
-<meta name="isa-build" content="73">
+<meta name="isa-build" content="74">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Laro Natin">
@@ -73,7 +73,7 @@
       <section class="poster" data-film="art/hub/v_isa.mp4?3"><div class="art"><img src="art/hub/p_isa.webp?27" width="860" height="1864" alt=""></div><div class="txt"><b class="huge">Classic</b><p>The one everybody knows. First to 500.</p></div></section>
       <section class="poster" data-film="art/cards/v_awa.mp4?2"><div class="art"><img src="art/cards/awa.webp?3" width="860" height="1864" alt=""></div><div class="txt"><b class="huge">Walang Awa</b><p>No mercy: draw cards pile up, and with 25 cards you are out. First to 1,000.</p></div></section>
       <section class="poster" data-film="art/cards/v_puro.mp4?2"><div class="art"><img src="art/cards/puro.webp?2" width="860" height="1864" alt=""></div><div class="txt"><b class="huge">Puro Wild</b><p>Every card is wild: anything goes on anything. First to 500.</p></div></section>
-      <section class="poster" data-g="power"><div class="art"><img src="art/power/poster.webp?2" width="860" height="1864" alt=""></div><div class="txt"><b class="huge">Superpowers</b><p>Everyone gets a power. Charge it, tap it, watch what happens. First to 500.<small class="by"></small></p></div></section>
+      <section class="poster" data-g="power"><div class="art"><img src="art/power/poster.webp?3" width="860" height="1864" alt=""></div><div class="txt"><b class="huge">Superpowers</b><p>Everyone gets a power. Charge it, tap it, watch what happens. First to 500.<small class="by"></small></p></div></section>
     </div>
     <div class="upper"><div><span id="where" class="chip wait"><i></i><span id="whereT"></span></span></div><div class="home"><button id="roomT" class="ic" aria-label="Back to our games"><svg data-i="back" width="24" height="24"></svg></button><h1>Isa!</h1></div></div>
     <button id="scoreT" class="chip"><svg class="ico" viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M7.500 4.200h9v5.600a4.500 4.500 0 0 1-9 0zM7.500 5.800H4.300c0 3 1.200 4.900 3.600 5.200M16.500 5.800h3.200c0 3-1.200 4.900-3.600 5.200M12 14.300v3.200M8.300 20.200c0-1.700 1.300-2.700 3.700-2.700s3.700 1 3.700 2.700z"/></svg>Score</button>
@@ -104,7 +104,7 @@
 
 <div id="menu" class="veil" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="menuT_">
   <header><button id="howX" class="ic soft" aria-label="Back to the menu" hidden><svg data-i="back" width="22" height="22"></svg></button><h2 id="menuT_">Isa!</h2><button id="menuX" class="ic soft" aria-label="Back to the table"><svg data-i="close" width="22" height="22"></svg></button></header>
-  <div id="kind"><button id="goC"><img src="art/cards/kC.webp" width="640" height="484" alt=""><b>Classic</b><small>First to 500</small><small id="goS" role="status"></small></button><button id="goA" class="awa"><img src="art/cards/kA.webp?3" width="640" height="484" alt=""><b>Walang Awa</b><small>First to 1,000</small></button><button id="goP" class="puro"><img src="art/cards/kP.webp?2" width="640" height="484" alt=""><b>Puro Wild</b><small>First to 500</small></button><button id="goW" class="power"><img src="art/power/k.webp?2" width="640" height="484" alt=""><b>Superpowers</b><small>First to 500</small></button></div>
+  <div id="kind"><button id="goC"><img src="art/cards/kC.webp" width="640" height="484" alt=""><b>Classic</b><small>First to 500</small><small id="goS" role="status"></small></button><button id="goA" class="awa"><img src="art/cards/kA.webp?3" width="640" height="484" alt=""><b>Walang Awa</b><small>First to 1,000</small></button><button id="goP" class="puro"><img src="art/cards/kP.webp?2" width="640" height="484" alt=""><b>Puro Wild</b><small>First to 500</small></button><button id="goW" class="power"><img src="art/power/k.webp?3" width="640" height="484" alt=""><b>Superpowers</b><small>First to 500</small></button></div>
   <div class="rows half">
     <button class="row" id="howB"><svg data-i="book" width="22" height="22"></svg><span>How to play</span></button>
     <button class="row" id="scoreB"><svg class="ico" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M7.500 4.200h9v5.600a4.500 4.500 0 0 1-9 0zM7.500 5.800H4.300c0 3 1.200 4.900 3.600 5.200M16.500 5.800h3.200c0 3-1.200 4.900-3.600 5.200M12 14.300v3.200M8.300 20.200c0-1.700 1.300-2.700 3.700-2.700s3.700 1 3.700 2.700z"/></svg><span>Score</span></button>
@@ -182,9 +182,9 @@
 <script src="bell.js?4"></script>
 <script src="chat.js?3"></script>
 <script src="pw_rules.js?4"></script>
-<script src="pw_fx.js?8"></script>
+<script src="pw_fx.js?9"></script>
 <script src="pw_ui.js?7"></script>
 <script src="table3d.js?8"></script>
-<script src="app.js?27"></script>
+<script src="app.js?28"></script>
 </body>
 </html>
