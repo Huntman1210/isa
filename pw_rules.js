@@ -98,7 +98,7 @@ const make = R => {
     if (x.id === 'mind' && !stop) { G.forEach((g, i) => { S.hands[p].splice(S.hands[p].indexOf(g), 1, K[i]); S.hands[q].splice(S.hands[q].indexOf(K[i]), 1, g); }); e.cards = G.flatMap((g, i) => [g, K[i]]); }
     if (x.id === 'portal' && !stop) { S.hands.reverse(); S.said = [false, false]; if (n) w.time[p] = e.more = n; e.n = [S.hands[0].length, S.hands[1].length]; }
     if (more) { e.plus = give(S, p, more).length; if (e.plus) light(S, p, 1); }   // it ran into a grown shield
-    melt(S); const swap = x.id === 'portal' && !stop; if (swap || S.hands[p].length !== h.length) lone(S, p, a.said); if (swap) lone(S, q); return S;
+    melt(S); const swap = x.id === 'portal' && !stop; if (swap || S.hands[p].length !== h.length) lone(S, p, a.said); if (swap || (x.id === 'lightning' && stop)) lone(S, q); return S;
   }
   for (const x of LIST) x.line = says(x.id);
   return { LIST, MODE, TOP, level, much, need, says, deal, start, choose, ready, why, use, burn, stopped, canPlay, some, after, frozen, play, draw: does(R.draw), pass: does(R.pass), dare: does(R.dare), color: (S, p, c) => after(R.choose(S, p, c), S) };

@@ -6,7 +6,7 @@ function TABLE3D(host, say = {}) {
   const MODES = { c: { src: 'art/cards/faces_c.webp?1', from: 0, to: 108, cols: 8, rows: 7, cut: .042, rim: [1, .56, .17], base: .20, edge: .021 }, n: { src: 'art/cards/faces_n.webp?1', from: 200, to: 368, cols: 10, rows: 7, cut: .010, rim: [.62, .50, .40], base: .07, edge: .016 }, p: { src: 'art/cards/faces_p.webp?1', full: 1, from: 400, to: 512, cols: 4, rows: 3, cut: .010, rim: [1, .70, .36], base: .09, edge: .018 } };
   let shade = 0, shadeT = 0;   // shade: deck and pile step back
   const RGB = { r: [1, .16, .14], y: [1, .66, .10], g: [.10, .92, .42], b: [.16, .50, 1], w: [1, .86, .62] }, GOLD = [1, .70, .30]; let WARM = GOLD;
-  const cards = new Map(), fx = [], calm = matchMedia('(prefers-reduced-motion: reduce)'); let W = 1, H = 1, w = 100, now = 0, on = false, last = 0, ready = null, mode = null, quake = 0, dpr = 1, cap = 9, slow = 0, fast = 0, frames = 0, deck = null, riffle = -9, lamp = [0, 0], manual = false;
+  const cards = new Map(), fx = [], calm = matchMedia('(prefers-reduced-motion: reduce)'); let W = 1, H = 1, w = 100, now = 0, on = false, last = 0, ready = null, mode = null, quake = 0, dpr = 1, cap = 9, slow = 0, frames = 0, span = 0, was = 0, fine = 1, fixed = false, deck = null, riffle = -9, lamp = [0, 0], manual = false;
 
   // ---- the shaders: one mesh per card (first its shadow, then the card itself, slightly bowed), light from one big soft lamp at the top left
   const VS = `#version 300 es
@@ -107,8 +107,8 @@ function TABLE3D(host, say = {}) {
   const rank_ = o => (o.free ? 3e4 : o.held ? 2e4 : (o.via || o.air || (o.fly && !o.flat)) ? 1e4 : 0) + (o.zone === 'opp' ? o.zi * .1 : o.zi);
   function frame(t) {
     if (!on) return; const ms = t - last; last = t; const dt = Math.min(.045, Math.max(.001, ms / 1000)), a = advance(dt), busy = (more && more.tick(dt)) || a; draw();
-    if (ms > 24 && ms < 200) slow++; if (++frames >= 40) { if (slow > 16 && dpr > 1.3) { dpr = Math.max(1.25, dpr * .8); } frames = slow = 0; }   // a phone that cannot keep up gets a slightly coarser picture instead of a slow one
-    if (busy) requestAnimationFrame(frame); else { on = false; frames = slow = 0; }
+    if (ms > 24 && ms < 200) slow++; span += Math.min(ms, 200); if (++frames >= 40) { if (was) { if (span > was * .88) { dpr = fine; fixed = true; } was = 0; } else if (slow > 16 && dpr > 1.3 && !fixed) { was = span; fine = dpr; dpr = Math.max(1.25, dpr * .8); } frames = slow = span = 0; }   // a phone that cannot keep up gets a slightly coarser picture instead of a slow one. If that does not help (a phone that saves its battery shows 30 pictures a second whatever we do), the fine picture comes back
+    if (busy) requestAnimationFrame(frame); else { on = false; frames = slow = span = 0; }
   }
   const wake = () => { if (on || manual || !ready || document.hidden) return; on = true; last = performance.now(); requestAnimationFrame(frame); }; document.addEventListener('visibilitychange', () => { on = false; wake(); });
 
