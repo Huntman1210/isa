@@ -1,5 +1,4 @@
-/* kr_ui.css  the screens of Karera!: rounded cream panels and big clear buttons over the board on its dark cloth. look.css gives the letters, the sheets and the small movements */
-@font-face { font-family: Shrikhand; src: url(shrikhand.woff2) format("woff2"); font-display: block; }
+/* kr_ui.css  the screens of Karera!: panels and buttons over the board; the look itself (night glass and gold) stands at the end of this file. look.css gives the letters, the sheets and the small movements */
 :root { --cream: #fff6e4; --navy: #12233f; --navy2: #4d5b74; --hair: rgba(18, 35, 63, .11); --me: #f2b632; --med: #c98408; --bg: #0c3036;
   --panel: linear-gradient(180deg, #fffaf0, #fff3dc); --lay: inset 0 1.5px 0 #fff, 0 10px 28px rgba(0, 16, 20, .42), 0 2px 6px rgba(0, 16, 20, .3); --sheet: var(--panel); }
 .s0 { --c: #f2b632; --cd: #b97a08; --on: var(--navy); } .s1 { --c: #3fa66b; --cd: #246b42; --on: #fff; } .s2 { --c: #e8475b; --cd: #a32437; --on: #fff; } .s3 { --c: #2d7dd2; --cd: #1a5190; --on: #fff; }
@@ -70,3 +69,47 @@ h1, .title, #banner { font-family: Shrikhand, Outfit, sans-serif; font-weight: 4
 #turnit { display: none; position: fixed; z-index: 99; inset: 0; place-items: center; font-size: 24px; font-weight: 700; color: #fff; background: #0c3036; } @media (orientation: landscape) and (max-height: 480px) { #turnit { display: grid; } }
 @media (max-height: 780px) { .seg button { min-height: 50px; } #start .line { min-height: 54px; } .title { font-size: 70px; top: calc(var(--st) + 74px); } .panel.low { gap: 9px; padding: 14px 14px 16px; } #how .sheet { gap: 10px; } }
 .line b { font-weight: 600; }
+
+/* ---- the look: midnight glass with a hairline of brushed gold, warm white letters, one lamp. Only colours and light from here on, no places and no sizes */
+:root { --ink: #f4ead6; --navy: #f4ead6; --navy2: rgba(244, 234, 214, .7); --hair: rgba(200, 161, 90, .2); --gold: #c8a15a; --lit: #f0cd86; --night: #060c1e; --cream: #0a1430; --a: #ffd97a; --b: #ee7f3a; --me: #e3b765; --med: #8a5f1c; --bg: #050a1a; --plate: rgba(150, 175, 235, .075);
+  --panel: radial-gradient(120% 90px at 32% 0, rgba(120, 146, 214, .17), transparent), linear-gradient(180deg, rgba(17, 30, 66, .9), rgba(9, 18, 44, .88) 55%, rgba(7, 14, 35, .9));
+  --lay: inset 0 0 0 1px rgba(200, 161, 90, .46), inset 0 1px 0 rgba(255, 232, 186, .22), 0 10px 26px rgba(0, 2, 10, .5);
+  --sheet: radial-gradient(130% 220px at 40% 0, rgba(110, 138, 210, .16), transparent), linear-gradient(180deg, #111d41, #0a1431 220px, #070e23); }
+.s0 { --c: #dca845; --cd: #7c4e07; } .s1 { --c: #35a872; --cd: #0d6540; } .s2 { --c: #dd453e; --cd: #a01d1c; } .s3 { --c: #4a8be6; --cd: #1a4da3; } .s0, .s1, .s2, .s3 { --on: var(--ink); }
+html, body, #turnit { background: #050a1a; } body { color: var(--ink); } body.seat1 { --me: #e3b765; --med: #8a5f1c; }
+h1, .title, #banner, .fxn { font-family: Outfit, sans-serif; font-weight: 700; letter-spacing: -.025em; }
+.title, #banner, .fxn { color: transparent; background: linear-gradient(180deg, #fffaf0 18%, #f7dfae 58%, #d9a95a 92%) text; -webkit-text-stroke: 0; filter: drop-shadow(0 1px 1px rgba(3, 6, 18, .9)) drop-shadow(0 3px 9px rgba(3, 6, 18, .85)); }
+
+/* whose turn it is: the gold line gets brighter and a calm warm light falls on the glass */
+.seat::after { box-shadow: inset 0 0 0 1.5px var(--lit), inset 0 0 26px rgba(255, 196, 104, .2), 0 0 16px rgba(255, 190, 96, .24); transition-duration: .4s; }
+/* enamel in a gold ring */
+.tok, #endTok { border: 2px solid transparent; color: var(--ink); text-shadow: 0 1px 1px rgba(0, 0, 0, .45); background: linear-gradient(168deg, rgba(255, 255, 255, .26), transparent 46%) padding-box, radial-gradient(circle at 50% 32%, color-mix(in srgb, var(--cd) 90%, #fff), var(--cd) 62%, color-mix(in srgb, var(--cd) 74%, #000)) padding-box, linear-gradient(150deg, #f7dfa6, #b88738 45%, #7d5820 70%, #dcb468) border-box; box-shadow: 0 2px 6px rgba(0, 0, 0, .45); }
+.mini .tok { border-width: 1.5px; } #mine .tok { border-width: 2.5px; } #endTok { border-width: 4px; box-shadow: 0 8px 22px rgba(0, 0, 0, .55); }
+.duo.d0 { --l: #7c4e07; --r: #a01d1c; } .duo.d1 { --l: #0d6540; --r: #1a4da3; } #endTok.duo { color: var(--ink) !important; background: linear-gradient(168deg, rgba(255, 255, 255, .24), transparent 46%) padding-box, linear-gradient(90deg, var(--l) 49%, #e0bb70 49% 51%, var(--r) 51%) padding-box, linear-gradient(150deg, #f7dfa6, #b88738 45%, #7d5820 70%, #dcb468) border-box; }
+.tok .live { border-color: #0a1430; background: #7f8aa3; } .tok .live.on, .on > .dot2 { background: #3ecf86; }
+/* gold cups: empty, and with the piece in it */
+.dots i { background: radial-gradient(circle at 50% 70%, #5d431a, #1c1408 72%); box-shadow: inset 0 0 0 1.5px #bb9450, inset 0 2px 2px rgba(0, 0, 0, .6); } .dots i.on { background: radial-gradient(circle at 36% 28%, color-mix(in srgb, var(--c) 72%, #fff), var(--c) 34%, var(--cd) 88%); box-shadow: 0 0 0 1.5px #e9c67d, 0 0 7px rgba(255, 200, 110, .4); }
+.team::before { opacity: .9; height: 3px; background: linear-gradient(90deg, #dca845 50%, #dd453e 50%); } .team.s1::before, .team.s3::before { height: 3px; background: linear-gradient(90deg, #35a872 50%, #4a8be6 50%); }
+.tm { background: rgba(200, 161, 90, .16); } .mini .last { background: rgba(3, 7, 20, .5); box-shadow: inset 0 0 0 1px rgba(200, 161, 90, .22); }
+
+/* the die lies in a dark tray; when you may roll, the lamp over it goes on */
+.well { background: radial-gradient(circle at 50% 34%, rgba(38, 54, 100, .7), rgba(4, 9, 24, .92) 76%); box-shadow: inset 0 0 0 1px rgba(200, 161, 90, .4), inset 0 5px 12px rgba(0, 0, 0, .55); } #dieB:not(.can) .well { opacity: 1; } #dieB:not(.can) #dieC { filter: brightness(.74); }
+.well::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(circle at 50% 36%, #ffe9b8, #f1bd62 34%, #a86c22 72%, #6d420f); box-shadow: inset 0 0 0 1.5px #ffe3a4, 0 0 20px rgba(255, 190, 92, .42); opacity: 0; transition: opacity .35s; } #dieB.can .well::after { opacity: 1; }
+#dieB.can::after { display: none; } .next::after { border-width: 2px; border-color: #ffe3a4; }
+
+#cap, #note, #knock { color: var(--ink); background: rgba(8, 16, 40, .9); box-shadow: inset 0 0 0 1px rgba(200, 161, 90, .38), 0 6px 18px rgba(0, 2, 10, .4); } #note, #knock { background: #0c1737; } #knock { border-radius: 22px; }
+
+/* buttons: the gold one is the button of the start page, the others are glass with a gold line */
+.b, .b:active { color: var(--ink); background: linear-gradient(180deg, rgba(150, 175, 235, .15), rgba(150, 175, 235, .07)); box-shadow: inset 0 0 0 1px rgba(200, 161, 90, .55), inset 0 1px 0 rgba(255, 236, 196, .2); }
+.b.main, .seat1 .b.main, .b.main:active, .seat1 .b.main:active, #knock button { color: #061018; background: linear-gradient(180deg, var(--a), var(--b)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .66), inset 0 -10px 22px rgba(255, 255, 255, .11), 0 10px 26px -8px var(--b); }
+.b.main:disabled { color: var(--ink); background: var(--plate); box-shadow: inset 0 0 0 1px rgba(200, 161, 90, .4); opacity: .8; }
+.b.bad, .b.bad:active { color: #fff; background: linear-gradient(180deg, #a5322c, #7c1d1b); box-shadow: inset 0 0 0 1px rgba(255, 190, 160, .5), inset 0 1px 0 rgba(255, 230, 210, .3); } .b.plain { background: none; box-shadow: none; color: var(--navy2); }
+.sheet .round { color: var(--ink); background: var(--plate); box-shadow: inset 0 0 0 1px rgba(200, 161, 90, .4); }
+
+/* the pages: the picture goes down into the night, as on the start page */
+.page, #cover { background: radial-gradient(110% 60% at 50% 22%, #14265a, #0a1433 48%, #050a1a); } .page::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(5, 8, 20, .5), rgba(5, 8, 20, .12) 16%, rgba(5, 8, 20, 0) 34%, rgba(5, 8, 20, .5) 62%, rgba(5, 8, 20, .92)); } .page > .title, .page > .panel { z-index: 1; } .panel.low { background: radial-gradient(120% 120px at 32% 0, rgba(120, 146, 214, .15), transparent), linear-gradient(180deg, rgba(15, 27, 60, .97), rgba(8, 16, 39, .97)); }
+.seg button { background: var(--plate); box-shadow: inset 0 0 0 1px rgba(200, 161, 90, .3); } .seg [aria-checked=true] { background: linear-gradient(180deg, #6f5223, #46341c); box-shadow: inset 0 0 0 2px #e3b765; } .seg [aria-checked=true] small { color: rgba(244, 234, 214, .88); }
+.list, #sumR, #sumS, #howL li { background: var(--plate); box-shadow: inset 0 0 0 1px rgba(200, 161, 90, .2); } .line:active { background: rgba(200, 161, 90, .14); } .line > .ico { color: #dcbd84; }
+.swi { background: rgba(255, 255, 255, .17); } .swi::after { background: linear-gradient(180deg, #fff, #e6dcc8); } [aria-checked=true] > .swi { background: linear-gradient(180deg, var(--a), var(--b)); }
+#howL .pc { background: #0a1430; box-shadow: 0 0 0 1px rgba(200, 161, 90, .5); } .veil { background: rgba(2, 5, 14, .7); } .sheet { box-shadow: inset 0 1px 0 rgba(226, 187, 112, .6), 0 -20px 60px rgba(0, 0, 0, .6); }
+.bar { background: rgba(255, 255, 255, .14); } .bar u { background: linear-gradient(90deg, var(--b), var(--a)); }
