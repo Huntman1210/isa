@@ -6,7 +6,7 @@
 <title>Akin!</title>
 <meta name="description" content="A board game for two, played on two phones: hop around the islands, buy, build, and shout Mine!">
 <meta name="robots" content="noindex">
-<meta name="isa-build" content="95">
+<meta name="isa-build" content="96">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Laro Natin">
@@ -19,6 +19,7 @@
 <script>{ let gone; addEventListener('error', e => { const t = e.target, n = +(sessionStorage.again || 0); if (!gone && n < 6 && t && !(t.dataset && t.dataset.part) && (t.tagName === 'SCRIPT' || t.rel === 'stylesheet')) { gone = 1; sessionStorage.again = n + 1; setTimeout(() => location.reload(), 500 + 900 * n); } }, true); addEventListener('load', () => setTimeout(() => gone || sessionStorage.removeItem('again'), 4000)); }   // weak internet: when a file of the page did not arrive, the page asks again by itself (the game's own parts are asked for again one by one in ak_app.js)</script>
 <link rel="stylesheet" href="look.css?9">
 <link rel="stylesheet" href="ak_ui.css?3">
+<link rel="stylesheet" href="ak_board.css?2">
 <script>getComputedStyle(document.documentElement).opacity;   // the glide between two pages needs the styles before the first picture</script>
 </head>
 <body data-mood="akin">
@@ -77,6 +78,8 @@
 
 <div id="place" class="veil" hidden><section class="sheet" role="dialog" aria-modal="true"><header><div><small id="plG"></small><h2 id="plN"></h2></div><button class="round x" aria-label="Close"><svg data-i="close" width="22" height="22"></svg></button></header><div id="plP"><img alt=""><span id="plO"></span></div><div id="plB"></div><div id="plA"></div></section></div>
 
+<div id="own" class="veil" hidden><section class="sheet" role="dialog" aria-modal="true"><header><div><small id="owS"></small><h2 id="owT"></h2></div><button class="round x" aria-label="Close"><svg data-i="close" width="22" height="22"></svg></button></header><div id="owL"></div></section></div>
+
 <div id="menu" class="veil" hidden><section class="sheet" role="dialog" aria-modal="true"><header><h2>Menu</h2><button class="round x" aria-label="Close"><svg data-i="close" width="22" height="22"></svg></button></header>
   <div class="list">
     <button id="howB" class="line"><svg data-i="book" width="24" height="24"></svg><span>How to play</span><svg data-i="next" width="20" height="20"></svg></button>
@@ -92,10 +95,11 @@
 <div id="turnit">Turn your phone upright</div>
 <div id="cover"><h1 class="title">Akin!</h1><i class="bar"><u></u></i><button id="retryB" class="b">No connection. Try again</button></div>
 
+<script>window.AK_V = 3;</script>
 <script src="look.js?9"></script>
 <script src="net.js?23"></script>
 <script src="bell.js?5"></script>
-<script src="ak_ui.js?2"></script>
-<script src="ak_app.js?3"></script>
+<script src="ak_ui.js?3"></script>
+<script src="ak_app.js?4"></script>
 </body>
 </html>

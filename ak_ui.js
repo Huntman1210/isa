@@ -35,7 +35,7 @@ const AKU = (() => {
   const halo = at => { $('over').querySelectorAll('.halo').forEach(h => h.remove()); for (const p of at || []) { const h = el('i', 'halo'); h.style.left = p.x + 'px'; h.style.top = p.y + 'px'; $('over').append(h); } };
 
   // ---- sheets
-  const SH = ['place', 'menu', 'how']; for (const id of SH) { const v = $(id), off = () => { v.hidden = true; if (v.off) v.off(); }; LOOK.sheet(v, off); v.querySelector('.x').onclick = off; }
+  const SH = ['place', 'own', 'menu', 'how']; for (const id of SH) { const v = $(id), off = () => { v.hidden = true; if (v.off) v.off(); }; LOOK.sheet(v, off); v.querySelector('.x').onclick = off; }
   const close = () => { for (const id of SH) $(id).hidden = true; };
   const HOUSE = ['', 'hut', 'villa', 'resort'], LEVEL = ['No house', 'Hut', 'Villa', 'Resort'];
   // d: { name, group, g, pic, price, owner: { p, name, kind } | null, rents: [4], level, text: [lines], acts: [buttons] }
