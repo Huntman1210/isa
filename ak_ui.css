@@ -79,3 +79,4 @@ h1, .title, #banner { font-family: Shrikhand, Outfit, sans-serif; font-weight: 4
 #retryB { display: none; } .lost #retryB { display: flex; position: absolute; left: 40px; right: 40px; width: auto; top: calc(34% + 110px); } .lost .bar { display: none; }
 #turnit { display: none; position: fixed; z-index: 99; inset: 0; place-items: center; font-size: 24px; font-weight: 700; color: #fff; background: var(--deep); } @media (orientation: landscape) and (max-height: 480px) { #turnit { display: grid; } }
 @media (max-height: 780px) { .title { font-size: 70px; top: calc(var(--st) + 40px); } .panel.low { gap: 9px; padding: 14px 14px 16px; } #plP { height: 150px; } #how .sheet { gap: 10px; } }
+.page .panel.low { max-width: 560px; margin-inline: auto; }
