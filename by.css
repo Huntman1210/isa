@@ -21,3 +21,4 @@ html, body, .page, #cover { background: linear-gradient(#f0c78f, #6f8f96 48%, #1
 @media (max-height: 700px) { #dock { grid-template-columns: 140px 1fr; min-height: 196px; } #wheel svg { width: 140px; } .row { min-height: 62px; } .row img { height: 54px; } .ph img { aspect-ratio: 16 / 10; } }
 @media (min-width: 700px) { #dock { left: 50%; right: auto; width: 620px; translate: -50% 0; } #start .panel.low, #end .panel.low { max-width: 560px; } }
 #start .title { scale: .82; translate: 16px 0; }
+@media (max-width: 410px) { #top.many .chip2 { padding: 4px 2px; column-gap: 2px; } #top.many .tok { width: 30px; height: 30px; } #top.many .chip2 .cash { font-size: 14px; } #top.many .chip2 .cash > b { letter-spacing: -.045em; } }
