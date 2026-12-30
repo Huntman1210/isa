@@ -1,7 +1,7 @@
 // hub.js  the game room. The link says who we are (#t=secret&a=name&b=name); this page sets that up once and then shows our games
 {
 const $ = id => document.getElementById(id), mem = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-const READY = { buo: true, tahanan: true, akin: true, tamis: true, cards: true, karera: true }, LABEL = { buo: 'Buo!', tahanan: 'Tahanan', akin: 'Akin!', tamis: 'Tamis!', cards: 'Isa!', karera: 'Karera!' }, SOLO = { akin: true, tamis: true, cards: true, karera: true, buo: true };   // a game's tile opens once the game is online
+const READY = { buo: true, tahanan: true, akin: true, tamis: true, biyahe: true, cards: true, karera: true }, LABEL = { buo: 'Buo!', tahanan: 'Tahanan', akin: 'Akin!', tamis: 'Tamis!', biyahe: 'Biyahe!', cards: 'Isa!', karera: 'Karera!' }, SOLO = { akin: true, tamis: true, biyahe: true, cards: true, karera: true, buo: true };   // a game's tile opens once the game is online
 let secret = '', names = ['', ''], me = 0;
 
 function room() {
@@ -25,7 +25,7 @@ function room() {
     for (const k of ['hub', ...Object.keys(LABEL)]) at[k] = to[k]; const g = Object.keys(LABEL).find(k => at[k]), here = !!g || !!at.hub || !!to.chat; $('where').classList.remove('wait'); $('where').classList.toggle('on', here); LOOK.roll($('whereT'), g ? (KID ? `${you} is playing ${LABEL[g]}` : `Playing ${LABEL[g]}`) : to.chat ? 'In the chat' : here ? `${you} is online` : `${you} is away`);
     T.forEach((t, i) => { const e = t.querySelector('em'), k = t.dataset.g; e.hidden = !at[k] && READY[k]; e.innerHTML = at[k] ? '<i class="dot"></i>' : ''; e.append(at[k] ? `${you} is here` : 'Coming soon'); S[i].querySelector('.dot')?.remove(); if (at[k]) S[i].insertAdjacentHTML('beforeend', '<i class="dot"></i>'); }); button();
     if (g && !touched) glide(nr(g));   /* they are in a game: that one comes to the front, as long as nobody has chosen another here */
-  }, L = lobby(secret, me, seen, { cards: '', buo: 'buo', akin: 'akin2', tamis: 'tamis', tahanan: 'tahanan', karera: 'karera', ...(KID ? { mo: 'mo' } : { chat: CHAT.page(Date.now()) }) }, bell.note);
+  }, L = lobby(secret, me, seen, { cards: '', buo: 'buo', akin: 'akin2', tamis: 'tamis', biyahe: 'biyahe', tahanan: 'tahanan', karera: 'karera', ...(KID ? { mo: 'mo' } : { chat: CHAT.page(Date.now()) }) }, bell.note);
   T.forEach(t => { const e = t.querySelector('em'); e.hidden = READY[t.dataset.g]; e.textContent = 'Coming soon'; }); ring(you, L); vault(); chat();
   const fresh = (document.querySelector('meta[name="isa-new"]') || {}).content; if (fresh && !(KID ? /chat|note|message|tahanan/i : /Mo or Toad/).test(fresh) && +mem.get('isa.saw') < BUILD) { mem.set('isa.saw', BUILD); const p = document.createElement('p'); p.id = 'news'; p.textContent = 'New: ' + fresh; $('room').append(p); setTimeout(() => p.remove(), 6500); }
   window.hubTest = { me, names, READY, seen, glide: i => { touched = true; glide(i, true); move(); } };
@@ -38,7 +38,7 @@ function chat() {
 // the copy outside our phones: what this phone has saved goes there on every visit, and the menu says when the last copy was made
 let copied = 0, safe = false, again = 0, miss = 0;   // the line comes and goes only while the menu is closed, so no row moves under a finger
 async function vault() {
-  if (document.hidden || Date.now() - copied < 60000) return; clearTimeout(again); copied = Date.now(); const t = await VAULT.all(secret, me, ['', 'buo', 'tahanan', 'karera', 'akin2', 'tamis', ...(KID ? [] : CHAT.days(secret, me).slice(-8))]), d = new Date(t), day = n => new Date(Date.now() - n * 864e5).toDateString(); if (t === undefined) { copied = 0; again = setTimeout(vault, Math.min(6e5, 30000 * 2 ** miss++)); } else miss = 0;
+  if (document.hidden || Date.now() - copied < 60000) return; clearTimeout(again); copied = Date.now(); const t = await VAULT.all(secret, me, ['', 'buo', 'tahanan', 'karera', 'akin2', 'tamis', 'biyahe', ...(KID ? [] : CHAT.days(secret, me).slice(-8))]), d = new Date(t), day = n => new Date(Date.now() - n * 864e5).toDateString(); if (t === undefined) { copied = 0; again = setTimeout(vault, Math.min(6e5, 30000 * 2 ** miss++)); } else miss = 0;
   safe = t !== null && t !== 0; if ($('set').hidden) $('safeB').hidden = !safe; $('safeT').textContent = t ? 'Our notes and saves are backed up' : 'The backup is out of reach right now';
   $('safeS').textContent = t ? `Last copy: ${d.toDateString() === day(0) ? 'today' : d.toDateString() === day(1) ? 'yesterday' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : 'Nothing is lost. It tries again by itself';
 }

@@ -1,5 +1,5 @@
 // sw.js  only for the pop-ups ("... is online"). It keeps no pages, so nobody ever gets an old version from it
-const LABEL = { buo: 'Buo!', tahanan: 'Tahanan', akin: 'Akin!', tamis: 'Tamis!', cards: 'Isa!', karera: 'Karera!' };
+const LABEL = { buo: 'Buo!', tahanan: 'Tahanan', akin: 'Akin!', tamis: 'Tamis!', biyahe: 'Biyahe!', cards: 'Isa!', karera: 'Karera!' };
 const mine = async () => { try { const r = await (await caches.open('bell')).match('me'); return r ? await r.json() : {}; } catch (e) { return {}; } };   // the names and the link never leave this phone
 addEventListener('install', () => skipWaiting());
 addEventListener('activate', e => e.waitUntil(clients.claim()));
