@@ -25,7 +25,7 @@ class Thing {
   gone() { if (this.m.geometry === this.k.parts.body.g) this.m.geometry = this.shut; for (const n in this.p) this.p[n].removeFromParent(); for (const q of this.own) q.dispose(); this.dead = true; }
 }
 export function doing(W, o = {}) {
-  if (o.base) BASE = o.base; const DO = { list: [], rigs: new Map(), things: new Map(), left: [], W, o, ready: () => Promise.all(['hold', 'dish', 'cook', 'stove', 'held', ...Object.keys(FLIP)].map(kit)).catch(() => 0) }, tell = W.tell, tick = W.tick, setItems = W.setItems; let warm = false, moved = -1e9; const stage = o.stage || W.stage || { pad: { top: 0, bottom: 0 }, w: innerWidth, h: innerHeight }, touch = new Set();
+  if (o.base) BASE = o.base; const DO = { acts: ACTS, list: [], rigs: new Map(), things: new Map(), left: [], W, o, ready: () => Promise.all(['hold', 'dish', 'cook', 'stove', 'held', ...Object.keys(FLIP)].map(kit)).catch(() => 0) }, tell = W.tell, tick = W.tick, setItems = W.setItems; let warm = false, moved = -1e9; const stage = o.stage || W.stage || { pad: { top: 0, bottom: 0 }, w: innerWidth, h: innerHeight }, touch = new Set();
   // when did the player move the view himself? (a new way to move the view calls DO.moved() too)
   DO.moved = () => { moved = performance.now(); }; for (const k of ['drag', 'pinch', 'turn', 'whole', 'roomOf']) if (W[k]) { const f = W[k]; W[k] = (...a) => { DO.moved(); return f(...a); }; }
   if (stage.canvas) { stage.canvas.addEventListener('pointerdown', e => touch.add(e.pointerId)); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.canvas.addEventListener(k, e => touch.delete(e.pointerId)); }
