@@ -5,6 +5,7 @@ export const dayName = (t, now) => { const n = Math.round((day(now) - day(t)) / 
 // one line of the story: [picture, words, money]
 export function told(q, who) {
   const w = who(q.s), house = q.h && HOUSES[q.h] ? HOUSES[q.h].name : 'a house', room = q.rm && ROOM[q.rm] ? `the ${ROOM[q.rm].toLowerCase()}` : 'a room', what = q.what === 'house' ? house : q.what === 'paint' ? `a new look for ${room}` : 'the ' + thing(q.g), no = q.note ? `: “${q.note}”` : '';
+  const more = R.MORE.told && R.MORE.told(q, w); if (more) return more;
   switch (q.k) {
     case 'hello': return ['person', `${w} joined`]; case 'buy': return [q, `${w} bought the ${thing(q.g)}`, -q.c]; case 'sell': return [q, `${w} sold the ${thing(q.g)}`, q.c];
     case 'yes': return [q.what === 'house' ? 'home' : q.what === 'paint' ? 'paint' : q, q.what === 'sell' ? `${w} said yes to selling ${what}` : `${w} said yes to ${what}`, -q.c]; case 'no': return [q.what === 'house' ? 'home' : q.what === 'paint' ? 'paint' : q, `${w} said not yet to ${q.what === 'sell' ? 'selling ' : ''}${what}${no}`];

@@ -2,7 +2,7 @@
 // It plugs in from outside: const DO = doing(W) after W = world(stage). It listens to W.tell (orders), W.tick (time) and W.setItems (furniture) and changes no other file.
 // What happens step by step stands in ta_acts.js, one function* for every action. In here: the parts of the furniture, the arms, the order of things, stopping in the middle
 import * as T from './ta_three.js'; import { GOODS } from './ta_goods.js'; import { HOUSES } from './ta_plans.js'; import * as B from './ta_body.js'; import { surface } from './ta_surface.js'; import { dye } from './ta_things.js'; import { url } from './ta_ver.js'; import { ACTS, FLIP, basin, withFork } from './ta_acts.js';
-import { V, clamp, soft, rad, rigOf } from './ta_arms.js';
+import { V, clamp, soft, rad, rigOf } from './ta_arms.js'; import { USES } from './ta_uses.js'; Object.assign(ACTS, USES);
 // ---- the parts: art/tahanan/f/l_<id>.bin holds all parts of a piece; the geometries share their points
 let BASE = './'; const kits = new Map();
 export const kit = id => { let k = kits.get(id); if (!k) kits.set(id, k = B.unpack(url(BASE, 'f/l_' + id + '.bin')).then(k => {
@@ -25,7 +25,7 @@ class Thing {
   gone() { if (this.m.geometry === this.k.parts.body.g) this.m.geometry = this.shut; for (const n in this.p) this.p[n].removeFromParent(); for (const q of this.own) q.dispose(); this.dead = true; }
 }
 export function doing(W, o = {}) {
-  if (o.base) BASE = o.base; const DO = { list: [], rigs: new Map(), things: new Map(), left: [], W, o, ready: () => Promise.all(['hold', 'dish', 'cook', 'stove', ...Object.keys(FLIP)].map(kit)).catch(() => 0) }, tell = W.tell, tick = W.tick, setItems = W.setItems; let warm = false, moved = -1e9; const stage = o.stage || W.stage || { pad: { top: 0, bottom: 0 }, w: innerWidth, h: innerHeight }, touch = new Set();
+  if (o.base) BASE = o.base; const DO = { list: [], rigs: new Map(), things: new Map(), left: [], W, o, ready: () => Promise.all(['hold', 'dish', 'cook', 'stove', 'held', ...Object.keys(FLIP)].map(kit)).catch(() => 0) }, tell = W.tell, tick = W.tick, setItems = W.setItems; let warm = false, moved = -1e9; const stage = o.stage || W.stage || { pad: { top: 0, bottom: 0 }, w: innerWidth, h: innerHeight }, touch = new Set();
   // when did the player move the view himself? (a new way to move the view calls DO.moved() too)
   DO.moved = () => { moved = performance.now(); }; for (const k of ['drag', 'pinch', 'turn', 'whole', 'roomOf']) if (W[k]) { const f = W[k]; W[k] = (...a) => { DO.moved(); return f(...a); }; }
   if (stage.canvas) { stage.canvas.addEventListener('pointerdown', e => touch.add(e.pointerId)); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) stage.canvas.addEventListener(k, e => touch.delete(e.pointerId)); }
