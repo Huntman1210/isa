@@ -83,7 +83,7 @@ function* raid(D, q, kind, m) {
 }
 // ---- washing the dishes, and drying them together
 // points of a piece that stays closed (its own mesh is not touched)
-const rel = (W, q) => { const m = W.H.have.get(q.id); m.updateWorldMatrix(true, false); return { m, at: (x, y, z) => V(x, y, z).applyMatrix4(m.matrixWorld), dir: (x, y, z) => V(x, y, z).transformDirection(m.matrixWorld) }; };
+const rel = (W, q) => { const m = W.H.have.get(q.id); m.updateWorldMatrix(true, false); const a = (q.turn || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), v = (x, y, z) => V(x * c + z * s, y, z * c - x * s); return { m, at: (x, y, z) => v(x, y, z).applyMatrix4(m.matrixWorld), dir: (x, y, z) => v(x, y, z).transformDirection(m.matrixWorld) }; };   // q.turn: seen from another side (a round pot)
 const UP = V(0, 1, 0), local = (m, p) => m.parent ? m.parent.worldToLocal(p) : p;
 const place = (m, c, n) => { local(m, m.position.copy(c)); m.quaternion.setFromUnitVectors(UP, V().copy(n).normalize()); m.visible = true; };
 // a hand at the rim of a plate: c middle, n where its face looks, g to which side of it the hand is, k = 1 the hand is under it and the thumb on the rim, -1 it takes the edge from above, thumb on the face, fingers around the edge and under it
