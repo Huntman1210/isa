@@ -2,7 +2,7 @@
 // Two phones that both changed something are joined entry by entry: the newest one wins, nothing else is lost. Money is never stored as a number that could be
 // wrong: it is worked out from what was earned and what stands in the house. No pictures and no page in here, so the tests can play it
 import { HOUSES } from './ta_plans.js'; import { GOODS, BIG } from './ta_goods.js'; import { starter, fits, rect, hit } from './ta_place.js';
-export const K = { start: 12000, paint: 60, big: BIG, sell: .5, gift: 100, giftMore: 20, giftTop: 5, slots: 8, log: 60, shift: 60e3, hours: [1, 2, 4, 8], wage: 70, chore: 15, choreEvery: 4 * 3600e3, chores: 4, raise: .12, xp: [0, 8, 24, 56, 110, 190, 300], night: [22, 7], pair: { lap: 900, cradle: 900, cozy: 900, cuddle: 900, hug: 12, kiss: 16, slow: 180, stroll: 900, together: 90 } };
+export const K = { start: 12000, paint: 60, big: BIG, sell: .5, gift: 100, giftMore: 20, giftTop: 5, slots: 8, log: 60, shift: 60e3, hours: [1, 2, 4, 8, 12], autoAt: 8, wage: 70, chore: 15, choreEvery: 4 * 3600e3, chores: 4, raise: .12, xp: [0, 8, 24, 56, 110, 190, 300], night: [22, 7], pair: { lap: 900, cradle: 900, cozy: 900, cuddle: 900, hug: 12, kiss: 16, slow: 180, stroll: 900, together: 90 } };
 const HOUR = 3600e3, DAY = 24 * HOUR;
 export const JOBS = {   // a career: names of the steps. All of them pay the same, one picks what one likes
   chef: { name: 'Chef', steps: ['Kitchen helper', 'Line cook', 'Baker', 'Sous chef', 'Head chef', 'Restaurant owner', 'Famous chef'] }, build: { name: 'Builder', steps: ['Helper', 'Carpenter', 'Skilled carpenter', 'Crew leader', 'Site manager', 'Architect', 'Master builder'] }, nurse: { name: 'Health care', steps: ['Front desk', 'Care helper', 'Nurse', 'Senior nurse', 'Head nurse', 'Doctor', 'Clinic director'] }, teach: { name: 'Teacher', steps: ['Class helper', 'Tutor', 'Teacher', 'Senior teacher', 'Head of year', 'Vice principal', 'Principal'] }, art: { name: 'Artist', steps: ['Beginner', 'Illustrator', 'Designer', 'Painter', 'Art director', 'Gallery artist', 'Famous artist'] }, tech: { name: 'Computers', steps: ['Tester', 'Junior coder', 'Coder', 'Senior coder', 'Team lead', 'Inventor', 'Company founder'] }, farm: { name: 'Nature', steps: ['Garden helper', 'Gardener', 'Farmer', 'Animal keeper', 'Park ranger', 'Vet', 'Reserve director'] }, music: { name: 'Music', steps: ['Street musician', 'Band member', 'Music teacher', 'Studio musician', 'Songwriter', 'Producer', 'Star'] } };
@@ -84,17 +84,41 @@ export function paint(S, me, now, room, d, c = K.paint, n) { const h = homeOf(S)
 export const paints = S => { const o = {}, h = homeOf(S); if (h) for (const q of list(S, 'paint.')) if (q.in === h.id) o[q.id] = { w: q.w, f: q.f, low: q.low }; return o; };
 // ---- work, gifts, little jobs at home
 export const jobOf = (S, i) => get(S, 'job.' + i) || null; export const level = xp => { let l = 0; while (l + 1 < K.xp.length && xp >= K.xp[l + 1]) l++; return l; };
-// an hour at work is a real minute (K.shift), and one goes for 1, 2, 4 or 8 of them (K.hours). It has its own clock (the time of day goes on as always), so nothing else in the house gets faster
+// an hour at work is a real minute (K.shift), and one goes for 1, 2, 4, 8 or 12 of them (K.hours). It has its own clock (the time of day goes on as always), so nothing else in the house gets faster
 export const wage = (S, i) => Math.round(K.wage * (1 + K.raise * level((jobOf(S, i) || {}).xp || 0)) * MORE.pay(S, i));
 export function pickJob(S, me, now, id) { if (!JOBS[id]) return { why: 'No such job.' }; const o = jobOf(S, me); if (o && o.id === id) return { S }; const D = draft(S, me, now); D.set('job.' + me, { id, xp: Math.max(MORE.floor(S, me, id), o ? Math.floor((o.xp || 0) * .5) : 0) }); return { S: D.N }; }
 // w.h = hours, also in the very old game that took real hours for them: here they are over after that many minutes too
-export const work = (S, i) => { const w = get(S, 'w.' + i); return w ? { ...w, until: Math.min(w.until, w.from + K.shift * Math.max(1, Math.min(8, w.h || 1))) } : null; };
+export const work = (S, i) => { const w = get(S, 'w.' + i); return w ? { ...w, until: Math.min(w.until, w.from + K.shift * Math.max(1, Math.min(12, w.h || 1))) } : null; };
 export const earned = (S, i, now) => { const w = work(S, i); return w ? now >= w.until ? w.pay : Math.floor(w.pay * Math.max(0, Math.min(1, (now - w.from) / (w.until - w.from)))) : 0; };   // the pay for the part that is done
 export function startWork(S, me, now, h) { if (!jobOf(S, me)) return { why: 'Choose a job first.' }; if (work(S, me)) return { why: 'Already at work.' }; if (!K.hours.includes(h)) h = 1; const D = draft(S, me, now); D.set('w.' + me, { from: now, until: now + K.shift * h, h, pay: wage(S, me) * h }); return { S: D.N }; }
 export function endWork(S, me, now) { const w = work(S, me); if (!w) return { why: 'Not at work.' }; if (w.school) return { why: 'This is a class.' }; const D = draft(S, me, now), done = now >= w.until, pay = earned(S, me, now), j = jobOf(S, me) || { id: 'chef', xp: 0 }, a = level(j.xp || 0), hours = done ? w.h || 1 : Math.max(0, Math.floor((now - w.from) / (w.until - w.from) * (w.h || 1))), xp = (j.xp || 0) + hours; D.set('w.' + me, null).set('job.' + me, { ...j, xp }).earn(pay); if (pay) D.log({ k: 'work', c: pay, h: hours }); const up = level(xp) > a; if (up) D.log({ k: 'level', j: j.id, l: level(xp) }); return { S: D.N, pay, done, up: up ? JOBS[j.id].steps[level(xp)] : '' }; }
 const dayOf = (now, off) => Math.floor((now - (off || 0) * 60000) / DAY);   // off: like getTimezoneOffset
 export function gift(S, i, now, off) { const g = get(S, 'g.' + i), d = dayOf(now, off); if (g && g.day >= d) return { ready: false, row: g.row }; const row = g && g.day === d - 1 ? Math.min(K.giftTop, (g.row || 0) + 1) : 0; return { ready: true, row, pay: K.gift + row * K.giftMore, day: d }; }
 export function takeGift(S, me, now, off) { const g = gift(S, me, now, off); if (!g.ready) return { why: 'You already had the gift of today. A new one comes tomorrow.' }; const D = draft(S, me, now); D.set('g.' + me, { day: g.day, row: g.row }).earn(g.pay).log({ k: 'gift', c: g.pay }); return { S: D.N, pay: g.pay, row: g.row }; }
+// automatic work, once a local day. The shift starts at K.autoAt (8 in the morning) and lasts 12 game hours, which is 12 real minutes.
+// Only this phone writes auto.<me>. day is the last local day already settled, so a day is never paid twice. An older game leaves the key alone.
+const autoStart = (day, off) => day * DAY + (off || 0) * 60000 + K.autoAt * HOUR, autoHeld = (now, off) => { const d = dayOf(now, off); return autoStart(d, off) > now ? d - 1 : d; };
+export const autoOf = (S, i) => get(S, 'auto.' + i) || null;
+export function setAuto(S, me, now, off, on) {   // on needs a job. The first shift is the next one that starts after now, and days before that are never paid
+  if (on && !jobOf(S, me)) return { why: 'Choose a job first.' };
+  const was = autoOf(S, me), prev = was && typeof was.day === 'number' ? was.day : null, held = autoHeld(now, off);
+  let day = held; if (prev !== null) day = on && !(was && was.on) ? Math.max(prev, held) : prev;   // off, or on again while it is already on, does not skip a day; off and on keeps the settled day
+  return { S: draft(S, me, now).set('auto.' + me, { on: on ? 1 : 0, h: 12, day }).N };
+}
+export function autoWork(S, me, now, off) {   // on open, and once a minute. Missed days are paid like endWork, at most 14 of them; the next call pays the rest
+  const a = autoOf(S, me); if (!a || !a.on || typeof a.day !== 'number' || !jobOf(S, me)) return { S };
+  const today = dayOf(now, off); if (a.day >= today) return { S };   // already settled, or the clock was set back
+  const w = work(S, me); if (w && (w.school || now < w.until)) return { S };   // a class or a shift that is still going: try later, that day is not lost
+  const hrs = 12, begin = autoStart(today, off), end = begin + hrs * K.shift, over = end <= now ? today : today - 1, n = Math.max(0, Math.min(14, over - a.day));
+  const start = !w && now >= begin && now < end && a.day + n >= today - 1;   // caught up, and today's shift is running: go until its real end
+  if (!n && !start) return { S };
+  const D = draft(S, me, now), j0 = jobOf(S, me), wasL = level(j0.xp || 0); let pay = 0, xp = j0.xp || 0;
+  for (let i = 0; i < n; i++) { const add = wage(D.N, me) * hrs; xp = (jobOf(D.N, me).xp || 0) + hrs; D.set('job.' + me, { ...jobOf(D.N, me), xp }).earn(add); pay += add; }   // a raise in the middle changes the later days
+  let day = a.day + n; if (start) { D.set('w.' + me, { from: begin, until: end, h: hrs, pay: wage(D.N, me) * hrs }); day = today; }
+  D.set('auto.' + me, { on: 1, h: hrs, day }); if (pay) D.log({ k: 'work', c: pay, h: n * hrs });
+  const up = level(xp) > wasL && JOBS[j0.id] ? JOBS[j0.id].steps[level(xp)] : ''; if (up) D.log({ k: 'level', j: j0.id, l: level(xp) });
+  return { S: D.N, pay, days: n, started: start ? 1 : 0, up };
+}
 export const CHORES = { dishes: ['Wash the dishes', 'use'], tidy: ['Tidy up', 'pick'], plants: ['Water the plants', 'water'], mail: ['Get the mail', 'use'], weeds: ['Pull some weeds', 'kneel'], sweep: ['Sweep the floor', 'use'], laundry: ['Fold the laundry', 'use'], fix: ['Fix a squeaky door', 'kneel'] };
 const mix = n => { n = Math.imul(n ^ n >>> 15, 0x2c1b3c6d); n = Math.imul(n ^ n >>> 12, 0x297a2d39); return (n ^ n >>> 15) >>> 0; };
 export function chores(S, now) { if (!homeOf(S)) return []; const slot = Math.floor(now / K.choreEvery), all = Object.keys(CHORES), o = []; for (let n = 0; o.length < K.chores && n < 30; n++) { const c = all[mix(slot * 31 + n * 7) % all.length]; if (!o.some(q => q.c === c)) o.push({ id: slot + '.' + o.length, c, name: CHORES[c][0], clip: CHORES[c][1], seed: mix(slot * 77 + n) }); } return o.filter(q => !get(S, 'c.' + q.id)); }
