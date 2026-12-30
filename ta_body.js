@@ -30,6 +30,10 @@ export function normals(P, idx, vp, from, to, N = new Float32Array(P.length)) {
 const tex = {}, load = (u, srgb) => { if (tex[u]) return tex[u]; let go; const ready = new Promise(r => { go = r; }), t = tex[u] = Object.assign(new T.TextureLoader().load(u, () => { go(); on.change && on.change(); }, undefined, () => { delete tex[u]; go(); }), { wrapS: T.RepeatWrapping, colorSpace: srgb ? T.SRGBColorSpace : T.NoColorSpace, anisotropy: 4 }); t.userData.ready = ready; return t; };
 export const on = { change: null };
 const SOFT = s => s.replace(/float dotNL = saturate\( dot\( geometryNormal, directLight\.direction \) \);\s*vec3 irradiance = dotNL \* directLight\.color;/, 'float ndl = dot( geometryNormal, directLight.direction ); float dotNL = saturate( ndl ); vec3 wr = vec3( .42, .20, .13 ); vec3 irradiance = pow( saturate( ( ndl + wr ) / ( 1. + wr ) ), vec3( 1.25 ) ) * directLight.color;');
+// soft noise in space, for skin and folds (ta_pair.js)
+export const SKIN_FN = `
+float sh_( vec3 p ) { p = fract( p * .3183099 + .1 ); p *= 17.; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+float sn_( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3. - 2. * f ); return mix( mix( mix( sh_( i ), sh_( i + vec3( 1., 0., 0. ) ), f.x ), mix( sh_( i + vec3( 0., 1., 0. ) ), sh_( i + vec3( 1., 1., 0. ) ), f.x ), f.y ), mix( mix( sh_( i + vec3( 0., 0., 1. ) ), sh_( i + vec3( 1., 0., 1. ) ), f.x ), mix( sh_( i + vec3( 0., 1., 1. ) ), sh_( i + vec3( 1., 1., 1. ) ), f.x ), f.y ), f.z ); }`;
 export function skinMaterial(look, head) {
   const m = new T.MeshStandardMaterial({ roughness: .52, metalness: 0, envMapIntensity: .9 }), u = m.userData.u = { uTone: { value: new T.Color() }, uLip: { value: new T.Vector4() }, uWarm: { value: 0 }, uLine: { value: .8 }, uBeard: { value: new T.Vector4() }, uScalp: { value: new T.Vector4() }, uLidTint: { value: new T.Vector4() }, uF1: { value: null }, uF2: { value: null }, uPaint: { value: null } };
   if (head) { u.uF1.value = load(look.base + 'art/tahanan/face1.webp'); u.uF2.value = load(look.base + 'art/tahanan/face2.webp'); }
