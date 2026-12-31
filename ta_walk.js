@@ -17,7 +17,7 @@ export function ways(h, placed) {
     const at = (x, z) => { const i = Math.floor((x - ox) / C), j = Math.floor((z - oz) / C); return i < 0 || j < 0 || i >= nx || j >= nz ? -1 : j * nx + i; };
     return { b, nx, nz, ox, oz, cx, cz, at, cells, free: (x, z) => { const k = at(x, z); return k >= 0 && !b[k]; }, G };
   });
-  const link = st && (() => { const [x0, z0, x1, z1] = st.r, x = (x0 + x1) / 2; return { low: { x, z: z1 + .38, l: 0 }, high: { x, z: z0 - .38, l: 1 }, z0, z1 }; })();
+  const link = st && (() => { const [x0, z0, x1, z1] = st.r, x = (x0 + x1) / 2; return { low: { x, z: z1 + .38, l: 0 }, high: { x, z: z0 - .38, l: 1 }, z0, z1, x, n: 15, run: (z1 - z0) / 15, rise: STEP / 15 }; })(), over = (a, w = .09) => a > w ? a : a < -w ? 0 : (a + w) * (a + w) / (4 * w);
   // the closest free point, inside the same room when there is one
   const near = (x, z, l, sameRoom = true) => { const g = L[l]; if (g.free(x, z)) return { x, z, l }; const room = g.G.at(x, z); let best = null; for (const strict of sameRoom ? [1, 0] : [0]) { for (let R = 1; R < 26; R++) { for (let a = -R; a <= R; a++) for (let c = -R; c <= R; c++) { if (Math.max(Math.abs(a), Math.abs(c)) !== R) continue; const k = g.at(x + a * C, z + c * C); if (k < 0 || g.b[k]) continue; const px = g.cx(k % g.nx), pz = g.cz((k / g.nx) | 0); if (strict && g.G.at(px, pz) !== room) continue; const d = Math.hypot(px - x, pz - z); if (!best || d < best.d) best = { x: px, z: pz, l, d }; } if (best && best.d < (R + 1) * C) return { x: best.x, z: best.z, l }; } if (best) return { x: best.x, z: best.z, l }; } return null; };
   const see = (g, x0, z0, x1, z1) => { const n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / .08); for (let i = 0; i <= n; i++) if (!g.free(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n)) return false; return true; };
@@ -31,6 +31,6 @@ export function ways(h, placed) {
     path(a, b, others = []) { const back = []; for (const q of others) { const g = L[q.l]; if (g) g.cells(q.x - .5, q.z - .5, q.x + .5, q.z + .5, (k, x, z) => { if (!g.b[k] && Math.hypot(x - q.x, z - q.z) < .5 && (q.l !== a.l || Math.hypot(x - a.x, z - a.z) > .18) && (q.l !== b.l || Math.hypot(x - b.x, z - b.z) > .18)) { g.b[k] = 2; back.push(() => { g.b[k] = 0; }); } }); } const p = way(a, b); for (const f of back) f(); return p || !back.length ? p : way(a, b); },
     // how high the ground is
     y(x, z, l) { if (l) return STEP; if (x > -.16 && x < W + .16 && z > -.16 && z < D + .16) return 0; const p = H.porch; if (p && x > p[0] - .05 && x < p[2] + .05 && z >= D - .1 && z < p[3]) return z < D + .3 ? PORCH * (z - D) / .3 : PORCH; if (p && Math.abs(x - stepX[0]) < stepX[1] / 2 + .05 && z >= p[3] && z < p[3] + 1.0) return PORCH + (GROUND - PORCH) * (z - p[3]) / 1.0; for (const o of backs) if (Math.abs(x - o[1]) < o[4] / 2 + .2 && z <= -.1 && z > -1.1) return GROUND * (-z - .1) / 1.0; return GROUND; },
-    climb: z => link ? Math.max(0, Math.min(1, (link.z1 - z) / (link.z1 - link.z0))) * STEP : 0, steps: stepX
+    climb: z => link ? STEP - over(STEP - over((link.z1 - z) / (link.z1 - link.z0) * STEP + .085)) : 0,   /* the body: between the step under one foot and the step under the other one */ steps: stepX
   };
 }
