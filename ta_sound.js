@@ -36,10 +36,18 @@ export async function tune(n) { n = n && choose(); want = n; if (!open || !P.mus
   const s = C.createBufferSource(), g = C.createGain(), t = C.currentTime + wait; s.buffer = m.b; s.loop = true; s.loopStart = m.a; s.loopEnd = m.z; g.gain.value = 0; g.gain.setTargetAtTime(LOUD, t + .05, 1.8); s.connect(g).connect(songs); s.start(t, m.a); now = { n, s, g }; now.end = setTimeout(() => { rest = Date.now() + PAUSE; turn++; stop(6); tune(want); }, PLAY); }
 
 // ---- quieter while the two are on a call or a film runs: sound.low(true)
-const low = v => { hush = v ? .35 : 1; if (C) songs.gain.setTargetAtTime(hush, C.currentTime, .5); };
+const low = v => { hush = v ? .35 : 1; level(); }, level = () => { if (C) songs.gain.setTargetAtTime(grand && grand.s ? 0 : hush, C.currentTime, .5); };
+// ---- the piano in the house (ta_piano.js): the music steps back while it plays. at() = the second in the piece where the hands are; pianoAt = where the sound is, null when none is heard
+let grand = null; const KEYS = {}, pianoAt = n => grand && grand.n === n && grand.s && C.state === 'running' ? C.currentTime - grand.t : null;
+async function piano(n, vol = 1, at = () => 0) {
+  if (grand && grand.n === n) { if (n && grand.g && Math.abs(vol - grand.vol) > .02) { grand.vol = vol; grand.g.gain.setTargetAtTime(.62 * vol, C.currentTime, .3); } return; }
+  const q = grand; grand = null; if (q && q.s) { const t = C.currentTime; q.g.gain.setTargetAtTime(0, t, .18); try { q.s.stop(t + 1.2); } catch {} level(); } if (!n || !P.sound || !open || document.hidden || !C) return;
+  const m = grand = { n, vol }, b = await (KEYS[n] ||= fetch(file(`ta_piano${n}.mp3`)).then(r => r.arrayBuffer()).then(b => C.decodeAudioData(b)).catch(() => { delete KEYS[n]; return null; })); if (grand !== m) return; if (!b) { setTimeout(() => { if (grand === m) grand = null; }, 9000); return; }
+  const s = C.createBufferSource(), g = C.createGain(), t = C.currentTime + .04, from = Math.max(0, at() + .04); if (from > b.duration - 1) return; s.buffer = b; g.gain.value = 0; g.gain.setTargetAtTime(.62 * m.vol, t, from > .3 ? .25 : .01); s.connect(g).connect(out); s.start(t, from); Object.assign(m, { s, g, t: t - from }); level(); s.onended = () => { if (grand === m) { grand = null; level(); } };
+}
 // ---- every button by itself. data-snd="paper" on an element (or around it) chooses another sound, data-snd="" keeps it silent
 const which = e => { const o = e.closest('[data-snd]'); if (o) return [o.dataset.snd]; if (e.matches('.tile, .dot, .trait, .good, .petal, .love')) return ['pick']; if (e.matches('.btn.main')) return ['tap', { pitch: .84 }]; if (e.matches('.tab, .cat, .chip')) return ['tap', { pitch: 1.16, vol: .8 }]; return ['tap']; };
 let on = false; function start(root = document) { if (on) return; on = true; for (const k of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(k, wake, { passive: true, capture: true }); const quiet = () => { if (P.sound || P.music) make(); }; if (window.requestIdleCallback) requestIdleCallback(quiet, { timeout: 6000 }); else setTimeout(quiet, 1500);
   root.addEventListener('click', e => { const b = e.target.closest?.('button, [role=switch]'); if (!b || b.disabled) return; const [n, o] = which(b); if (n) { play(n, o); buzz('tap'); } }, { capture: true });
   document.addEventListener('visibilitychange', () => { if (!open) return; if (document.hidden) { if (now) { clearTimeout(now.end); try { now.s.stop(); } catch {} now = null; } C.suspend().catch(() => 0); } else { C.resume().catch(() => 0); setTimeout(() => tune(want), 1200); } }); }
-export const sound = { start, play, buzz, tune, low, prefs, get ready() { return !!set; }, get state() { return { ctx: C && C.state, song: now && now.n, want, shift }; } };
+export const sound = { start, play, buzz, tune, low, piano, pianoAt, prefs, get ready() { return !!set; }, get state() { return { ctx: C && C.state, song: now && now.n, want, shift }; } };
