@@ -92,7 +92,7 @@ export function doing(W, o = {}) {
     for (const [id, th] of DO.things) { for (const n in th.move) { const q = th.move[n]; q.t = Math.min(1, q.t + dt / q.s); const k = q.e ? q.e(q.t) : soft(q.t); q.f(q.a + (q.b - q.a) * k); busy = 2; if (q.t >= 1) { delete th.move[n]; q.then && q.then(); } } if (!th.users && !Object.keys(th.move).length) { th.gone(); DO.things.delete(id); busy = 2; } }
     if ((look -= dt) <= 0) { look = .4; if (W.items && W.H && !W.H.off) show(); }
     for (const p of DO.left.slice()) if ((p.t -= dt) <= 0 && !(p.at && p.t > -240 && p.m.visible && seen(p.m))) { DO.left.splice(DO.left.indexOf(p), 1); p.m.userData.free(); busy = 2; }
-    for (const [, r] of DO.rigs) if (r.on) { let left = r.b.lengthSq() > 1e-5; for (const H of r.h) { if (H.free) { H.w = Math.max(0, H.w - dt / .4); if (!H.w) H.free = 0; } if (H.w > 0) left = true; } if (!left && !r.use && !DO.list.some(D => D.rig === r)) r.on = false; }
+    for (const [, r] of DO.rigs) if (r.on) { let left = r.b.lengthSq() > 1e-5; for (const H of r.h) { if (H.free) { H.w = Math.max(0, H.w - dt / (.4 + .4 * clamp((H.p.y - r.P.g.position.y - 1.05) / .6, 0, 1))); if (!H.w) H.free = 0; } if (H.w > 0) left = true; } if (!left && !r.use && !DO.list.some(D => D.rig === r) && r.still()) r.on = false; }
     return Math.max(tick(dt, t) || 0, busy); };
   return DO;
 }
