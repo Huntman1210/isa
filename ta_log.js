@@ -8,11 +8,12 @@ export function told(q, who) {
   const more = R.MORE.told && R.MORE.told(q, w); if (more) return more;
   switch (q.k) {
     case 'hello': return ['person', `${w} joined`]; case 'buy': return [q, `${w} bought the ${thing(q.g)}`, -q.c]; case 'sell': return [q, `${w} sold the ${thing(q.g)}`, q.c];
-    case 'yes': return [q.what === 'house' ? 'home' : q.what === 'paint' ? 'paint' : q, q.what === 'sell' ? `${w} said yes to selling ${what}` : `${w} said yes to ${what}`, -q.c]; case 'no': return [q.what === 'house' ? 'home' : q.what === 'paint' ? 'paint' : q, `${w} said not yet to ${q.what === 'sell' ? 'selling ' : ''}${what}${no}`];
+    case 'yes': if (q.what === 'house' && q.by === q.s) return ['home', `${w} picked the new home: ${house}`, -q.c]; return [q.what === 'house' ? 'home' : q.what === 'paint' ? 'paint' : q, q.what === 'sell' ? `${w} said yes to selling ${what}` : `${w} said yes to ${what}`, -q.c]; case 'no': return [q.what === 'house' ? 'home' : q.what === 'paint' ? 'paint' : q, `${w} said not yet to ${q.what === 'sell' ? 'selling ' : ''}${what}${no}`];
     case 'paint': return ['paint', `${w} gave ${room} a new look`, -q.c]; case 'work': return ['coin', `${w} worked ${q.h ? q.h === 1 ? 'an hour' : q.h + ' hours' : 'a part of an hour'}`, q.c]; case 'gift': return ['gift', `${w} took the gift of the day`, q.c];
     case 'level': { const J = R.JOBS[q.j]; return J ? [JOBSIGN[q.j] || 'star', `${w} ${w === 'You' ? 'are' : 'is'} ${an(J.steps[q.l] || J.name)} now`] : null; } case 'note': return ['letter', `${w} left a note`]; default: return null;
   }
 }
+let draft = '';   // what was written before Cancel, or before the two moved house, comes back the next time
 // o: { S() the state, me, you, act(result), seen: { has, add }, far, face(i) a picture or null, asks() the open questions as letters, changed() }
 export function logbook(o) {
   const { me, you } = o, S = () => o.S(), now = () => Date.now(), who = i => i === me ? 'You' : you, X = {}; let box = null, sheet = null;
@@ -22,9 +23,8 @@ export function logbook(o) {
   X.write = async () => {   // a sheet of paper that grows with the words; it always stands above the keyboard
     const f = el('textarea', { maxlength: R.NOTE, rows: 5, placeholder: 'Write as much as you like', autocapitalize: 'sentences', 'aria-label': 'Your note' }), left = el('span.left'), V = window.visualViewport; let veil = null;
     const grow = () => { const n = R.NOTE - f.value.length; left.textContent = n < 200 ? `${n} letters left` : ''; f.style.height = 'auto'; f.style.height = f.scrollHeight + 2 + 'px'; }, fit = () => { if (veil && V) { veil.style.top = V.offsetTop + 'px'; veil.style.bottom = Math.max(0, innerHeight - V.height - V.offsetTop) + 'px'; } };
-    f.value = draft; f.addEventListener('input', grow); if (V) for (const t of ['resize', 'scroll']) V.addEventListener(t, fit); const p = card(`A note for ${you}`, el('div.paper', f, left), [[1, 'Leave it', 'main'], [0, 'Cancel']], { cls: 'writing', free: false, made: b => { veil = b.parentNode; fit(); } }); setTimeout(() => { f.focus(); grow(); }, 280);
+    f.value = draft; f.addEventListener('input', () => { draft = f.value; grow(); }); if (V) for (const t of ['resize', 'scroll']) V.addEventListener(t, fit); const p = card(`A note for ${you}`, el('div.paper', f, left), [[1, 'Leave it', 'main'], [0, 'Cancel']], { cls: 'writing', free: false, made: b => { veil = b.parentNode; fit(); } }); setTimeout(() => { f.focus(); grow(); }, 280);
     const yes = await p; if (V) for (const t of ['resize', 'scroll']) V.removeEventListener(t, fit); draft = yes ? '' : f.value; if (!yes || !f.value.trim()) return; if (o.act(R.note(S(), me, now(), f.value))) { sound.play('paper'); tip(o.far.here ? `${you} can read it now.` : `${you} will find it when ${you} comes back.`, 4000); } };
-  let draft = '';   // what was written before Cancel comes back the next time
   // a note that was left for me waits at the top of the home until I have read it, the oldest first. It stays in the book for ever
   const unread = () => R.notes(S()).filter(q => q.w !== me && !q.r).reverse(), read = ids => { for (const id of ids) o.seen.add(id); const r = R.readNotes(S(), me, now(), ids); if (r.S) o.act(r); };
   X.letters = () => { const l = unread(), old = l.filter(q => o.seen.has(q.id)).map(q => q.id), q = l.find(q => !old.includes(q.id)); if (old.length) setTimeout(() => read(old), 0); /* its words never stand open on the screen: whoever looks over a shoulder sees only that there is one */ return q ? [letter({ icon: 'letter', face: o.face(1 - me), text: [el('b', you), ' left you a note'], row: [el('button.btn.main', { on: X.book }, 'Read it')] })] : []; };

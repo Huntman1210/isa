@@ -56,6 +56,15 @@ export function answer(S, me, now, id, yes, note = '', counter) {
   D.set(`a.${p.by}.${p.slot}`, { id, yes: yes ? 1 : 0, note: String(note).slice(0, 120) }); D.log({ k: yes ? 'yes' : 'no', what: p.k, h: p.h, g: p.g, ...(p.k === 'paint' ? { rm: p.rm, n: p.n } : { col: p.c || 0 }), by: p.by, note: String(note).slice(0, 120), c: Math.round(c) });
   if (!yes && counter) { const r = ask(D.N, me, now, counter); if (r.S) return { S: r.S, countered: 1 }; return { S: D.N, why: r.why }; } return { S: D.N };
 }
+// a home, college: whoever wants it does it, nobody waits for a yes. Only a baby is a question for both
+export function alone(S, me, now, p) {
+  if (p.id) S = takeBack(S, me, now, p.id).S || S;   /* a question of mine that was still open from before */
+  if (p.k === 'buy') return buy(S, me, now, p.g, p.c); if (p.k === 'sell') return sell(S, me, now, p.i); if (p.k === 'paint') return paint(S, me, now, p.r, p.d, p.c, p.n);
+  const h = homeOf(S); if (p.k === 'house') { if (h && h.h === p.h) return { why: 'You live there already.' }; if (h) p = { ...p, in: h.id }; }
+  const c = cost(S, p); if (c > money(S)) return { why: 'Not enough money yet: $' + (c - money(S)).toLocaleString('en-US') + ' missing.', short: c - money(S) };
+  const D = draft(S, me, now); p = { ...p, id: uid(me, now), by: me }; if (p.k === 'house') move(D, S, p, me); else { const why = MORE.yes[p.k](D, S, p, me, c); if (why) return { why }; }
+  D.log({ k: 'yes', what: p.k, h: p.h, f: p.f, col: 0, by: me, c: Math.round(c) }); return { S: D.N, id: p.id };
+}
 // moving: m counts the moves, the first one is free. What the two bought is in the boxes afterwards, what came with the old house stays there, and so does its paint
 export const freeMove = S => { const h = homeOf(S); return !!h && !h.m; }, baggage = S => ({ boxes: things(S).filter(q => !q.free).length, paint: Object.keys(paints(S)).length });
 function move(D, S, p, me) { const id = p.id, ids = []; const old = get(S, 'house'); D.set('house', { h: p.h, id, by: p.by, ok: me, f: old ? old.m ? paid(old) : Math.max(paid(old), housePrice(p.h)) : housePrice(p.h), m: old ? (old.m || 0) + 1 : 0 }); starter(p.h).forEach((q, n) => { const k = id + 'f' + n.toString(36); ids.push(k); const d = { g: q.g, c: q.c, p: 0, free: 1, in: id, l: q.l, x: q.x, z: q.z, r: q.r }; if (q.on !== undefined) d.on = ids[q.on]; D.set('i.' + k, d); }); for (const k in S.e) { const d = S.e[k].d; if (d && k.startsWith('i.') && d.free) D.set(k, null); if (d && k.startsWith('paint.')) D.set(k, null); } }
@@ -63,7 +72,7 @@ const strip = d => { const o = { ...d }; for (const k of ['x', 'z', 'r', 'l', 'o
 // everything the other one decided about my wishes, newest first
 export const answers = (S, me) => { const o = []; for (let n = 0; n < K.slots; n++) { const p = get(S, `p.${me}.${n}`), a = get(S, `a.${me}.${n}`); if (p && a && a.id === p.id) o.push({ ...a, p, at: S.e[`a.${me}.${n}`].t }); } return o.sort((a, b) => b.at - a.at); };
 export const lastAnswer = (S, me) => { let b = null; for (let n = 0; n < K.slots; n++) { const p = get(S, `p.${me}.${n}`), a = get(S, `a.${me}.${n}`); if (p && a && a.id === p.id && S.e[`a.${me}.${n}`].t > (b ? b.at : 0)) b = { ...a, p, at: S.e[`a.${me}.${n}`].t }; } return b; };
-// ---- shopping: small things alone, big ones with a yes
+// ---- shopping
 export const needsYes = id => price(id) >= K.big;
 export const worth = (S, id) => { const o = get(S, 'i.' + id); return o && o.g ? Math.round((o.p || 0) * K.sell) : 0; };   // what one gets back
 // hearts in the shop: each one has an own list, both see both
