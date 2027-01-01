@@ -56,7 +56,7 @@ export function answer(S, me, now, id, yes, note = '', counter) {
   D.set(`a.${p.by}.${p.slot}`, { id, yes: yes ? 1 : 0, note: String(note).slice(0, 120) }); D.log({ k: yes ? 'yes' : 'no', what: p.k, h: p.h, g: p.g, ...(p.k === 'paint' ? { rm: p.rm, n: p.n } : { col: p.c || 0 }), by: p.by, note: String(note).slice(0, 120), c: Math.round(c) });
   if (!yes && counter) { const r = ask(D.N, me, now, counter); if (r.S) return { S: r.S, countered: 1 }; return { S: D.N, why: r.why }; } return { S: D.N };
 }
-// a home, college: whoever wants it does it, nobody waits for a yes. Only a baby is a question for both
+// a home, college, a baby: whoever wants it does it, nobody waits for a yes
 export function alone(S, me, now, p) {
   if (p.id) S = takeBack(S, me, now, p.id).S || S;   /* a question of mine that was still open from before */
   if (p.k === 'buy') return buy(S, me, now, p.g, p.c); if (p.k === 'sell') return sell(S, me, now, p.i); if (p.k === 'paint') return paint(S, me, now, p.r, p.d, p.c, p.n);
